@@ -1,0 +1,2919 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:,">
+<title>双人英语学习独立版</title>
+<style>
+:root{color-scheme:light dark;--bg:#edf5f0;--card:#ffffff;--ink:#17332a;--dim:#64766d;--line:#d9e7de;--teal:#0e7a5f;--teal-d:#0a5c48;--mint:#dff2e7;--coral:#ff7a59;--amber:#f5a623;--pink:#ffe9e2;--bad:#d64545;--radius:18px}
+@media(prefers-color-scheme:dark){:root{--bg:#0e1713;--card:#18241e;--ink:#eaf3ee;--dim:#9db3a7;--line:#2a3b32;--teal:#2fbf97;--teal-d:#2fbf97;--mint:#1d352a;--coral:#ff8f73;--pink:#3a2721}}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Hiragino Sans GB","Microsoft YaHei",sans-serif;font-size:16px;line-height:1.55;padding-bottom:calc(84px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)))}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:40px}
+input,select,textarea{background:var(--card);border:1.5px solid var(--line);border-radius:12px;padding:10px 12px;width:100%}
+textarea{min-height:96px;resize:vertical}
+.wrap{max-width:760px;margin:0 auto;padding:14px 14px 8px}
+.topbar{display:flex;align-items:center;gap:10px;padding:6px 2px 12px}
+.logo{width:44px;height:44px;border-radius:14px;background:linear-gradient(135deg,var(--teal),#35b58c);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:19px;flex:none}
+.topbar h1{font-size:19px;margin:0;line-height:1.25}
+.topbar .sub{font-size:12.5px;color:var(--dim)}
+.sync{margin-left:auto;text-align:right;font-size:12px;color:var(--dim);flex:none}
+.sync b{display:block;font-size:12.5px;color:var(--teal-d)}
+.sync.warn b{color:var(--bad)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);padding:16px;margin:0 0 14px}
+.card h2{font-size:17px;margin:0 0 4px}
+.card h3{font-size:15px;margin:16px 0 6px}
+.muted{color:var(--dim);font-size:13.5px}
+.small{font-size:12.5px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--teal);color:#fff;font-weight:700;border-radius:999px;padding:10px 18px;min-height:44px}
+.btn:active{transform:scale(.98)}
+.btn.ghost{background:var(--mint);color:var(--teal-d)}
+.btn.coral{background:var(--coral)}
+.btn.line{background:transparent;border:1.5px solid var(--line);color:var(--ink)}
+.btn.danger{background:var(--pink);color:var(--bad)}
+.btn.sm{min-height:38px;padding:7px 14px;font-size:14px}
+.btn:disabled{opacity:.45}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.grow{flex:1;min-width:0}
+.hero{background:linear-gradient(135deg,#0e7a5f,#159a77 60%,#35b58c);color:#fff;border-radius:22px;padding:20px;margin-bottom:14px}
+.hero .streak{font-size:44px;font-weight:800;line-height:1.1}
+.hero .lbl{opacity:.9;font-size:13.5px}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.person{border:1.5px solid var(--line);border-radius:16px;padding:14px;text-align:center}
+.person .ava{width:52px;height:52px;border-radius:50%;margin:0 auto 6px;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;color:#fff}
+.person.a .ava{background:linear-gradient(135deg,#0e7a5f,#35b58c)}
+.person.b .ava{background:linear-gradient(135deg,#ff7a59,#ffb35c)}
+.person .nm{font-weight:800;font-size:17px}
+.badge{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12.5px;font-weight:700;background:var(--mint);color:var(--teal-d)}
+.badge.no{background:var(--pink);color:var(--bad)}
+.badge.amber{background:#fdf0d5;color:#9a6a08}
+.task{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:13px 12px;border:1.5px solid var(--line);border-radius:14px;margin-top:10px;background:var(--card)}
+.task .box{width:26px;height:26px;border-radius:8px;border:2px solid var(--line);flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800;margin-top:1px}
+.task.on{border-color:var(--teal);background:var(--mint)}
+.task.on .box{background:var(--teal);border-color:var(--teal)}
+.task b{font-size:15.5px}.task .how{display:block;color:var(--dim);font-size:13px;font-weight:400}
+.task .mins{margin-left:auto;color:var(--dim);font-size:12.5px;flex:none}
+.grid28{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px}
+.dcell{aspect-ratio:1;border-radius:10px;background:var(--bg);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:11px;color:var(--dim);padding:0;min-height:40px}
+.dcell .dots{display:flex;gap:3px;margin-top:2px}
+.dcell .dot{width:7px;height:7px;border-radius:50%;background:var(--line)}
+.dcell .dot.a.on{background:var(--teal)}.dcell .dot.b.on{background:var(--coral)}
+.dcell.today{border-color:var(--teal);border-width:2px;color:var(--ink);font-weight:700}
+.legend{display:flex;gap:14px;font-size:12.5px;color:var(--dim);margin-top:8px;flex-wrap:wrap}
+.msg{padding:10px 12px;border-radius:14px;background:var(--bg);margin-top:8px;font-size:14.5px}
+.msg .who{font-weight:700;font-size:12.5px;color:var(--teal-d)}
+.seg{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:4px;gap:4px}
+.seg button{flex:1;border-radius:999px;padding:9px 6px;font-weight:700;color:var(--dim);min-height:42px;font-size:14.5px}
+.seg button.on{background:var(--teal);color:#fff}
+.flash{background:linear-gradient(160deg,var(--card),var(--mint));border:1.5px solid var(--line);border-radius:22px;padding:30px 18px 24px;text-align:center;margin-top:12px}
+.flash .word{font-size:38px;font-weight:800;letter-spacing:.2px;word-break:break-word}
+.flash .phon{color:var(--dim);font-size:17px;margin-top:2px}
+.flash .mean{font-size:21px;font-weight:700;margin-top:16px}
+.speak{width:48px;height:48px;border-radius:50%;background:var(--teal);color:#fff;font-size:20px;display:inline-flex;align-items:center;justify-content:center}
+.grade{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:14px}
+.grade button{border-radius:16px;padding:14px 4px;font-weight:800;font-size:16px;min-height:56px}
+.g-no{background:var(--pink);color:var(--bad)}.g-mid{background:#fdf0d5;color:#9a6a08}.g-yes{background:var(--mint);color:var(--teal-d)}
+.bar{height:10px;border-radius:99px;background:var(--bg);border:1px solid var(--line);overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),#35b58c);border-radius:99px;transition:width .3s}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{border:1.5px solid var(--line);border-radius:999px;padding:8px 14px;font-weight:700;background:var(--card);min-height:40px}
+.chip.on{background:var(--teal);color:#fff;border-color:var(--teal)}
+.wrow{display:flex;align-items:center;gap:10px;padding:11px 2px;border-bottom:1px solid var(--line)}
+.wrow:last-child{border-bottom:0}
+.wrow .w{font-weight:800;font-size:16.5px}
+.wrow .p{color:var(--dim);font-size:13px}
+.wrow .m{color:var(--dim);font-size:13.5px}
+.iconbtn{width:40px;height:40px;border-radius:50%;background:var(--bg);display:inline-flex;align-items:center;justify-content:center;flex:none;font-size:16px}
+.line-say{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;padding:11px 12px;border-radius:14px;background:var(--bg);margin-top:8px}
+.line-say .who{flex:none;width:26px;height:26px;border-radius:50%;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:13px;margin-top:2px}
+.line-say .who.A{background:var(--teal)}.line-say .who.B{background:var(--coral)}
+.line-say .en{font-weight:600}.line-say .zh{display:block;color:var(--dim);font-size:13.5px;font-weight:400}
+.opt{display:block;width:100%;text-align:left;border:1.5px solid var(--line);border-radius:12px;padding:11px 13px;margin-top:8px;background:var(--card);min-height:46px}
+.opt.right{border-color:var(--teal);background:var(--mint);font-weight:700}
+.opt.wrong{border-color:var(--bad);background:var(--pink)}
+.explain{font-size:13.5px;color:var(--dim);margin-top:6px}
+.ach{display:flex;gap:12px;align-items:center;padding:13px 0;border-bottom:1px solid var(--line)}
+.ach:last-child{border-bottom:0}
+.ach .medal{width:50px;height:50px;border-radius:50%;background:var(--bg);border:2px dashed var(--line);display:flex;align-items:center;justify-content:center;font-size:22px;flex:none;filter:grayscale(1);opacity:.55}
+.ach.unlocked .medal{background:#fdf0d5;border:2px solid var(--amber);filter:none;opacity:1}
+.nav{position:fixed;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--line);display:flex;z-index:40;padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+.nav button{flex:1;padding:8px 0 10px;color:var(--dim);font-size:12px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px;min-height:58px}
+.nav button .ic{font-size:21px;line-height:1}
+.nav button.on{color:var(--teal-d)}
+.overlay{position:fixed;inset:0;background:rgba(10,30,22,.55);z-index:60;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--card);border-radius:24px 24px 0 0;padding:24px 20px calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));width:100%;max-width:560px;max-height:92vh;overflow:auto}
+@media(min-width:640px){.overlay{align-items:center}.sheet{border-radius:24px}}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(96px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));background:var(--ink);color:var(--bg);padding:11px 18px;border-radius:999px;font-size:14px;font-weight:600;z-index:80;max-width:92vw;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.25);pointer-events:none}
+.banner{background:var(--pink);border:1.5px solid var(--bad);border-radius:var(--radius);padding:14px 16px;margin-bottom:14px;font-size:14px}
+.banner code{display:block;background:var(--card);border-radius:10px;padding:10px;margin:8px 0;font-size:12.5px;word-break:break-all;white-space:pre-wrap}
+.stat3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;text-align:center;margin-top:10px}
+.stat3 .n{font-size:24px;font-weight:800}.stat3 .t{font-size:12.5px;color:var(--dim)}
+label.fl{display:block;font-size:13.5px;font-weight:700;margin:12px 0 6px}
+.ob-error{background:var(--pink);color:var(--bad);border:1.5px solid var(--bad);border-radius:12px;padding:11px 13px;margin-top:14px;font-weight:700;font-size:14.5px;line-height:1.5}
+input.ob-bad{border-color:var(--bad)!important;outline:2px solid var(--pink)}
+.daily-date{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.daily-date input[type="date"]{flex:1;min-width:150px;width:auto}
+.daily-word{padding:12px 2px;border-bottom:1px solid var(--line)}
+.daily-word:last-of-type{border-bottom:0}
+.daily-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:9px}
+.daily-actions .btn.sm{min-height:40px}
+.btn.added{background:var(--mint);color:var(--teal-d);opacity:1}
+.wrong-pager{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
+.wrong-pager .pageinfo{color:var(--dim);font-size:13.5px;text-align:center;font-variant-numeric:tabular-nums}
+.hidden{display:none!important}
+@media(max-width:380px){.flash .word{font-size:32px}.hero .streak{font-size:36px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div class="logo">Aa</div>
+    <div><h1>双人英语学习</h1><div class="sub" id="topSub">小何 × 果子 · 独立版</div></div>
+    <div class="sync" id="syncBox"><b id="syncState">未连接</b><span id="syncRoom"></span></div>
+  </div>
+  <div id="banner"></div>
+  <main id="app"></main>
+</div>
+<nav class="nav" id="nav"></nav>
+<div id="modal"></div>
+<div id="toast"></div>
+<script>
+"use strict";
+// 12 周课程表：听说优先，从日常交流走向雅思衔接。
+// A = 考研英语二约50分（会做题、听说弱）；B = 高中英语五六十分（基础更弱）。
+
+const DAILY_TASKS = [
+  { key: "listen", label: "听力精听", minutes: 15, how: "听今日对话/短音频：先盲听抓大意，再逐句听写关键词，最后看文本跟读。" },
+  { key: "shadow", label: "跟读模仿", minutes: 10, how: "点播放逐句跟读（影子跟读），模仿语调和连读，读到顺口为止。" },
+  { key: "vocab", label: "单词复习", minutes: 10, how: "先复习单词本里到期的词，再把今天遇到的生词加进去（每天5个就够）。" },
+  { key: "duo", label: "双人对话", minutes: 10, how: "和伙伴用今天的句型聊10分钟：轮流提问，全英文，卡住就用简单词绕过去。" },
+  { key: "sentence", label: "造句输出", minutes: 5, how: "用今天的句型造2句自己的话，写下来发给 AI 教练点评，再大声读3遍。" },
+];
+
+// 第一周七天预置主题
+const WEEK1_DAYS = [
+  { title: "自我介绍", goal: "能用5句话介绍自己：名字、来自哪里、做什么、爱好、为什么学英语。", focus: "Hi, I'm… / I'm from… / I work as… / In my free time, I…" },
+  { title: "日常作息", goal: "能说清自己一天的安排：几点起床、上班/上课、晚上做什么。", focus: "I usually get up at… / After that, I… / In the evening, I…" },
+  { title: "家人与喜好", goal: "能介绍家人，并说清喜欢/不喜欢什么、为什么。", focus: "There are … people in my family. / I really like… because…" },
+  { title: "点餐", goal: "能在餐厅/咖啡店点单、问推荐、结账。", focus: "Can I have…? / What do you recommend? / The bill, please." },
+  { title: "购物", goal: "能问价格、尺码、试穿、砍价和付款。", focus: "How much is this? / Do you have a smaller size? / I'll take it." },
+  { title: "问路与出行", goal: "能问路、听懂方向、打车和坐地铁。", focus: "Excuse me, how can I get to…? / Turn left / Go straight." },
+  { title: "周测与复盘", goal: "两人互考本周句型，做一次5分钟自由对话，写周复盘。", focus: "把前6天的话题各聊1分钟；记录最卡的地方，下周重点补。" },
+];
+
+const DAY_FOCUS = [
+  { title: "新句型日", goal: "学本周核心句型，逐句跟读到顺口。" },
+  { title: "听力日", goal: "精听本周对话：盲听→听写关键词→跟读。" },
+  { title: "对话日", goal: "和伙伴用本周主题聊满10分钟，轮流提问。" },
+  { title: "词汇日", goal: "整理本周生词进单词本，复习到期词。" },
+  { title: "复述日", goal: "不看文本，用自己的话复述本周对话内容。" },
+  { title: "实战日", goal: "模拟真实场景：把本周主题演一遍，录下来回听。" },
+  { title: "周测与复盘", goal: "互考句型+5分钟自由对话，写本周复盘。" },
+];
+
+const W = (w) => w;
+const WEEKS = [
+  W({ theme: "认识彼此 · 日常寒暄", phase: "第一阶段 · 打地基（第1–4周）", canDo: "自我介绍、聊作息家人、点餐购物问路",
+    phrases: [
+      { en: "Hi, I'm Alex. Nice to meet you.", zh: "你好，我是Alex。很高兴认识你。" },
+      { en: "I'm from a small city in China.", zh: "我来自中国的一个小城市。" },
+      { en: "In my free time, I like watching movies.", zh: "空闲时我喜欢看电影。" },
+      { en: "Can I have a cup of coffee, please?", zh: "请给我一杯咖啡。" },
+      { en: "How much is this?", zh: "这个多少钱？" },
+      { en: "Excuse me, how can I get to the station?", zh: "打扰一下，去车站怎么走？" },
+    ],
+    dialogue: [
+      { who: "A", en: "Hi! I'm new here. What's your name?", zh: "嗨！我是新来的。你叫什么名字？" },
+      { who: "B", en: "I'm Lily. Where are you from?", zh: "我是Lily。你来自哪里？" },
+      { who: "A", en: "I'm from Chengdu. I just moved here last week.", zh: "我来自成都，上周刚搬过来。" },
+      { who: "B", en: "Welcome! Let's grab a coffee sometime.", zh: "欢迎！改天一起喝咖啡吧。" },
+    ],
+    listening: "精听对话4句：先遮住文本盲听，写下听到的关键词，再对照。",
+    speaking: "两人轮流用5句话介绍自己，对方至少追问2个问题。",
+    vocab: "高频动词与日常名词：get up, usually, free time, recommend, bill, station",
+    taskA: "你阅读强、听说弱：重点把认识的词「读出声」，每天跟读15分钟，别只看。",
+    taskB: "先把本周6句背到能脱口而出，再学新词；不会的词先记中文意思即可。" }),
+  W({ theme: "时间、天气与计划", phase: "第一阶段 · 打地基（第1–4周）", canDo: "约时间、聊天气、说周末计划",
+    phrases: [
+      { en: "Are you free this weekend?", zh: "你这周末有空吗？" },
+      { en: "How about meeting at seven?", zh: "七点见怎么样？" },
+      { en: "It looks like it's going to rain.", zh: "看起来要下雨了。" },
+      { en: "I'm planning to visit my parents.", zh: "我打算去看父母。" },
+      { en: "Sorry, I have to work late today.", zh: "抱歉，我今天要加班。" },
+      { en: "Let's meet in front of the cinema.", zh: "我们在电影院门口见吧。" },
+    ],
+    dialogue: [
+      { who: "A", en: "Are you free on Saturday afternoon?", zh: "你周六下午有空吗？" },
+      { who: "B", en: "I think so. What do you have in mind?", zh: "应该有。你想做什么？" },
+      { who: "A", en: "How about a walk by the lake if it's sunny?", zh: "如果天晴，去湖边散步怎么样？" },
+      { who: "B", en: "Sounds great. Let's check the weather on Friday.", zh: "听起来不错。周五我们看下天气。" },
+    ],
+    listening: "听对话时抓时间词（Saturday, afternoon, Friday），练对时间的敏感度。",
+    speaking: "互相邀约：每人提出一个周末计划，对方要改一次时间再答应。",
+    vocab: "时间与天气：weekend, plan, sunny, cloudy, probably, instead",
+    taskA: "练 will / be going to 的口头区分：说计划时脱口而出，不停顿想语法。",
+    taskB: "把星期、月份、几点半/一刻的说法练熟，这是听力的高频考点。" }),
+  W({ theme: "吃喝与健康生活", phase: "第一阶段 · 打地基（第1–4周）", canDo: "点餐进阶、聊饮食习惯与运动",
+    phrases: [
+      { en: "I'd like the chicken with rice.", zh: "我想要鸡肉配米饭。" },
+      { en: "Is it spicy? I can't eat very spicy food.", zh: "辣吗？我吃不了太辣的。" },
+      { en: "I try to exercise three times a week.", zh: "我尽量每周运动三次。" },
+      { en: "I didn't sleep well last night.", zh: "我昨晚没睡好。" },
+      { en: "You should drink more water.", zh: "你应该多喝水。" },
+      { en: "Let's split the bill.", zh: "我们AA吧。" },
+    ],
+    dialogue: [
+      { who: "A", en: "What do you usually have for breakfast?", zh: "你早餐通常吃什么？" },
+      { who: "B", en: "Just an egg and some milk. I'm trying to eat less.", zh: "就一个鸡蛋和牛奶。我在尽量少吃。" },
+      { who: "A", en: "Me too. I also go for a walk after dinner.", zh: "我也是。晚饭后我还会去散步。" },
+      { who: "B", en: "That's a good habit. Maybe I should join you.", zh: "这是好习惯。也许我该跟你一起。" },
+    ],
+    listening: "抓食物词和频率词（usually, three times a week）。",
+    speaking: "聊各自的饮食和运动习惯，每人说满1分钟不切换中文。",
+    vocab: "食物与健康：spicy, habit, exercise, tired, healthy, instead of",
+    taskA: "把 should / try to / be trying to 用进自己的真实生活句子里。",
+    taskB: "背食物类单词20个，点餐句型练到不用想。" }),
+  W({ theme: "过去的事 · 讲经历", phase: "第一阶段 · 打地基（第1–4周）", canDo: "用过去时讲昨天/上周末/一次旅行",
+    phrases: [
+      { en: "Yesterday I went to the park with my friend.", zh: "昨天我和朋友去了公园。" },
+      { en: "We had a great time there.", zh: "我们在那儿玩得很开心。" },
+      { en: "I didn't do anything special.", zh: "我没做什么特别的事。" },
+      { en: "Have you ever been to Beijing?", zh: "你去过北京吗？" },
+      { en: "It was my first time on a plane.", zh: "那是我第一次坐飞机。" },
+      { en: "Then we took a lot of photos.", zh: "然后我们拍了很多照片。" },
+    ],
+    dialogue: [
+      { who: "A", en: "How was your weekend?", zh: "你周末过得怎么样？" },
+      { who: "B", en: "Pretty good. I visited my grandparents.", zh: "挺好的。我去看望了爷爷奶奶。" },
+      { who: "A", en: "Did you stay there overnight?", zh: "你在那儿过夜了吗？" },
+      { who: "B", en: "No, I came back on Sunday evening.", zh: "没有，周日晚上就回来了。" },
+    ],
+    listening: "听过去时词尾 -ed 的发音，抓时间顺序词 first/then/after that。",
+    speaking: "每人讲一段上周末的经历（1分钟），对方追问细节。",
+    vocab: "不规则过去式：went, had, took, came, saw, bought, thought",
+    taskA: "你的语法知识够用，缺的是自动化：讲经历时强制全程过去时，错了不停顿、说完再改。",
+    taskB: "背15个最常用不规则过去式，用它们各造一句话。" }),
+  W({ theme: "工作与学习", phase: "第二阶段 · 能聊起来（第5–8周）", canDo: "聊工作/专业、日常任务、学习方法",
+    phrases: [
+      { en: "I work in an office near my home.", zh: "我在家附近的一家公司上班。" },
+      { en: "My job is busy but interesting.", zh: "我的工作忙但有趣。" },
+      { en: "I'm studying English with my friend.", zh: "我在和朋友一起学英语。" },
+      { en: "We practice speaking every day.", zh: "我们每天练口语。" },
+      { en: "It's hard, but we're getting better.", zh: "很难，但我们在进步。" },
+      { en: "I need to finish this before Friday.", zh: "我得在周五前把这个做完。" },
+    ],
+    dialogue: [
+      { who: "A", en: "What do you do?", zh: "你是做什么工作的？" },
+      { who: "B", en: "I'm preparing for an exam, and I also work part-time.", zh: "我在备考，也在兼职。" },
+      { who: "A", en: "That sounds tiring. How do you relax?", zh: "听起来很累。你怎么放松？" },
+      { who: "B", en: "I listen to music and take walks.", zh: "听音乐和散步。" },
+    ],
+    listening: "抓职业与任务相关词，注意 part-time / prepare for 的连读。",
+    speaking: "互相采访对方的工作/学习状态，像雅思口语Part 1那样问答。",
+    vocab: "工作学习：prepare, part-time, busy, finish, practice, improve",
+    taskA: "开始积累雅思口语Part 1话题词（work/study/hometown），每话题备3句。",
+    taskB: "把自己的工作/学习介绍背熟，这是最常用的自我介绍进阶版。" }),
+  W({ theme: "喜好、观点与理由", phase: "第二阶段 · 能聊起来（第5–8周）", canDo: "表达喜好、同意/不同意、给理由",
+    phrases: [
+      { en: "I prefer tea to coffee.", zh: "比起咖啡我更喜欢茶。" },
+      { en: "In my opinion, it's a good idea.", zh: "在我看来，这是个好主意。" },
+      { en: "I agree with you, but…", zh: "我同意你，但是……" },
+      { en: "The main reason is that it's cheaper.", zh: "主要原因是它更便宜。" },
+      { en: "For example, last week I…", zh: "比如说，上周我……" },
+      { en: "It depends on the situation.", zh: "这要看情况。" },
+    ],
+    dialogue: [
+      { who: "A", en: "Do you like living in a big city?", zh: "你喜欢住在大城市吗？" },
+      { who: "B", en: "Yes, because life is convenient. But it's noisy.", zh: "喜欢，因为生活方便。但很吵。" },
+      { who: "A", en: "I see. I prefer a quiet place.", zh: "我懂。我更喜欢安静的地方。" },
+      { who: "B", en: "It depends on what you want, I guess.", zh: "我想这取决于你想要什么。" },
+    ],
+    listening: "抓观点信号词：because, but, for example, in my opinion。",
+    speaking: "选一个话题（大城市vs小城市/线上vs线下）各说1分钟观点+理由。",
+    vocab: "观点连接词：prefer, opinion, agree, reason, convenient, depends",
+    taskA: "这是雅思写作/口语的地基：观点+理由+例子，每天口头练一个小话题。",
+    taskB: "先练熟 I like… because… 和 I don't like… because… 两个万能句型。" }),
+  W({ theme: "出行与旅行", phase: "第二阶段 · 能聊起来（第5–8周）", canDo: "订票、酒店、机场、旅行经历",
+    phrases: [
+      { en: "I'd like to book a room for two nights.", zh: "我想订一间房，住两晚。" },
+      { en: "What time does the train leave?", zh: "火车几点出发？" },
+      { en: "Is breakfast included?", zh: "包含早餐吗？" },
+      { en: "We got lost, but a kind man helped us.", zh: "我们迷路了，但一位好心人帮了我们。" },
+      { en: "The view was amazing.", zh: "风景太棒了。" },
+      { en: "I'd love to go there again.", zh: "我想再去一次。" },
+    ],
+    dialogue: [
+      { who: "A", en: "Excuse me, I'd like to check in.", zh: "打扰一下，我想办理入住。" },
+      { who: "B", en: "Sure. Can I see your ID, please?", zh: "好的。请出示您的证件。" },
+      { who: "A", en: "Here you are. Is breakfast included?", zh: "给您。包含早餐吗？" },
+      { who: "B", en: "Yes, from seven to nine on the second floor.", zh: "包含，七点到九点，在二楼。" },
+    ],
+    listening: "抓数字和时间（two nights, seven to nine），这是听力最容易丢分处。",
+    speaking: "角色扮演酒店入住+问路，交换角色再来一遍。",
+    vocab: "旅行：book, check in, included, view, amazing, luggage",
+    taskA: "练数字听力：价格、时间、电话号码，听写10组。",
+    taskB: "背旅行场景句型，能独立完成入住和问路。" }),
+  W({ theme: "解决问题 · 求助与建议", phase: "第二阶段 · 能聊起来（第5–8周）", canDo: "描述问题、求助、给建议、道歉",
+    phrases: [
+      { en: "Excuse me, could you help me?", zh: "打扰一下，你能帮我吗？" },
+      { en: "My phone doesn't work.", zh: "我的手机坏了。" },
+      { en: "I'm sorry I'm late. The bus was slow.", zh: "抱歉我迟到了。公交车太慢了。" },
+      { en: "Why don't you take a rest?", zh: "你为什么不休息一下呢？" },
+      { en: "If I were you, I'd ask the teacher.", zh: "如果我是你，我会去问老师。" },
+      { en: "Don't worry, it's not a big deal.", zh: "别担心，没什么大不了的。" },
+    ],
+    dialogue: [
+      { who: "A", en: "You look tired. What's wrong?", zh: "你看起来很累。怎么了？" },
+      { who: "B", en: "I have a headache and I can't focus.", zh: "我头疼，没法集中注意力。" },
+      { who: "A", en: "Why don't you lie down for a while?", zh: "你为什么不躺一会儿呢？" },
+      { who: "B", en: "Good idea. Thanks for asking.", zh: "好主意。谢谢你关心。" },
+    ],
+    listening: "抓问题描述和建议句式 could you / why don't you。",
+    speaking: "轮流出「麻烦场景」（迟到/生病/丢东西），对方给建议。",
+    vocab: "求助建议：help, problem, headache, focus, worry, deal",
+    taskA: "练虚拟语气口头版 If I were you…，雅思口语加分句型。",
+    taskB: "练熟 could you help me / I'm sorry / thank you 的礼貌说法。" }),
+  W({ theme: "描述人与物", phase: "第三阶段 · 说得更丰富（第9–12周）", canDo: "描述外貌性格、比较、讲一个难忘的人",
+    phrases: [
+      { en: "She is kind and always helps others.", zh: "她很善良，总是帮助别人。" },
+      { en: "He is taller than me.", zh: "他比我高。" },
+      { en: "The most important thing is…", zh: "最重要的是……" },
+      { en: "It reminds me of my childhood.", zh: "它让我想起童年。" },
+      { en: "I've known her for ten years.", zh: "我认识她十年了。" },
+      { en: "She taught me how to be patient.", zh: "她教会我如何有耐心。" },
+    ],
+    dialogue: [
+      { who: "A", en: "Tell me about your best friend.", zh: "跟我说说你最好的朋友。" },
+      { who: "B", en: "We've known each other since school. She's funny and kind.", zh: "我们从上学时就认识。她有趣又善良。" },
+      { who: "A", en: "What do you usually do together?", zh: "你们通常一起做什么？" },
+      { who: "B", en: "We cook, watch movies, and talk about everything.", zh: "做饭、看电影、无话不谈。" },
+    ],
+    listening: "抓形容词和比较级，注意 for/since 的时间表达。",
+    speaking: "每人描述一个重要的人，说满90秒（雅思口语Part 2雏形）。",
+    vocab: "性格描述：kind, patient, funny, important, childhood, remember",
+    taskA: "按雅思Part 2结构练：who/when/what/why，计时2分钟。",
+    taskB: "背20个性格形容词，能用3个词描述身边的人。" }),
+  W({ theme: "故事与复述", phase: "第三阶段 · 说得更丰富（第9–12周）", canDo: "完整讲一个故事/电影/经历",
+    phrases: [
+      { en: "Last year, something funny happened to me.", zh: "去年，我身上发生了一件好笑的事。" },
+      { en: "At first, I didn't know what to do.", zh: "起初，我不知道该怎么办。" },
+      { en: "Suddenly, I heard a loud noise.", zh: "突然，我听到一声巨响。" },
+      { en: "In the end, everything was fine.", zh: "最后，一切都好了。" },
+      { en: "That's why I still remember it.", zh: "这就是我还记得它的原因。" },
+      { en: "The movie is about a young man who…", zh: "这部电影讲的是一个年轻人……" },
+    ],
+    dialogue: [
+      { who: "A", en: "Have you seen any good movies lately?", zh: "你最近看过什么好电影吗？" },
+      { who: "B", en: "Yes! It's about a girl who travels alone.", zh: "有！讲的是一个女孩独自旅行。" },
+      { who: "A", en: "What happens in the end?", zh: "最后怎么样了？" },
+      { who: "B", en: "I won't tell you. You should watch it yourself.", zh: "我不剧透。你应该自己看。" },
+    ],
+    listening: "抓故事顺序词 at first / suddenly / in the end，练复述。",
+    speaking: "每人讲一个真实小故事或一部电影，2分钟，对方提问。",
+    vocab: "叙事连接：at first, suddenly, finally, happen, alone, remember",
+    taskA: "录音复述并回听，标记卡顿处，下次针对性重练。",
+    taskB: "用 at first / then / in the end 三段式讲清一件事。" }),
+  W({ theme: "社会话题入门", phase: "第三阶段 · 说得更丰富（第9–12周）", canDo: "聊科技、环境、教育等话题（雅思衔接）",
+    phrases: [
+      { en: "More and more people use phones to pay.", zh: "越来越多的人用手机支付。" },
+      { en: "Technology makes life easier, but…", zh: "科技让生活更方便，但是……" },
+      { en: "We should protect the environment.", zh: "我们应该保护环境。" },
+      { en: "Online learning is becoming popular.", zh: "在线学习越来越流行。" },
+      { en: "On the other hand, it can be expensive.", zh: "另一方面，它可能很贵。" },
+      { en: "In the future, I think…", zh: "将来，我认为……" },
+    ],
+    dialogue: [
+      { who: "A", en: "Do you think phones make us lazy?", zh: "你觉得手机让我们变懒了吗？" },
+      { who: "B", en: "In some ways, yes. We walk less and read less.", zh: "某种程度上是的。我们走路和阅读都少了。" },
+      { who: "A", en: "But they also help us learn faster.", zh: "但它们也帮我们学得更快。" },
+      { who: "B", en: "True. It depends on how we use them.", zh: "没错。取决于我们怎么用。" },
+    ],
+    listening: "抓话题词和转折词 but / on the other hand。",
+    speaking: "选一个话题正反各说2个理由，像雅思口语Part 3。",
+    vocab: "话题词：technology, environment, popular, future, protect, society",
+    taskA: "正式进入雅思衔接：本周开始每天精听一段雅思听力Section 1。",
+    taskB: "能用简单句说清一个话题的好处和坏处即可，不求复杂。" }),
+  W({ theme: "总复习 · 模拟日常交流", phase: "第三阶段 · 说得更丰富（第9–12周）", canDo: "综合运用：15分钟自由对话不卡壳",
+    phrases: [
+      { en: "By the way, have you heard about…?", zh: "对了，你听说……了吗？" },
+      { en: "Speaking of food, I tried a new place.", zh: "说到吃的，我试了一家新店。" },
+      { en: "What do you mean?", zh: "你是什么意思？" },
+      { en: "Let me think…", zh: "让我想想……" },
+      { en: "How do you say this in English?", zh: "这个用英语怎么说？" },
+      { en: "I really enjoyed talking with you.", zh: "和你聊天真的很开心。" },
+    ],
+    dialogue: [
+      { who: "A", en: "We have practiced for twelve weeks. How do you feel?", zh: "我们练了十二周了。你感觉怎么样？" },
+      { who: "B", en: "Much better. I can talk about my life now.", zh: "好多了。我现在能聊自己的生活了。" },
+      { who: "A", en: "Me too. Shall we keep going for IELTS?", zh: "我也是。我们继续冲雅思吗？" },
+      { who: "B", en: "Of course. Same time tomorrow!", zh: "当然。明天同一时间！" },
+    ],
+    listening: "回听第1周对话，感受进步；精听一段稍快的日常对话。",
+    speaking: "15分钟自由对话马拉松：抽话题卡，轮流聊，全程英文。",
+    vocab: "救场表达：by the way, let me think, what do you mean, actually",
+    taskA: "做一次雅思听力+口语自测，定下目标分和考试时间，进入备考阶段。",
+    taskB: "完成15分钟对话就是胜利；之后继续巩固日常话题，再考虑考试。" }),
+];
+
+const PHASES = [
+  { title: "第一阶段 · 打地基（第1–4周）", desc: "目标：敢开口。寒暄、作息、点餐、问路、讲过去的事。每天45分钟，听说占70%。这个阶段不追求语法完美，追求「说得出口、听得懂大意」。" },
+  { title: "第二阶段 · 能聊起来（第5–8周）", desc: "目标：聊得下去。工作学习、观点理由、旅行、求助建议。开始用 because / for example 把句子连起来，每次双人对话延长到15分钟。" },
+  { title: "第三阶段 · 说得更丰富（第9–12周）", desc: "目标：说得有内容。描述人物、讲故事、聊社会话题，自然衔接雅思口语Part 1–3的答题结构。A 同学开始雅思听力Section 1精听。" },
+  { title: "12周之后 · 雅思衔接", desc: "日常交流过关后：A 同学转入雅思备考（听力精听+口语话题库+阅读限时+写作框架，每周一套真题）；B 同学继续巩固日常交流3个月，词汇量到3000+后再决定是否考雅思。两人仍可共用打卡与对话时间互相监督。" },
+];
+
+const RULES = [
+  "双人连击：只有两个人同一天都打卡，连续天数才+1；一人断链，两人连击清零——所以催对方就是保自己。",
+  "最低配打卡：再忙也要完成「跟读10分钟+单词复习」两项，保住连击不断。状态差的日子靠最低配，状态好的日子加量。",
+  "补卡规则：漏打卡可在3天内补（标记为补卡），补卡能保住记录完整，但不恢复已断的连击——连击只奖励当天完成。",
+  "互相确认：打卡后等伙伴点「确认」，没被确认的打卡不算数。确认前可以抽查对方读一句今日句型。",
+  "每周日复盘：两人各写周复盘（做得好/卡住的/下周重点），并做一次周测对话。连续4周全勤，给自己一个小奖励。",
+  "固定时间：约好每天同一时段学习（比如晚饭后），到点互相发催打卡。习惯靠固定触发，不靠意志力。",
+];
+
+// 内置单词本：只保留「单词 + 英式音标 + 中文意思」，和背单词软件一样。
+// 两本都加量并提高难度：日常交流进阶 90 个、六级·雅思核心 154 个。
+// example 字段仅为兼容旧数据保留，界面不再展示例句。
+
+const w = (word, phonetic, meaning) =>
+  ({ word, phonetic, meaning, example: "" });
+
+const WORD_PACKS = [
+  {
+    id: "daily-advanced",
+    title: "日常交流进阶单词本",
+    desc: "90 个：不再是 apple、hungry 那种基础词，是日常聊天真正卡住人的副词、感受词和办事词。",
+    words: [
+      w("awkward", "/ˈɔːkwəd/", "adj. 尴尬的；别扭的"),
+      w("exhausted", "/ɪɡˈzɔːstɪd/", "adj. 筋疲力尽的"),
+      w("eventually", "/ɪˈventʃuəli/", "adv. 最终；终于"),
+      w("apparently", "/əˈpærəntli/", "adv. 显然；看来"),
+      w("definitely", "/ˈdefɪnətli/", "adv. 肯定；明确地"),
+      w("obviously", "/ˈɒbviəsli/", "adv. 明显地"),
+      w("unfortunately", "/ʌnˈfɔːtʃənətli/", "adv. 不幸地；遗憾的是"),
+      w("fortunately", "/ˈfɔːtʃənətli/", "adv. 幸运地"),
+      w("meanwhile", "/ˈmiːnwaɪl/", "adv. 与此同时"),
+      w("otherwise", "/ˈʌðəwaɪz/", "adv. 否则；不然"),
+      w("anyway", "/ˈeniweɪ/", "adv. 无论如何；反正"),
+      w("somehow", "/ˈsʌmhaʊ/", "adv. 以某种方式；不知怎么"),
+      w("approximately", "/əˈprɒksɪmətli/", "adv. 大约；近似地"),
+      w("gradually", "/ˈɡrædʒuəli/", "adv. 逐渐地"),
+      w("immediately", "/ɪˈmiːdiətli/", "adv. 立即"),
+      w("recently", "/ˈriːsntli/", "adv. 最近"),
+      w("frequently", "/ˈfriːkwəntli/", "adv. 经常"),
+      w("occasionally", "/əˈkeɪʒənəli/", "adv. 偶尔"),
+      w("regularly", "/ˈreɡjələli/", "adv. 定期地；经常"),
+      w("seriously", "/ˈsɪəriəsli/", "adv. 认真地；严重地"),
+      w("absolutely", "/ˈæbsəluːtli/", "adv. 绝对地；完全地"),
+      w("basically", "/ˈbeɪsɪkli/", "adv. 基本上"),
+      w("especially", "/ɪˈspeʃəli/", "adv. 尤其"),
+      w("particularly", "/pəˈtɪkjələli/", "adv. 特别地"),
+      w("surprisingly", "/səˈpraɪzɪŋli/", "adv. 令人惊讶地"),
+      w("disappointed", "/ˌdɪsəˈpɔɪntɪd/", "adj. 失望的"),
+      w("embarrassing", "/ɪmˈbærəsɪŋ/", "adj. 令人尴尬的"),
+      w("frustrated", "/frʌˈstreɪtɪd/", "adj. 沮丧的；受挫的"),
+      w("annoyed", "/əˈnɔɪd/", "adj. 恼火的；烦的"),
+      w("relieved", "/rɪˈliːvd/", "adj. 如释重负的"),
+      w("satisfied", "/ˈsætɪsfaɪd/", "adj. 满意的"),
+      w("confident", "/ˈkɒnfɪdənt/", "adj. 自信的"),
+      w("nervous", "/ˈnɜːvəs/", "adj. 紧张的"),
+      w("curious", "/ˈkjʊəriəs/", "adj. 好奇的"),
+      w("patient", "/ˈpeɪʃnt/", "adj. 有耐心的；n. 病人"),
+      w("considerate", "/kənˈsɪdərət/", "adj. 体贴的；考虑周到的"),
+      w("generous", "/ˈdʒenərəs/", "adj. 慷慨的"),
+      w("stubborn", "/ˈstʌbən/", "adj. 固执的"),
+      w("sensitive", "/ˈsensətɪv/", "adj. 敏感的"),
+      w("independent", "/ˌɪndɪˈpendənt/", "adj. 独立的"),
+      w("convenient", "/kənˈviːniənt/", "adj. 方便的"),
+      w("affordable", "/əˈfɔːdəbəl/", "adj. 负担得起的"),
+      w("available", "/əˈveɪləbəl/", "adj. 可获得的；有空的"),
+      w("necessary", "/ˈnesəsəri/", "adj. 必要的"),
+      w("reasonable", "/ˈriːznəbəl/", "adj. 合理的；公道的"),
+      w("suitable", "/ˈsuːtəbəl/", "adj. 合适的"),
+      w("familiar", "/fəˈmɪliə/", "adj. 熟悉的"),
+      w("unusual", "/ʌnˈjuːʒuəl/", "adj. 不寻常的"),
+      w("packed", "/pækt/", "adj. 拥挤的；挤满的"),
+      w("appetizing", "/ˈæpɪtaɪzɪŋ/", "adj. 开胃的；美味的"),
+      w("recommend", "/ˌrekəˈmend/", "v. 推荐；建议"),
+      w("suggest", "/səˈdʒest/", "v. 建议；表明"),
+      w("suppose", "/səˈpəʊz/", "v. 认为；假定"),
+      w("imagine", "/ɪˈmædʒɪn/", "v. 想象"),
+      w("realize", "/ˈrɪəlaɪz/", "v. 意识到；实现"),
+      w("recognize", "/ˈrekəɡnaɪz/", "v. 认出；认可"),
+      w("remind", "/rɪˈmaɪnd/", "v. 提醒；使想起"),
+      w("prefer", "/prɪˈfɜː/", "v. 更喜欢"),
+      w("determine", "/dɪˈtɜːmɪn/", "v. 决定；确定"),
+      w("manage", "/ˈmænɪdʒ/", "v. 设法做到；管理"),
+      w("afford", "/əˈfɔːd/", "v. 负担得起"),
+      w("appreciate", "/əˈpriːʃieɪt/", "v. 感激；欣赏"),
+      w("apologize", "/əˈpɒlədʒaɪz/", "v. 道歉"),
+      w("complain", "/kəmˈpleɪn/", "v. 抱怨；投诉"),
+      w("describe", "/dɪˈskraɪb/", "v. 描述"),
+      w("discuss", "/dɪˈskʌs/", "v. 讨论"),
+      w("arrange", "/əˈreɪndʒ/", "v. 安排"),
+      w("cancel", "/ˈkænsəl/", "v. 取消"),
+      w("postpone", "/pəˈspəʊn/", "v. 推迟"),
+      w("confirm", "/kənˈfɜːm/", "v. 确认"),
+      w("appointment", "/əˈpɔɪntmənt/", "n. 预约；约会"),
+      w("schedule", "/ˈʃedjuːl/", "n. 日程；v. 安排"),
+      w("opportunity", "/ˌɒpəˈtjuːnəti/", "n. 机会"),
+      w("experience", "/ɪkˈspɪəriəns/", "n. 经历；经验"),
+      w("memory", "/ˈmeməri/", "n. 记忆；回忆"),
+      w("habit", "/ˈhæbɪt/", "n. 习惯"),
+      w("relationship", "/rɪˈleɪʃnʃɪp/", "n. 关系"),
+      w("conversation", "/ˌkɒnvəˈseɪʃn/", "n. 交谈"),
+      w("atmosphere", "/ˈætməsfɪə/", "n. 气氛；大气"),
+      w("neighbourhood", "/ˈneɪbəhʊd/", "n. 社区；街区"),
+      w("situation", "/ˌsɪtʃuˈeɪʃn/", "n. 情况；处境"),
+      w("decision", "/dɪˈsɪʒn/", "n. 决定"),
+      w("suggestion", "/səˈdʒestʃən/", "n. 建议"),
+      w("invitation", "/ˌɪnvɪˈteɪʃn/", "n. 邀请"),
+      w("luggage", "/ˈlʌɡɪdʒ/", "n. 行李"),
+      w("traffic", "/ˈtræfɪk/", "n. 交通"),
+      w("forecast", "/ˈfɔːkɑːst/", "n./v. 预报"),
+      w("discount", "/ˈdɪskaʊnt/", "n. 折扣"),
+      w("receipt", "/rɪˈsiːt/", "n. 收据"),
+      w("complaint", "/kəmˈpleɪnt/", "n. 投诉；抱怨"),
+    ],
+  },
+  {
+    id: "cet6-ielts-core",
+    title: "六级·雅思核心单词本",
+    desc: "154 个：六级阅读和雅思听力、阅读、写作、口语共同的高频学术词，给之后考雅思的那位主力背。",
+    words: [
+      w("abandon", "/əˈbændən/", "v. 放弃；抛弃"),
+      w("abstract", "/ˈæbstrækt/", "adj. 抽象的；n. 摘要"),
+      w("abundant", "/əˈbʌndənt/", "adj. 丰富的；充足的"),
+      w("access", "/ˈækses/", "n. 通道；获取机会；v. 访问"),
+      w("accomplish", "/əˈkʌmplɪʃ/", "v. 完成；实现"),
+      w("accurate", "/ˈækjərət/", "adj. 准确的"),
+      w("acquire", "/əˈkwaɪə/", "v. 获得；习得"),
+      w("adapt", "/əˈdæpt/", "v. 适应；改编"),
+      w("adequate", "/ˈædɪkwət/", "adj. 足够的；适当的"),
+      w("adjust", "/əˈdʒʌst/", "v. 调整；适应"),
+      w("advocate", "/ˈædvəkeɪt/", "v. 提倡；n. 支持者"),
+      w("allocate", "/ˈæləkeɪt/", "v. 分配"),
+      w("alternative", "/ɔːlˈtɜːnətɪv/", "n. 替代方案；adj. 可替代的"),
+      w("ambiguous", "/æmˈbɪɡjuəs/", "adj. 模棱两可的"),
+      w("analyse", "/ˈænəlaɪz/", "v. 分析"),
+      w("apparent", "/əˈpærənt/", "adj. 明显的；表面上的"),
+      w("approach", "/əˈprəʊtʃ/", "n. 方法；v. 接近"),
+      w("appropriate", "/əˈprəʊpriət/", "adj. 适当的"),
+      w("assess", "/əˈses/", "v. 评估"),
+      w("assign", "/əˈsaɪn/", "v. 分配；指派"),
+      w("assume", "/əˈsjuːm/", "v. 假定；承担"),
+      w("attain", "/əˈteɪn/", "v. 达到；获得"),
+      w("attribute", "/əˈtrɪbjuːt/", "v. 归因于；n. 属性"),
+      w("authority", "/ɔːˈθɒrəti/", "n. 权威；当局"),
+      w("aware", "/əˈweə/", "adj. 意识到的"),
+      w("benefit", "/ˈbenɪfɪt/", "n. 好处；v. 受益"),
+      w("bias", "/ˈbaɪəs/", "n. 偏见；v. 使有偏见"),
+      w("capacity", "/kəˈpæsəti/", "n. 能力；容量"),
+      w("circumstance", "/ˈsɜːkəmstəns/", "n. 情况；环境"),
+      w("clarify", "/ˈklærəfaɪ/", "v. 阐明"),
+      w("collaborate", "/kəˈlæbəreɪt/", "v. 合作"),
+      w("collapse", "/kəˈlæps/", "v./n. 倒塌；崩溃"),
+      w("commitment", "/kəˈmɪtmənt/", "n. 承诺；投入"),
+      w("compensate", "/ˈkɒmpenseɪt/", "v. 补偿"),
+      w("comprehensive", "/ˌkɒmprɪˈhensɪv/", "adj. 全面的"),
+      w("concentrate", "/ˈkɒnsntreɪt/", "v. 专注；集中"),
+      w("concept", "/ˈkɒnsept/", "n. 概念"),
+      w("conclude", "/kənˈkluːd/", "v. 得出结论；结束"),
+      w("conduct", "/kənˈdʌkt/", "v. 实施；进行；n. 行为"),
+      w("conflict", "/ˈkɒnflɪkt/", "n. 冲突；v. 相冲突"),
+      w("consequence", "/ˈkɒnsɪkwəns/", "n. 后果；结果"),
+      w("consistent", "/kənˈsɪstənt/", "adj. 一致的；持续的"),
+      w("constant", "/ˈkɒnstənt/", "adj. 持续的；不变的"),
+      w("constitute", "/ˈkɒnstɪtjuːt/", "v. 构成；组成"),
+      w("consume", "/kənˈsjuːm/", "v. 消耗；消费"),
+      w("contemporary", "/kənˈtemprəri/", "adj. 当代的；同时代的"),
+      w("contribute", "/kənˈtrɪbjuːt/", "v. 贡献；促成"),
+      w("controversy", "/ˈkɒntrəvɜːsi/", "n. 争议"),
+      w("conventional", "/kənˈvenʃənəl/", "adj. 传统的；常规的"),
+      w("convince", "/kənˈvɪns/", "v. 使确信；说服"),
+      w("crucial", "/ˈkruːʃəl/", "adj. 至关重要的"),
+      w("decline", "/dɪˈklaɪn/", "v./n. 下降；拒绝"),
+      w("demonstrate", "/ˈdemənstreɪt/", "v. 证明；演示"),
+      w("derive", "/dɪˈraɪv/", "v. 源于；获得"),
+      w("detect", "/dɪˈtekt/", "v. 发现；察觉"),
+      w("diminish", "/dɪˈmɪnɪʃ/", "v. 减少；减弱"),
+      w("distinct", "/dɪˈstɪŋkt/", "adj. 明显的；不同的"),
+      w("distribute", "/dɪˈstrɪbjuːt/", "v. 分发；分布"),
+      w("diverse", "/daɪˈvɜːs/", "adj. 多样的"),
+      w("domestic", "/dəˈmestɪk/", "adj. 国内的；家庭的"),
+      w("dominate", "/ˈdɒmɪneɪt/", "v. 主导；支配"),
+      w("efficient", "/ɪˈfɪʃnt/", "adj. 高效的"),
+      w("eliminate", "/ɪˈlɪmɪneɪt/", "v. 消除；淘汰"),
+      w("emerge", "/ɪˈmɜːdʒ/", "v. 出现；兴起"),
+      w("emphasis", "/ˈemfəsɪs/", "n. 强调；重点"),
+      w("enhance", "/ɪnˈhɑːns/", "v. 提高；增强"),
+      w("enormous", "/ɪˈnɔːməs/", "adj. 巨大的"),
+      w("ensure", "/ɪnˈʃʊə/", "v. 确保"),
+      w("essential", "/ɪˈsenʃəl/", "adj. 必不可少的"),
+      w("estimate", "/ˈestɪmeɪt/", "v. 估计；n. 估计数"),
+      w("evaluate", "/ɪˈvæljueɪt/", "v. 评价；评估"),
+      w("evidence", "/ˈevɪdəns/", "n. 证据"),
+      w("evolve", "/ɪˈvɒlv/", "v. 进化；逐步发展"),
+      w("exceed", "/ɪkˈsiːd/", "v. 超过"),
+      w("expand", "/ɪkˈspænd/", "v. 扩大；扩张"),
+      w("expose", "/ɪkˈspəʊz/", "v. 暴露；使接触"),
+      w("factor", "/ˈfæktə/", "n. 因素"),
+      w("finance", "/ˈfaɪnæns/", "n. 金融；财务；v. 资助"),
+      w("flexible", "/ˈfleksəbəl/", "adj. 灵活的"),
+      w("fundamental", "/ˌfʌndəˈmentəl/", "adj. 基本的；根本的"),
+      w("generate", "/ˈdʒenəreɪt/", "v. 产生；生成"),
+      w("guarantee", "/ˌɡærənˈtiː/", "v./n. 保证；担保"),
+      w("identify", "/aɪˈdentɪfaɪ/", "v. 识别；确定"),
+      w("illustrate", "/ˈɪləstreɪt/", "v. 说明；阐明"),
+      w("impact", "/ˈɪmpækt/", "n./v. 影响；冲击"),
+      w("implement", "/ˈɪmplɪment/", "v. 实施；n. 工具"),
+      w("imply", "/ɪmˈplaɪ/", "v. 暗示；意味着"),
+      w("impose", "/ɪmˈpəʊz/", "v. 强加；征收"),
+      w("incentive", "/ɪnˈsentɪv/", "n. 激励；动力"),
+      w("indicate", "/ˈɪndɪkeɪt/", "v. 表明；指示"),
+      w("inevitable", "/ɪnˈevɪtəbəl/", "adj. 不可避免的"),
+      w("innovation", "/ˌɪnəˈveɪʃn/", "n. 创新"),
+      w("insight", "/ˈɪnsaɪt/", "n. 洞察；见解"),
+      w("integrate", "/ˈɪntɪɡreɪt/", "v. 融合；整合"),
+      w("interpret", "/ɪnˈtɜːprɪt/", "v. 解释；口译"),
+      w("investigate", "/ɪnˈvestɪɡeɪt/", "v. 调查"),
+      w("justify", "/ˈdʒʌstɪfaɪ/", "v. 证明……正当"),
+      w("maintain", "/meɪnˈteɪn/", "v. 维持；主张"),
+      w("mechanism", "/ˈmekənɪzəm/", "n. 机制"),
+      w("modify", "/ˈmɒdɪfaɪ/", "v. 修改；调整"),
+      w("monitor", "/ˈmɒnɪtə/", "v. 监测；n. 显示器"),
+      w("nevertheless", "/ˌnevəðəˈles/", "adv. 然而；尽管如此"),
+      w("notion", "/ˈnəʊʃn/", "n. 观念；想法"),
+      w("obtain", "/əbˈteɪn/", "v. 获得"),
+      w("occur", "/əˈkɜː/", "v. 发生；出现"),
+      w("option", "/ˈɒpʃn/", "n. 选择；选项"),
+      w("participate", "/pɑːˈtɪsɪpeɪt/", "v. 参加"),
+      w("perceive", "/pəˈsiːv/", "v. 察觉；理解"),
+      w("perspective", "/pəˈspektɪv/", "n. 视角；观点"),
+      w("phenomenon", "/fɪˈnɒmɪnən/", "n. 现象"),
+      w("policy", "/ˈpɒləsi/", "n. 政策"),
+      w("potential", "/pəˈtenʃəl/", "adj. 潜在的；n. 潜力"),
+      w("predict", "/prɪˈdɪkt/", "v. 预测"),
+      w("preserve", "/prɪˈzɜːv/", "v. 保存；保护"),
+      w("primary", "/ˈpraɪməri/", "adj. 主要的；初级的"),
+      w("principle", "/ˈprɪnsəpəl/", "n. 原则；原理"),
+      w("priority", "/praɪˈɒrəti/", "n. 优先事项"),
+      w("prohibit", "/prəˈhɪbɪt/", "v. 禁止"),
+      w("promote", "/prəˈməʊt/", "v. 促进；晋升；推广"),
+      w("proportion", "/prəˈpɔːʃn/", "n. 比例；部分"),
+      w("prospect", "/ˈprɒspekt/", "n. 前景；可能性"),
+      w("pursue", "/pəˈsjuː/", "v. 追求；从事"),
+      w("reflect", "/rɪˈflekt/", "v. 反映；思考"),
+      w("reform", "/rɪˈfɔːm/", "v./n. 改革"),
+      w("regulate", "/ˈreɡjuleɪt/", "v. 管理；调节"),
+      w("reinforce", "/ˌriːɪnˈfɔːs/", "v. 加强"),
+      w("relevant", "/ˈreləvənt/", "adj. 相关的"),
+      w("rely", "/rɪˈlaɪ/", "v. 依赖；依靠"),
+      w("represent", "/ˌreprɪˈzent/", "v. 代表；表示"),
+      w("require", "/rɪˈkwaɪə/", "v. 需要；要求"),
+      w("resource", "/rɪˈsɔːs/", "n. 资源"),
+      w("restrict", "/rɪˈstrɪkt/", "v. 限制"),
+      w("retain", "/rɪˈteɪn/", "v. 保留；保持"),
+      w("reveal", "/rɪˈviːl/", "v. 揭示；显露"),
+      w("scheme", "/skiːm/", "n. 计划；方案"),
+      w("significant", "/sɪɡˈnɪfɪkənt/", "adj. 重要的；显著的"),
+      w("specific", "/spəˈsɪfɪk/", "adj. 具体的；特定的"),
+      w("strategy", "/ˈstrætədʒi/", "n. 策略"),
+      w("structure", "/ˈstrʌktʃə/", "n. 结构；v. 构建"),
+      w("submit", "/səbˈmɪt/", "v. 提交；屈服"),
+      w("subsequent", "/ˈsʌbsɪkwənt/", "adj. 随后的"),
+      w("sufficient", "/səˈfɪʃnt/", "adj. 足够的"),
+      w("sustain", "/səˈsteɪn/", "v. 维持；承受"),
+      w("tendency", "/ˈtendənsi/", "n. 趋势；倾向"),
+      w("transform", "/trænsˈfɔːm/", "v. 转变；改造"),
+      w("ultimate", "/ˈʌltɪmət/", "adj. 最终的；根本的"),
+      w("undergo", "/ˌʌndəˈɡəʊ/", "v. 经历；接受"),
+      w("unique", "/juˈniːk/", "adj. 独特的；唯一的"),
+      w("universal", "/ˌjuːnɪˈvɜːsəl/", "adj. 普遍的；通用的"),
+      w("urban", "/ˈɜːbən/", "adj. 城市的"),
+      w("utilize", "/ˈjuːtəlaɪz/", "v. 利用"),
+      w("valid", "/ˈvælɪd/", "adj. 有效的；合理的"),
+      w("vary", "/ˈveəri/", "v. 变化；不同"),
+      w("widespread", "/ˈwaɪdspred/", "adj. 广泛的"),
+    ],
+  },
+];
+
+// 旧词包/旧导入里没有音标的词，显示时按这张表补上（新导入的词音标单独存库，不走这里）
+const EXTRA_PHONETICS = {
+  "by the way": "/baɪ ðə weɪ/", "in my opinion": "/ɪn maɪ əˈpɪnjən/",
+  "for example": "/fər ɪɡˈzɑːmpəl/", "at least": "/ət liːst/",
+  "a lot of": "/ə lɒt ɒv/", "kind of": "/kaɪnd ɒv/", "used to": "/ˈjuːst tuː/",
+  "be good at": "/bi ɡʊd æt/", "look forward to": "/lʊk ˈfɔːwəd tuː/",
+  "get used to": "/ɡet ˈjuːst tuː/", usually: "/ˈjuːʒuəli/",
+  actually: "/ˈæktʃuəli/", probably: "/ˈprɒbəbli/", instead: "/ɪnˈsted/",
+  almost: "/ˈɔːlməʊst/", already: "/ɔːlˈredi/", decide: "/dɪˈsaɪd/",
+  improve: "/ɪmˈpruːv/", menu: "/ˈmenjuː/", spicy: "/ˈspaɪsi/",
+  delicious: "/dɪˈlɪʃəs/", bill: "/bɪl/", "take away": "/teɪk əˈweɪ/",
+  expensive: "/ɪkˈspensɪv/", cheap: "/tʃiːp/", size: "/saɪz/",
+  "pay by card": "/peɪ baɪ kɑːd/", station: "/ˈsteɪʃn/", ticket: "/ˈtɪkɪt/",
+  book: "/bʊk/", "check in": "/tʃek ɪn/", nearby: "/ˌnɪəˈbaɪ/",
+  crowded: "/ˈkraʊdɪd/", direction: "/daɪˈrekʃn/", "get lost": "/ɡet lɒst/",
+  prepare: "/prɪˈpeə/", practice: "/ˈpræktɪs/", challenge: "/ˈtʃælɪndʒ/",
+  reason: "/ˈriːzn/", result: "/rɪˈzʌlt/", agree: "/əˈɡriː/",
+  believe: "/bɪˈliːv/", remember: "/rɪˈmembə/", forget: "/fəˈɡet/",
+  happen: "/ˈhæpən/", healthy: "/ˈhelθi/", environment: "/ɪnˈvaɪrənmənt/",
+  technology: "/tekˈnɒlədʒi/", education: "/ˌedʒuˈkeɪʃn/", future: "/ˈfjuːtʃə/",
+  increase: "/ɪnˈkriːs/", decrease: "/dɪˈkriːs/", provide: "/prəˈvaɪd/",
+  available: "/əˈveɪləbəl/", effect: "/ɪˈfekt/", influence: "/ˈɪnfluəns/",
+  develop: "/dɪˈveləp/", government: "/ˈɡʌvənmənt/", population: "/ˌpɒpjuˈleɪʃn/",
+  average: "/ˈævərɪdʒ/", research: "/rɪˈsɜːtʃ/", support: "/səˈpɔːt/",
+  issue: "/ˈɪʃuː/", achieve: "/əˈtʃiːv/", avoid: "/əˈvɔɪd/",
+  borrow: "/ˈbɒrəʊ/", choose: "/tʃuːz/", enough: "/ɪˈnʌf/",
+  comfortable: "/ˈkʌmftəbəl/", careful: "/ˈkeəfəl/", polite: "/pəˈlaɪt/",
+  invite: "/ɪnˈvaɪt/", season: "/ˈsiːzn/", "wake up": "/weɪk ʌp/",
+  hungry: "/ˈhʌŋɡri/", fresh: "/freʃ/", salty: "/ˈsɔːlti/",
+  "wait a moment": "/weɪt ə ˈməʊmənt/", "hurry up": "/ˈhʌri ʌp/",
+  corner: "/ˈkɔːnə/", bridge: "/brɪdʒ/", quiet: "/ˈkwaɪət/",
+  tired: "/ˈtaɪəd/", visit: "/ˈvɪzɪt/", advantage: "/ədˈvɑːntɪdʒ/",
+  compare: "/kəmˈpeə/", consider: "/kənˈsɪdə/", culture: "/ˈkʌltʃə/",
+  tradition: "/trəˈdɪʃn/", local: "/ˈləʊkəl/", communicate: "/kəˈmjuːnɪkeɪt/",
+  "public transport": "/ˈpʌblɪk ˈtrænspɔːt/", foreign: "/ˈfɒrən/",
+  modern: "/ˈmɒdn/", embarrassed: "/ɪmˈbærəst/",
+};
+
+const PHONETIC_LOOKUP = {
+  ...EXTRA_PHONETICS,
+  ...Object.fromEntries(
+    WORD_PACKS.flatMap((p) => p.words.map((x) => [x.word.toLowerCase(), x.phonetic])),
+  ),
+};
+
+function phoneticOf(word, stored) {
+  return stored || PHONETIC_LOOKUP[word.trim().toLowerCase()] || "";
+}
+
+// 扩充课程：每一节都是完整一课的量——核心词（音标+中文）、核心句型、
+// 完整双人对话（可点读）、听力理解、语法点、双人口语任务（基础/进阶）、课后小测。
+// 第一周七天各一节；第2–12周每周一节完整课，配合 DAY_FOCUS 的每日练法轮换使用。
+// 难度：日常交流为主、逐步进阶；基础版对应高中五六十分，进阶版对应考研英语二约50分。
+
+
+
+
+const L = (r) => ({
+  title: r.title, goal: r.goal,
+  words: r.words.map(([word, phonetic, meaning]) => ({ word, phonetic, meaning })),
+  patterns: r.patterns.map(([en, zh]) => ({ en, zh })),
+  dialogue: r.dialogue.map(([who, en, zh]) => ({ who, en, zh })),
+  listeningTip: r.listeningTip,
+  listening: r.listening.map(([q, options, answer, explain]) => ({ q, options, answer, explain })),
+  grammarTitle: r.grammarTitle, grammarPoints: r.grammarPoints,
+  grammarExamples: r.grammarExamples.map(([en, zh]) => ({ en, zh })),
+  speakingBasic: r.speakingBasic, speakingAdvanced: r.speakingAdvanced,
+  quiz: r.quiz.map(([q, options, answer, explain]) => ({ q, options, answer, explain })),
+});
+
+const WEEK1_LESSONS = [
+  L({
+    title: "自我介绍",
+    goal: "能用 5–7 句话介绍自己：名字、来自哪里、做什么、爱好、为什么学英语，并能追问对方。",
+    words: [
+      ["introduce", "/ˌɪntrəˈdjuːs/", "v. 介绍"], ["hometown", "/ˈhəʊmtaʊn/", "n. 家乡"],
+      ["occupation", "/ˌɒkjuˈpeɪʃn/", "n. 职业"], ["hobby", "/ˈhɒbi/", "n. 爱好"],
+      ["actually", "/ˈæktʃuəli/", "adv. 其实；实际上"], ["background", "/ˈbækɡraʊnd/", "n. 背景；经历"],
+      ["personality", "/ˌpɜːsəˈnæləti/", "n. 性格"], ["impression", "/ɪmˈpreʃn/", "n. 印象"],
+    ],
+    patterns: [
+      ["Hi, I'm He. Nice to meet you.", "你好，我是小何。很高兴认识你。"],
+      ["I'm from a small city in the south of China.", "我来自中国南方的一座小城市。"],
+      ["I work as a designer, and I study English in my free time.", "我做设计工作，空闲时学英语。"],
+      ["In my free time, I like watching movies and taking walks.", "空闲时我喜欢看电影和散步。"],
+      ["I'm learning English because I want to travel and talk with people.", "我学英语是因为想旅行、和人交流。"],
+      ["What about you? What do you do?", "你呢？你是做什么的？"],
+    ],
+    dialogue: [
+      ["A", "Hi, I'm He. Nice to meet you. What's your name?", "你好，我是小何。很高兴认识你。你叫什么名字？"],
+      ["B", "I'm Guozi. Nice to meet you too. Where are you from?", "我是果子。也很高兴认识你。你来自哪里？"],
+      ["A", "I'm from Guizhou. It's famous for spicy food. Have you been there?", "我来自贵州，那里以辣味食物出名。你去过吗？"],
+      ["B", "Not yet, but I'd love to go. What do you do?", "还没去过，但很想去。你是做什么的？"],
+      ["A", "I'm preparing for an exam, and I also work part-time. How about you?", "我在备考，也在兼职。你呢？"],
+      ["B", "I work in an office near my home. In my free time, I like drawing.", "我在家附近的公司上班。空闲时我喜欢画画。"],
+      ["A", "Drawing? That's interesting. Why are you learning English?", "画画？很有意思。你为什么学英语？"],
+      ["B", "I want to travel abroad one day and talk with local people.", "我想有一天出国旅行，和当地人聊天。"],
+      ["A", "Me too. Let's practice together every day.", "我也是。我们每天一起练习吧。"],
+      ["B", "Sounds great. Same time tomorrow?", "太好了。明天同一时间？"],
+    ],
+    listeningTip: "先点「连播」盲听一遍，只抓三个信息：名字、来自哪里、爱好。再逐句点读对照中文。",
+    listening: [
+      ["Where is He from?", ["Beijing", "Guizhou", "Shanghai"], 1, "对话里说 I'm from Guizhou。"],
+      ["What does Guozi like doing in her free time?", ["Watching movies", "Drawing", "Cooking"], 1, "Guozi 说 In my free time, I like drawing。"],
+      ["Why is Guozi learning English?", ["For an exam", "For her job", "To travel and talk with local people"], 2, "她说想出国旅行、和当地人聊天。"],
+    ],
+    grammarTitle: "be 动词 + 身份/来自哪里（am / is / are）",
+    grammarPoints: [
+      "介绍自己用 I am (I'm)：I'm He. / I'm from Guizhou. / I'm a student.",
+      "问对方用 Are you…? / What do you do?（问职业，不要说 What is your job? 那么生硬也可以，但 What do you do? 最自然）",
+      "爱好用 like + 动词-ing：I like drawing / watching movies。like 后面接动词要加 -ing，这是最常见的错误点。",
+      "原因用 because + 完整句子：I'm learning English because I want to travel.",
+    ],
+    grammarExamples: [
+      ["I'm from Guizhou, and I like spicy food.", "我来自贵州，喜欢辣的食物。"],
+      ["She is my friend. She likes drawing.", "她是我的朋友，她喜欢画画。"],
+    ],
+    speakingBasic: "基础版：照着句型把自己的名字、家乡、职业、爱好填进去，说满 5 句；对方只问 What's your name? / Where are you from? 两个问题。说不顺就看着句型读，读顺了再脱稿。",
+    speakingAdvanced: "进阶版：脱稿介绍自己 1 分钟，要包含 actually / in my free time / because 三个连接；然后追问对方 3 个问题（Why…? / How long…? / What kind of…?），对方回答后用 Me too / Really? 接话，不许冷场。",
+    quiz: [
+      ["选择正确的一句：", ["I am like drawing.", "I like drawing.", "I likes drawing."], 1, "like 后接动词-ing，主语 I 用 like 原形。"],
+      ["问对方职业最自然的说法是：", ["What do you do?", "What are you do?", "How is your job name?"], 0, "What do you do? 是问职业的固定说法。"],
+      ["I'm learning English ___ I want to travel.", ["so", "because", "but"], 1, "because 后面接原因。"],
+      ["actually 的意思是：", ["活动", "其实；实际上", "准确地"], 1, "actually = 其实、实际上，口语里非常高频。"],
+    ],
+  }),
+  L({
+    title: "日常作息",
+    goal: "能说清自己一天的安排：几点起床、通勤、上班/上课、晚上做什么，并能问对方的作息。",
+    words: [
+      ["usually", "/ˈjuːʒuəli/", "adv. 通常"], ["routine", "/ruːˈtiːn/", "n. 日常作息；惯例"],
+      ["commute", "/kəˈmjuːt/", "v./n. 通勤"], ["schedule", "/ˈʃedjuːl/", "n. 日程；安排"],
+      ["instead", "/ɪnˈsted/", "adv. 代替；反而"], ["available", "/əˈveɪləbəl/", "adj. 有空的；可用的"],
+      ["postpone", "/pəˈspəʊn/", "v. 推迟"], ["eventually", "/ɪˈventʃuəli/", "adv. 最终；终于"],
+    ],
+    patterns: [
+      ["I usually get up at seven and have a quick breakfast.", "我通常七点起床，简单吃个早餐。"],
+      ["After that, I take the bus to work. It takes about thirty minutes.", "之后我坐公交去上班，大约要三十分钟。"],
+      ["In the evening, I cook dinner and study English for an hour.", "晚上我做晚饭，学一小时英语。"],
+      ["I go to bed around eleven, but sometimes I stay up late.", "我十一点左右睡觉，但有时熬夜。"],
+      ["What time do you usually get up?", "你通常几点起床？"],
+      ["My schedule is quite busy on weekdays.", "我工作日的日程挺忙的。"],
+    ],
+    dialogue: [
+      ["A", "What time do you usually get up?", "你通常几点起床？"],
+      ["B", "Around seven. I have breakfast and then take the bus to work.", "七点左右。吃完早餐坐公交去上班。"],
+      ["A", "How long does it take?", "要多久？"],
+      ["B", "About thirty minutes if the traffic is not bad.", "交通不堵的话大约三十分钟。"],
+      ["A", "What do you do in the evening?", "你晚上做什么？"],
+      ["B", "I cook dinner, take a walk, and study English for an hour.", "做晚饭、散步，再学一小时英语。"],
+      ["A", "That's a healthy routine. I often stay up late playing on my phone.", "作息很健康。我经常玩手机熬夜。"],
+      ["B", "Me too, actually. I'm trying to go to bed earlier.", "其实我也是。我在努力早点睡。"],
+      ["A", "Let's remind each other. No phones after eleven!", "我们互相提醒吧。十一点后不玩手机！"],
+      ["B", "Deal. Let's see who can keep it up longer.", "成交。看谁坚持得更久。"],
+    ],
+    listeningTip: "抓时间词和顺序词：around seven / then / in the evening。听的时候在纸上画一条时间线，把事情填进去。",
+    listening: [
+      ["How does B go to work?", ["By bus", "By bike", "On foot"], 0, "B 说 take the bus to work。"],
+      ["How long is B's commute?", ["About 13 minutes", "About 30 minutes", "About an hour"], 1, "thirty minutes，注意 thirty 和 thirteen 的区别。"],
+      ["What do they agree to do?", ["Get up earlier", "No phones after eleven", "Study together in the morning"], 1, "约定十一点后不玩手机。"],
+    ],
+    grammarTitle: "一般现在时 + 频率副词（usually / often / sometimes）",
+    grammarPoints: [
+      "讲习惯用一般现在时：I get up at seven. / She gets up at seven.（第三人称单数动词加 -s，别漏）",
+      "频率副词放在动词前：I usually get up… / I often stay up late. 但 be 动词后：I am usually busy.",
+      "问时间用 What time do you…? 回答 at + 时间点：at seven / at 7:30。",
+      "花多长时间用 It takes + 时间：It takes thirty minutes.（主语是 it，不是 I）",
+    ],
+    grammarExamples: [
+      ["She usually cooks dinner at home.", "她通常在家做晚饭。"],
+      ["It takes me twenty minutes to get there.", "我到那儿要二十分钟。"],
+    ],
+    speakingBasic: "基础版：用 I usually… / After that, I… / In the evening, I… 三个句型说自己的真实一天，至少 6 句；对方问 What time do you get up? 一个问题即可。",
+    speakingAdvanced: "进阶版：完整描述工作日和周末作息的区别（On weekdays… but on weekends…），用上 usually / sometimes / instead / eventually 各一次；再互相给对方作息提一个建议（You should… / Why don't you…?）。",
+    quiz: [
+      ["She ___ up at six every day.", ["get", "gets", "getting"], 1, "第三人称单数，动词加 -s。"],
+      ["到公司要三十分钟，正确的说法是：", ["I take thirty minutes to work.", "It takes thirty minutes to get to work.", "It spends thirty minutes."], 1, "It takes + 时间 是固定结构。"],
+      ["usually 应该放在哪里？I ___ cook at home.", ["usually", "cook usually", "am usually cook"], 0, "频率副词放在实义动词前面。"],
+      ["postpone 的意思是：", ["提前", "推迟", "取消"], 1, "postpone = 推迟，如 postpone the meeting。"],
+    ],
+  }),
+  L({
+    title: "家人与喜好",
+    goal: "能介绍家人成员和性格，并说清喜欢/不喜欢什么、为什么，能比较两个喜好。",
+    words: [
+      ["relative", "/ˈrelətɪv/", "n. 亲戚"], ["patient", "/ˈpeɪʃnt/", "adj. 有耐心的"],
+      ["strict", "/strɪkt/", "adj. 严格的"], ["prefer", "/prɪˈfɜː(r)/", "v. 更喜欢"],
+      ["especially", "/ɪˈspeʃəli/", "adv. 尤其；特别"], ["get along with", "/ɡet əˈlɒŋ wɪð/", "短语 和…相处融洽"],
+      ["similar", "/ˈsɪmələ(r)/", "adj. 相似的"], ["different", "/ˈdɪfrənt/", "adj. 不同的"],
+    ],
+    patterns: [
+      ["There are four people in my family: my parents, my sister and me.", "我家有四口人：父母、姐姐和我。"],
+      ["My mother is kind and patient. She is a great cook.", "我妈妈善良有耐心，做菜很好吃。"],
+      ["I get along well with my sister.", "我和姐姐相处得很好。"],
+      ["I really like spicy food, especially Guizhou dishes.", "我很喜欢辣的食物，尤其是贵州菜。"],
+      ["I prefer staying at home to going out on weekends.", "周末比起出门，我更喜欢待在家。"],
+      ["I don't like getting up early because I'm not a morning person.", "我不喜欢早起，因为我不是早起型的人。"],
+    ],
+    dialogue: [
+      ["A", "How many people are there in your family?", "你家有几口人？"],
+      ["B", "Four. My parents, my younger brother and me. What about you?", "四口。父母、弟弟和我。你呢？"],
+      ["A", "Just my parents and me. My mother is kind, but my father is a bit strict.", "只有父母和我。妈妈很善良，爸爸有点严格。"],
+      ["B", "Do you get along well with them?", "你和他们相处得好吗？"],
+      ["A", "Yes, especially with my mother. We talk about everything.", "很好，尤其是和妈妈。我们无话不谈。"],
+      ["B", "That's nice. By the way, what kind of food do you like?", "真好。对了，你喜欢吃什么样的食物？"],
+      ["A", "I really like spicy food. I can't live without chili.", "我超喜欢辣的。没有辣椒我活不下去。"],
+      ["B", "Really? I prefer mild food. Spicy food makes me sweat.", "真的吗？我更喜欢清淡的。辣的让我出汗。"],
+      ["A", "Then let's cook together sometime — half spicy, half mild.", "那改天一起做饭吧——一半辣，一半清淡。"],
+      ["B", "Good idea. You cook the spicy part, I'll do the rest.", "好主意。你做辣的，我做剩下的。"],
+    ],
+    listeningTip: "抓人物关系词（parents / brother / mother）和喜好信号词（really like / prefer / especially）。",
+    listening: [
+      ["How many people are in B's family?", ["Three", "Four", "Five"], 1, "父母、弟弟和 B，一共四口。"],
+      ["Who is a bit strict?", ["A's mother", "A's father", "B's brother"], 1, "A 说 my father is a bit strict。"],
+      ["What food does B prefer?", ["Spicy food", "Mild food", "Sweet food"], 1, "B 更喜欢清淡的（mild）。"],
+    ],
+    grammarTitle: "There are… 介绍构成 + prefer A to B 比较喜好",
+    grammarPoints: [
+      "介绍家里几口人：There are four people in my family.（there are + 复数；一个人用 there is）",
+      "prefer A to B = 比起 B 更喜欢 A：I prefer tea to coffee. 注意是 to 不是 than，这是高频错误。",
+      "especially 放在被强调的东西前：especially with my mother / especially spicy food。",
+      "get along with + 人 = 和某人相处融洽：I get along well with my sister.（well 可加可不加）",
+    ],
+    grammarExamples: [
+      ["There are three people in my family.", "我家有三口人。"],
+      ["I prefer walking to driving.", "比起开车，我更喜欢走路。"],
+    ],
+    speakingBasic: "基础版：介绍家人（几口人+每人一个性格词），再说一个喜欢和一个不喜欢的东西，各带 because 理由。共 6 句左右。",
+    speakingAdvanced: "进阶版：介绍家人后，比较你和家人性格的异同（similar / different / unlike），再用 prefer…to… 比较两种食物/两种周末过法，并解释理由；对方至少追问 2 次 Why?",
+    quiz: [
+      ["I prefer tea ___ coffee.", ["than", "to", "from"], 1, "prefer A to B 是固定搭配。"],
+      ["我家有四口人：", ["There is four people in my family.", "There are four people in my family.", "My family have four peoples."], 1, "复数用 there are，people 本身就是复数。"],
+      ["especially 的意思是：", ["特别地；尤其", "专门的", "昂贵的"], 0, "especially = 尤其。"],
+      ["I get along well ___ my brother.", ["to", "for", "with"], 2, "get along with 是固定短语。"],
+    ],
+  }),
+  L({
+    title: "点餐",
+    goal: "能在餐厅/咖啡店独立完成：入座、看菜单、点单、提特殊要求、结账。",
+    words: [
+      ["menu", "/ˈmenjuː/", "n. 菜单"], ["recommend", "/ˌrekəˈmend/", "v. 推荐"],
+      ["spicy", "/ˈspaɪsi/", "adj. 辣的"], ["appetizing", "/ˈæpɪtaɪzɪŋ/", "adj. 开胃的；美味的"],
+      ["bill", "/bɪl/", "n. 账单"], ["instead of", "/ɪnˈsted ɒv/", "短语 代替；而不是"],
+      ["available", "/əˈveɪləbəl/", "adj. 可提供的；有货的"], ["separate", "/ˈsepərət/", "adj. 分开的"],
+    ],
+    patterns: [
+      ["A table for two, please.", "请给我们一张两人桌。"],
+      ["Can I see the menu, please?", "能看一下菜单吗？"],
+      ["What do you recommend? What's popular here?", "你推荐什么？这里什么受欢迎？"],
+      ["I'd like the chicken with rice, please.", "我想要鸡肉配米饭。"],
+      ["Is it spicy? I can't eat very spicy food.", "辣吗？我吃不了太辣的。"],
+      ["Can we have the bill, please? We'll pay separately.", "能结账吗？我们分开付。"],
+    ],
+    dialogue: [
+      ["A", "Good evening. A table for two, please.", "晚上好。请给我们一张两人桌。"],
+      ["B", "Of course. This way, please. Here's the menu.", "好的。这边请。这是菜单。"],
+      ["A", "Thank you. What do you recommend? It's our first time here.", "谢谢。你推荐什么？我们第一次来。"],
+      ["B", "The grilled fish is very popular. It's a little spicy, though.", "烤鱼很受欢迎。不过有一点辣。"],
+      ["A", "A little spicy is fine. I'd like the fish, and a bowl of rice.", "微辣没问题。我要烤鱼，再加一碗米饭。"],
+      ["B", "And for you, miss?", "小姐，您呢？"],
+      ["A", "She'd like the chicken salad instead of rice. And two cups of tea, please.", "她想要鸡肉沙拉，不要米饭。再来两杯茶。"],
+      ["B", "No problem. Anything else?", "没问题。还需要别的吗？"],
+      ["A", "That's all for now, thanks.", "暂时就这些，谢谢。"],
+      ["B", "Enjoy your meal. I'll bring the tea right away.", "祝用餐愉快。茶马上就来。"],
+    ],
+    listeningTip: "点餐对话抓三样：几个人（table for two）、点了什么（fish / salad / tea）、特殊要求（a little spicy / instead of rice）。",
+    listening: [
+      ["How many people are having dinner?", ["One", "Two", "Three"], 1, "A table for two。"],
+      ["What does the waiter recommend?", ["Chicken salad", "Grilled fish", "Noodles"], 1, "服务员推荐烤鱼。"],
+      ["What do they drink?", ["Coffee", "Juice", "Tea"], 2, "点了 two cups of tea。"],
+    ],
+    grammarTitle: "I'd like… 礼貌点单（比 I want 客气十倍）",
+    grammarPoints: [
+      "点单用 I'd like + 食物：I'd like the fish. I'd like = I would like，比 I want 礼貌得多，餐厅必用。",
+      "替别人点：She'd like… / He'd like…；问同伴：What would you like?",
+      "instead of + 名词/动词-ing = 代替：salad instead of rice / instead of cooking。",
+      "结账：Can we have the bill, please? AA 是 split the bill，分开付是 pay separately。",
+    ],
+    grammarExamples: [
+      ["I'd like a cup of coffee, please.", "请给我一杯咖啡。"],
+      ["Let's split the bill.", "我们 AA 吧。"],
+    ],
+    speakingBasic: "基础版：角色扮演点餐，一人当服务员（只说 Here's the menu / Anything else?），一人用 I'd like… 点两样吃的、一样喝的，再说 Can we have the bill, please? 交换角色再来一遍。",
+    speakingAdvanced: "进阶版：完整演一遍入座→问推荐→点单→提特殊要求（less spicy / no onions / instead of…）→结账（split the bill），全程不看稿；服务员要主动推荐一道菜并介绍它（It's popular because…）。",
+    quiz: [
+      ["在餐厅点单最礼貌的说法：", ["I want fish.", "Give me fish.", "I'd like the fish, please."], 2, "I'd like…please 是标准礼貌点单。"],
+      ["instead of 的意思是：", ["代替；而不是", "因为", "另外"], 0, "salad instead of rice = 用沙拉代替米饭。"],
+      ["AA 结账怎么说？", ["Pay together.", "Let's split the bill.", "Separate money."], 1, "split the bill = 分摊账单。"],
+      ["recommend 的意思是：", ["记住", "推荐", "提醒"], 1, "What do you recommend? = 你推荐什么？"],
+    ],
+  }),
+  L({
+    title: "购物",
+    goal: "能问价格、尺码颜色、试穿、讲价、决定买或不买，并完成付款。",
+    words: [
+      ["size", "/saɪz/", "n. 尺码；大小"], ["discount", "/ˈdɪskaʊnt/", "n. 折扣"],
+      ["expensive", "/ɪkˈspensɪv/", "adj. 昂贵的"], ["affordable", "/əˈfɔːdəbəl/", "adj. 负担得起的"],
+      ["try on", "/traɪ ɒn/", "短语 试穿"], ["receipt", "/rɪˈsiːt/", "n. 收据；小票"],
+      ["cash", "/kæʃ/", "n. 现金"], ["quality", "/ˈkwɒləti/", "n. 质量"],
+    ],
+    patterns: [
+      ["Excuse me, how much is this jacket?", "打扰一下，这件外套多少钱？"],
+      ["Do you have a smaller size? This one is a bit big.", "有小一号的吗？这件有点大。"],
+      ["Can I try it on? Where is the fitting room?", "能试穿吗？试衣间在哪？"],
+      ["It's a bit expensive. Is there a discount?", "有点贵。有折扣吗？"],
+      ["I'll take it. Can I pay by card?", "我买了。能刷卡吗？"],
+      ["I'm just looking, thanks.", "我只是看看，谢谢。"],
+    ],
+    dialogue: [
+      ["A", "Excuse me, how much is this jacket?", "打扰一下，这件外套多少钱？"],
+      ["B", "It's 399 yuan. It's on sale this week.", "399 元。这周在打折。"],
+      ["A", "Do you have a smaller size? This one is a bit big for me.", "有小一号的吗？这件我穿有点大。"],
+      ["B", "Let me check… Yes, here's a medium. You can try it on over there.", "我看一下……有，这是中号。您可以在那边试穿。"],
+      ["A", "Thanks. … It fits well. Is there any discount if I buy two?", "谢谢。……很合身。买两件有折扣吗？"],
+      ["B", "I can give you ten percent off.", "可以给您打九折。"],
+      ["A", "Great, I'll take both. Can I pay by phone?", "太好了，两件都要。能手机支付吗？"],
+      ["B", "Of course. Here's your receipt.", "当然。这是您的小票。"],
+      ["A", "Thank you. The quality looks really good.", "谢谢。质量看起来真不错。"],
+      ["B", "You're welcome. Come again!", "不客气。欢迎再来！"],
+    ],
+    listeningTip: "购物对话抓数字（价格、折扣）和决定（I'll take it / just looking）。数字听写是听力基本功。",
+    listening: [
+      ["How much is the jacket?", ["299 yuan", "399 yuan", "499 yuan"], 1, "399 yuan。"],
+      ["What size does A try on?", ["Small", "Medium", "Large"], 1, "店员拿了 medium（中号）。"],
+      ["How much discount does A get?", ["10% off", "20% off", "No discount"], 0, "ten percent off = 九折。"],
+    ],
+    grammarTitle: "How much is/are…? 问价格 + a bit 有点（委婉）",
+    grammarPoints: [
+      "单数问价 How much is this? 复数 How much are these shoes? 回答 It's / They're + 金额。",
+      "a bit = 有一点，常用来委婉：a bit big / a bit expensive（比 too big 客气）。",
+      "试穿 try on，代词放中间：try it on（不能说 try on it）。",
+      "决定买：I'll take it.（take 在这里是「买下」）；只看看：I'm just looking, thanks. 是逛街万能句。",
+    ],
+    grammarExamples: [
+      ["How much are these shoes?", "这双鞋多少钱？"],
+      ["It's a bit small. Do you have a bigger size?", "有点小。有大一号的吗？"],
+    ],
+    speakingBasic: "基础版：角色扮演买衣服，问价格、要小一号、试穿、说 I'll take it 并付款。句型照着念顺，再交换角色。",
+    speakingAdvanced: "进阶版：完整购物并讲价：先嫌贵（a bit expensive）、问折扣、比较两件（cheaper / better quality）、最后决定；店员要介绍商品优点并给出折扣理由。",
+    quiz: [
+      ["问这双鞋多少钱：", ["How much is these shoes?", "How much are these shoes?", "How many is these shoes?"], 1, "shoes 是复数，用 are。"],
+      ["试穿它，正确的说法：", ["Try on it.", "Try it on.", "Try on."], 1, "代词 it 放在 try 和 on 中间。"],
+      ["I'll take it. 的意思是：", ["我拿走它（偷）", "我买了", "我看看"], 1, "购物场景里 take = 买下。"],
+      ["affordable 的意思是：", ["昂贵的", "负担得起的；价格合理的", "免费的"], 1, "affordable = 买得起的。"],
+    ],
+  }),
+  L({
+    title: "问路与出行",
+    goal: "能问路、听懂方向指示、确认距离和时间，能打车和问地铁。",
+    words: [
+      ["station", "/ˈsteɪʃn/", "n. 车站"], ["straight", "/streɪt/", "adv. 笔直地"],
+      ["corner", "/ˈkɔːnə(r)/", "n. 拐角"], ["opposite", "/ˈɒpəzɪt/", "prep. 在…对面"],
+      ["traffic", "/ˈtræfɪk/", "n. 交通"], ["nearby", "/ˌnɪəˈbaɪ/", "adv./adj. 在附近"],
+      ["entrance", "/ˈentrəns/", "n. 入口"], ["direction", "/dəˈrekʃn/", "n. 方向"],
+    ],
+    patterns: [
+      ["Excuse me, how can I get to the station?", "打扰一下，去车站怎么走？"],
+      ["Go straight and turn left at the second corner.", "直走，在第二个拐角左转。"],
+      ["It's opposite the bank, next to a coffee shop.", "它在银行对面，咖啡店旁边。"],
+      ["Is it far from here? Can I walk there?", "离这里远吗？能走过去吗？"],
+      ["It takes about ten minutes on foot.", "步行大约十分钟。"],
+      ["Could you take me to this address, please?", "能带我去这个地址吗？（打车时）"],
+    ],
+    dialogue: [
+      ["A", "Excuse me, how can I get to the train station?", "打扰一下，去火车站怎么走？"],
+      ["B", "Go straight along this street and turn left at the second corner.", "沿这条街直走，在第二个拐角左转。"],
+      ["A", "Turn left at the second corner. Then what?", "第二个拐角左转。然后呢？"],
+      ["B", "Then you'll see a bank. The station is opposite the bank.", "然后你会看到一家银行。车站在银行对面。"],
+      ["A", "Is it far from here? Can I walk there?", "离这里远吗？能走过去吗？"],
+      ["B", "It's about ten minutes on foot. Or you can take bus number 12.", "步行大约十分钟。或者坐 12 路公交。"],
+      ["A", "I'll walk. The weather is nice today.", "我走过去吧。今天天气不错。"],
+      ["B", "Good idea. The entrance is on your right when you get there.", "好主意。到了之后入口在你右手边。"],
+      ["A", "Thank you so much for your help.", "太感谢你的帮助了。"],
+      ["B", "You're welcome. Have a good trip!", "不客气。旅途愉快！"],
+    ],
+    listeningTip: "方向指示抓动词+方位：go straight / turn left / opposite。听的时候用手指在桌上比划路线，记得更牢。",
+    listening: [
+      ["Where should A turn left?", ["At the first corner", "At the second corner", "At the bank"], 1, "第二个拐角左转。"],
+      ["The station is opposite ___ .", ["a coffee shop", "a bank", "a school"], 1, "车站在银行对面。"],
+      ["How long does it take on foot?", ["About 10 minutes", "About 20 minutes", "About an hour"], 0, "步行约十分钟。"],
+    ],
+    grammarTitle: "祈使句指路（Go / Turn / Take）+ 方位介词",
+    grammarPoints: [
+      "指路用祈使句（动词原形开头）：Go straight. Turn left. Take bus number 12.",
+      "方位介词三件套：opposite（对面）/ next to（旁边）/ in front of（前面）。",
+      "问距离：Is it far from here? 回答 It's about ten minutes on foot / by bus。",
+      "确认听懂的技巧：复述一遍 Turn left at the second corner. Then what?——这是真实交流里最有用的习惯。",
+    ],
+    grammarExamples: [
+      ["The shop is next to the station.", "商店在车站旁边。"],
+      ["Turn right at the corner.", "在拐角右转。"],
+    ],
+    speakingBasic: "基础版：一人问路去车站/学校/超市，一人用 Go straight / Turn left / It's opposite… 指路。换三个目的地各演一遍。",
+    speakingAdvanced: "进阶版：问路人要确认距离、交通方式并复述路线；指路人给出两种走法（步行/公交）并比较时间。最后互换，用你们真实住处附近的地点指路。",
+    quiz: [
+      ["指路的祈使句，正确的是：", ["You go straight please.", "Go straight and turn left.", "Going straight left."], 1, "祈使句动词原形开头。"],
+      ["opposite 的意思是：", ["在旁边", "在对面", "在后面"], 1, "opposite the bank = 在银行对面。"],
+      ["问「离这里远吗」：", ["Is it far from here?", "Is it long here?", "How far is from?"], 0, "Is it far from here? 是固定问法。"],
+      ["on foot 的意思是：", ["在脚上", "步行", "马上"], 1, "ten minutes on foot = 步行十分钟。"],
+    ],
+  }),
+  L({
+    title: "周测与复盘",
+    goal: "把前六天话题串起来：5 分钟自由对话不冷场，互考核心句型，找出最卡的地方。",
+    words: [
+      ["review", "/rɪˈvjuː/", "v./n. 复习；回顾"], ["progress", "/ˈprəʊɡres/", "n. 进步"],
+      ["confident", "/ˈkɒnfɪdənt/", "adj. 自信的"], ["nervous", "/ˈnɜːvəs/", "adj. 紧张的"],
+      ["mistake", "/mɪˈsteɪk/", "n. 错误"], ["keep up", "/kiːp ʌp/", "短语 坚持下去"],
+      ["improve", "/ɪmˈpruːv/", "v. 提高；改善"], ["encourage", "/ɪnˈkʌrɪdʒ/", "v. 鼓励"],
+    ],
+    patterns: [
+      ["By the way, how was your week?", "对了，你这周过得怎么样？"],
+      ["I feel more confident than last week.", "我比上周更自信了。"],
+      ["The hardest part for me is listening.", "对我来说最难的是听力。"],
+      ["Let me think… How do you say this in English?", "让我想想……这个用英语怎么说？"],
+      ["I made a lot of mistakes, but I kept going.", "我犯了很多错误，但我坚持说下去了。"],
+      ["Let's keep it up next week.", "下周我们继续坚持。"],
+    ],
+    dialogue: [
+      ["A", "We practiced for a whole week. How do you feel?", "我们练了整整一周。你感觉怎么样？"],
+      ["B", "Better than I expected. At first I was really nervous.", "比我预想的好。刚开始我特别紧张。"],
+      ["A", "Me too. What was the hardest part for you?", "我也是。对你来说最难的是什么？"],
+      ["B", "Listening. People speak so fast. But the dialogues helped a lot.", "听力。别人说得太快了。不过这些对话帮了大忙。"],
+      ["A", "For me, it's finding the right words. I often stop and think.", "对我来说是找词。我经常停下来想。"],
+      ["B", "That's normal. By the way, your introduction was great yesterday.", "这很正常。对了，你昨天的自我介绍很棒。"],
+      ["A", "Thanks! Shall we test each other? Ask me anything from this week.", "谢谢！我们互考一下吧？这周学过的随便问我。"],
+      ["B", "OK. How can I get to the station?", "好。去车站怎么走？"],
+      ["A", "Go straight and turn left at the second corner. It's opposite the bank.", "直走，第二个拐角左转。在银行对面。"],
+      ["B", "Perfect. Let's keep it up next week.", "完美。下周继续坚持。"],
+    ],
+    listeningTip: "这是综合听力：不看文本听一遍，写下你听到的本周关键词（nervous / listening / station…），能写出 5 个就是过关。",
+    listening: [
+      ["How did B feel at first?", ["Confident", "Nervous", "Bored"], 1, "B 说 At first I was really nervous。"],
+      ["What is the hardest part for B?", ["Speaking", "Listening", "Writing"], 1, "B 说最难的是听力。"],
+      ["What does B ask A to do?", ["Introduce herself", "Give directions to the station", "Order food"], 1, "互考问路。"],
+    ],
+    grammarTitle: "比较级：比上周更…（more confident / better）",
+    grammarPoints: [
+      "短形容词加 -er：faster / harder；长形容词加 more：more confident / more nervous。",
+      "不规则：good → better，bad → worse。I feel better than last week.",
+      "比较对象用 than：more confident than last week / better than I expected。",
+      "救场句 Let me think… 和 How do you say this in English? 是卡住时不断线的关键，先背熟。",
+    ],
+    grammarExamples: [
+      ["I speak more slowly than before, but more clearly.", "我比以前说得慢，但更清楚了。"],
+      ["This week was better than last week.", "这周比上周好。"],
+    ],
+    speakingBasic: "基础版：两人轮流抽前六天的话题（介绍/作息/家人/点餐/购物/问路），每人就抽到的话题说 4 句，对方用中文提示关键词帮忙。说完互相说一句鼓励的话。",
+    speakingAdvanced: "进阶版：5 分钟自由对话计时：从 How was your week? 开始，自然聊到作息、食物、周末计划，至少用上 by the way / actually / instead / eventually 各一次；卡住只能用 Let me think… 救场，不许切中文。",
+    quiz: [
+      ["I feel ___ confident than last week.", ["more", "most", "much"], 0, "长形容词比较级用 more + than。"],
+      ["good 的比较级是：", ["gooder", "better", "best"], 1, "good → better → best。"],
+      ["卡住时最自然的救场句：", ["I don't know English.", "Let me think…", "Stop, please."], 1, "Let me think… 给自己争取时间。"],
+      ["keep it up 的意思是：", ["举起来", "坚持下去", "收起来"], 1, "Let's keep it up = 我们坚持下去。"],
+    ],
+  }),
+];
+
+// 第2–12周：每周一节完整课（下标 0 = 第2周 … 10 = 第12周）
+const WEEK_LESSONS = [
+  L({
+    title: "时间、天气与计划",
+    goal: "能约时间、改时间、聊天气，并说清周末计划和备选方案。",
+    words: [
+      ["available", "/əˈveɪləbəl/", "adj. 有空的"], ["probably", "/ˈprɒbəbli/", "adv. 大概；很可能"],
+      ["forecast", "/ˈfɔːkɑːst/", "n. 天气预报"], ["instead", "/ɪnˈsted/", "adv. 代替；反而"],
+      ["arrange", "/əˈreɪndʒ/", "v. 安排"], ["confirm", "/kənˈfɜːm/", "v. 确认"],
+      ["postpone", "/pəˈspəʊn/", "v. 推迟"], ["look forward to", "/lʊk ˈfɔːwəd tuː/", "短语 期待"],
+    ],
+    patterns: [
+      ["Are you free this Saturday afternoon?", "你这周六下午有空吗？"],
+      ["How about meeting at seven in front of the cinema?", "七点在电影院门口见怎么样？"],
+      ["It looks like it's going to rain tomorrow.", "看起来明天要下雨。"],
+      ["I'm planning to visit my parents this weekend.", "我打算这周末去看父母。"],
+      ["Sorry, I have to work late. Can we meet on Sunday instead?", "抱歉我要加班。改周日见可以吗？"],
+      ["I'm looking forward to it. See you then!", "我很期待。到时见！"],
+    ],
+    dialogue: [
+      ["A", "Are you free this Saturday afternoon?", "你这周六下午有空吗？"],
+      ["B", "I think so. What do you have in mind?", "应该有。你想做什么？"],
+      ["A", "How about a walk by the lake? The weather looks nice.", "去湖边散步怎么样？天气看起来不错。"],
+      ["B", "Sounds great. But the forecast says it might rain in the evening.", "听起来不错。不过预报说晚上可能下雨。"],
+      ["A", "Then let's meet earlier, at three. We can have coffee afterwards.", "那我们早点见，三点。之后可以喝咖啡。"],
+      ["B", "Perfect. Where shall we meet?", "完美。在哪见？"],
+      ["A", "In front of the cinema. I'll confirm on Friday evening.", "电影院门口。我周五晚上再确认。"],
+      ["B", "OK. If it rains, we can watch a movie instead.", "好。如果下雨，我们就改看电影。"],
+      ["A", "Good plan B. I'm looking forward to it.", "好备选方案。我很期待。"],
+      ["B", "Me too. See you on Saturday!", "我也是。周六见！"],
+    ],
+    listeningTip: "抓时间（Saturday afternoon / at three / Friday evening）和条件（if it rains）。约时间对话的听力考点全在这里。",
+    listening: [
+      ["When will they meet?", ["Saturday at three", "Saturday at seven", "Sunday afternoon"], 0, "改到三点见。"],
+      ["Where will they meet?", ["By the lake", "In front of the cinema", "At a coffee shop"], 1, "电影院门口集合。"],
+      ["What is plan B if it rains?", ["Stay home", "Watch a movie", "Have coffee"], 1, "下雨就改看电影。"],
+    ],
+    grammarTitle: "将来计划：be going to / be planning to + if 条件句",
+    grammarPoints: [
+      "已定计划用 be going to：It's going to rain. / We're going to meet at three.",
+      "提议用 How about + 动词-ing / 名词：How about a walk? / How about meeting at seven?",
+      "if 条件句：If it rains, we can watch a movie.（if 后用一般现在时，不用 will）",
+      "期待用 look forward to + 名词/动词-ing：I'm looking forward to it / to seeing you.（to 是介词，后面接 -ing）",
+    ],
+    grammarExamples: [
+      ["If the weather is fine, we'll go hiking.", "如果天气好，我们去徒步。"],
+      ["I'm looking forward to seeing you.", "期待见到你。"],
+    ],
+    speakingBasic: "基础版：互相邀约周末活动：Are you free…? / How about…? / Sounds great. 每人提出一个计划，对方答应并定好时间地点。",
+    speakingAdvanced: "进阶版：邀约时要改一次时间（Sorry, I have to… Can we…instead?）、准备一个 plan B（If…, we can…），并用 look forward to 收尾。两人各主导一轮。",
+    quiz: [
+      ["How about ___ a walk?", ["take", "taking", "to take"], 1, "How about 后接动词-ing。"],
+      ["If it ___ tomorrow, we'll stay home.", ["rains", "will rain", "rain"], 0, "if 条件句里用一般现在时。"],
+      ["I'm looking forward to ___ you.", ["see", "seeing", "saw"], 1, "look forward to 后接动词-ing。"],
+      ["probably 的意思是：", ["肯定", "大概；很可能", "也许不"], 1, "probably 表示可能性较大。"],
+    ],
+  }),
+  L({
+    title: "吃喝与健康生活",
+    goal: "能聊饮食习惯、运动睡眠，给出健康建议，并完成进阶点餐。",
+    words: [
+      ["habit", "/ˈhæbɪt/", "n. 习惯"], ["exercise", "/ˈeksəsaɪz/", "v./n. 锻炼"],
+      ["tired", "/ˈtaɪəd/", "adj. 累的"], ["healthy", "/ˈhelθi/", "adj. 健康的"],
+      ["instead of", "/ɪnˈsted ɒv/", "短语 代替"], ["appetizing", "/ˈæpɪtaɪzɪŋ/", "adj. 开胃的"],
+      ["reduce", "/rɪˈdjuːs/", "v. 减少"], ["regularly", "/ˈreɡjələli/", "adv. 有规律地"],
+    ],
+    patterns: [
+      ["I try to exercise three times a week.", "我尽量每周运动三次。"],
+      ["I didn't sleep well last night, so I feel tired today.", "我昨晚没睡好，所以今天很累。"],
+      ["You should drink more water and eat less sugar.", "你应该多喝水、少吃糖。"],
+      ["I'm trying to eat more vegetables instead of meat.", "我在努力多吃蔬菜、少吃肉。"],
+      ["How often do you cook at home?", "你多久在家做一次饭？"],
+      ["Let's split the bill. It's my treat next time.", "我们 AA 吧。下次我请。"],
+    ],
+    dialogue: [
+      ["A", "What do you usually have for breakfast?", "你早餐通常吃什么？"],
+      ["B", "Just an egg and some milk. I'm trying to eat less in the morning.", "就一个鸡蛋和牛奶。我在努力早上少吃点。"],
+      ["A", "Me too. I also go for a walk after dinner every day.", "我也是。我还每天晚饭后散步。"],
+      ["B", "That's a good habit. How long do you walk?", "好习惯。你走多久？"],
+      ["A", "About twenty minutes. It helps me sleep better.", "大约二十分钟。能帮我睡得更好。"],
+      ["B", "I didn't sleep well last night. I stayed up too late again.", "我昨晚没睡好。又熬夜了。"],
+      ["A", "You should put your phone away earlier. It really helps.", "你应该早点放下手机。真的有用。"],
+      ["B", "You're right. By the way, shall we cook together this Sunday?", "你说得对。对了，这周日一起做饭吗？"],
+      ["A", "Great idea. I'll buy the vegetables, you cook the spicy part.", "好主意。我买菜，你做辣的那部分。"],
+      ["B", "Deal. Healthy and appetizing!", "成交。又健康又开胃！"],
+    ],
+    listeningTip: "抓频率（every day / three times a week）和建议句（You should…）。",
+    listening: [
+      ["What does B have for breakfast?", ["Bread and coffee", "An egg and milk", "Noodles"], 1, "鸡蛋和牛奶。"],
+      ["How long does A walk after dinner?", ["10 minutes", "20 minutes", "An hour"], 1, "大约二十分钟。"],
+      ["Why didn't B sleep well?", ["She was ill", "She stayed up late", "She drank coffee"], 1, "熬夜了。"],
+    ],
+    grammarTitle: "频率问答 How often…? + should 提建议",
+    grammarPoints: [
+      "问频率：How often do you exercise? 回答：Three times a week / Every day / Twice a month。",
+      "建议用 should + 动词原形：You should drink more water. 否定 shouldn't。",
+      "try to do = 努力做；be trying to do = 正在努力（更口语）：I'm trying to eat less.",
+      "次数表达：once / twice / three times。注意 three times a week 里 a = 每。",
+    ],
+    grammarExamples: [
+      ["How often do you go shopping? — Twice a week.", "你多久购物一次？——一周两次。"],
+      ["You shouldn't stay up so late.", "你不该熬这么晚。"],
+    ],
+    speakingBasic: "基础版：聊各自的早餐、运动、睡眠，每人至少说 5 句，用上 usually / every day / three times a week。",
+    speakingAdvanced: "进阶版：互相做「健康采访」：How often…? 至少问 3 个频率问题，再根据对方回答给 2 条 should 建议，并约定一个共同健康习惯（Let's…every day）。",
+    quiz: [
+      ["问频率用：", ["How long do you exercise?", "How often do you exercise?", "How much do you exercise?"], 1, "How often 问频率。"],
+      ["You should ___ more water.", ["drinks", "drink", "drinking"], 1, "should 后接动词原形。"],
+      ["一周三次：", ["three time a week", "three times a week", "three times weeks"], 1, "three times a week。"],
+      ["reduce 的意思是：", ["增加", "减少", "重复"], 1, "reduce sugar = 减少糖分。"],
+    ],
+  }),
+  L({
+    title: "过去的事 · 讲经历",
+    goal: "能用过去时完整讲一段经历：昨天、上周末、一次旅行，有顺序有细节。",
+    words: [
+      ["experience", "/ɪkˈspɪəriəns/", "n. 经历；经验"], ["suddenly", "/ˈsʌdənli/", "adv. 突然"],
+      ["finally", "/ˈfaɪnəli/", "adv. 最后；终于"], ["unforgettable", "/ˌʌnfəˈɡetəbəl/", "adj. 难忘的"],
+      ["crowded", "/ˈkraʊdɪd/", "adj. 拥挤的"], ["delicious", "/dɪˈlɪʃəs/", "adj. 美味的"],
+      ["actually", "/ˈæktʃuəli/", "adv. 其实"], ["especially", "/ɪˈspeʃəli/", "adv. 尤其"],
+    ],
+    patterns: [
+      ["Last weekend, I went to the countryside with my family.", "上周末我和家人去了乡下。"],
+      ["At first, the weather was cloudy, but then it cleared up.", "起初天气阴沉，后来放晴了。"],
+      ["We had a great time and took a lot of photos.", "我们玩得很开心，拍了很多照片。"],
+      ["Have you ever been to Beijing?", "你去过北京吗？"],
+      ["It was my first time on a plane. I was a bit nervous.", "那是我第一次坐飞机。我有点紧张。"],
+      ["In the end, we came back home tired but happy.", "最后我们回到家，又累又开心。"],
+    ],
+    dialogue: [
+      ["A", "How was your weekend?", "你周末过得怎么样？"],
+      ["B", "Pretty good. I visited my grandparents in the countryside.", "挺好的。我去乡下看望了爷爷奶奶。"],
+      ["A", "Did you stay there overnight?", "你在那儿过夜了吗？"],
+      ["B", "Yes, one night. My grandma cooked a huge dinner for us.", "是的，一晚。奶奶给我们做了一大桌菜。"],
+      ["A", "That sounds delicious. What did you do there?", "听起来很好吃。你们在那儿做了什么？"],
+      ["B", "We walked in the fields and picked some vegetables.", "我们在田里散步，还摘了些蔬菜。"],
+      ["A", "I stayed in the city. It was crowded everywhere.", "我待在城里。到处都很挤。"],
+      ["B", "You should come with me next time. The air is so fresh there.", "下次你应该跟我一起去。那里空气特别新鲜。"],
+      ["A", "I'd love to. When are you going again?", "很想去。你什么时候再去？"],
+      ["B", "Probably next month. I'll let you know.", "大概下个月。我会告诉你。"],
+    ],
+    listeningTip: "抓过去时动词（visited / cooked / walked / picked）和顺序词。听写时注意 -ed 结尾的轻读。",
+    listening: [
+      ["Where did B go last weekend?", ["The city", "The countryside", "The beach"], 1, "去乡下看望爷爷奶奶。"],
+      ["How long did B stay?", ["One night", "Two nights", "A week"], 0, "住了一晚。"],
+      ["What did A do?", ["Went hiking", "Stayed in the city", "Visited grandparents"], 1, "A 待在城里。"],
+    ],
+    grammarTitle: "一般过去时：规则 -ed 与不规则动词",
+    grammarPoints: [
+      "规则动词加 -ed：visit→visited, cook→cooked, walk→walked, pick→picked。",
+      "高频不规则必须背：go→went, have→had, take→took, come→came, see→saw, buy→bought, eat→ate。",
+      "过去时提问用 Did you…? 回答 Yes, I did. / No, I didn't.（did 后动词用原形）",
+      "讲经历的顺序词：at first → then → after that → in the end。用上它们，故事立刻有条理。",
+    ],
+    grammarExamples: [
+      ["Yesterday I went shopping and bought a jacket.", "昨天我去购物，买了一件外套。"],
+      ["Did you sleep well last night?", "你昨晚睡得好吗？"],
+    ],
+    speakingBasic: "基础版：讲上周末做了什么，至少 5 句全用过去时（went / had / watched…），对方问 Did you…? 一个问题。",
+    speakingAdvanced: "进阶版：讲一段难忘经历 90 秒：at first / suddenly / in the end 结构完整，包含感受（I felt…）；对方追问 3 个细节问题（Who / Where / How did you feel?）。",
+    quiz: [
+      ["go 的过去式是：", ["goed", "went", "gone to"], 1, "go → went。"],
+      ["___ you stay there overnight?", ["Do", "Did", "Are"], 1, "过去时提问用 Did。"],
+      ["buy 的过去式是：", ["buyed", "bought", "brought"], 1, "buy → bought；bring → brought，别混。"],
+      ["unforgettable 的意思是：", ["忘记了的", "难忘的", "不重要的"], 1, "unforgettable experience = 难忘的经历。"],
+    ],
+  }),
+  L({
+    title: "工作与学习",
+    goal: "能聊工作/专业、日常任务和学习方法，像雅思口语 Part 1 一样问答自如。",
+    words: [
+      ["prepare", "/prɪˈpeə(r)/", "v. 准备；备考"], ["part-time", "/ˌpɑːt ˈtaɪm/", "adj. 兼职的"],
+      ["improve", "/ɪmˈpruːv/", "v. 提高"], ["efficient", "/ɪˈfɪʃnt/", "adj. 高效的"],
+      ["deadline", "/ˈdedlaɪn/", "n. 截止日期"], ["colleague", "/ˈkɒliːɡ/", "n. 同事"],
+      ["method", "/ˈmeθəd/", "n. 方法"], ["challenge", "/ˈtʃælɪndʒ/", "n. 挑战"],
+    ],
+    patterns: [
+      ["I work in an office near my home. My colleagues are friendly.", "我在家附近的公司上班，同事很友好。"],
+      ["I'm preparing for an exam, so I study every evening.", "我在备考，所以每天晚上学习。"],
+      ["My job is busy but interesting. I learn new things every day.", "我的工作忙但有趣，每天都能学到新东西。"],
+      ["I need to finish this before Friday. The deadline is tight.", "我得在周五前做完，截止日期很紧。"],
+      ["Speaking is my biggest challenge, but I'm improving.", "口语是我最大的挑战，但我在进步。"],
+      ["We practice together every day, and it really works.", "我们每天一起练习，真的很有效。"],
+    ],
+    dialogue: [
+      ["A", "What do you do?", "你是做什么工作的？"],
+      ["B", "I'm preparing for an exam, and I also work part-time in a shop.", "我在备考，也在一家店兼职。"],
+      ["A", "That sounds tiring. How do you manage your time?", "听起来很累。你怎么管理时间？"],
+      ["B", "I make a list every morning. It helps me stay efficient.", "我每天早上列清单。能帮我保持高效。"],
+      ["A", "Good method. What's the hardest part of your study?", "好方法。你学习最难的部分是什么？"],
+      ["B", "Listening and speaking. I can read, but talking is still hard.", "听力和口语。我能读，但说还是很难。"],
+      ["A", "Same here. That's why we practice together every day.", "我也是。所以我们每天一起练习。"],
+      ["B", "Exactly. By the way, how is your work these days?", "没错。对了，你最近工作怎么样？"],
+      ["A", "Busy. We have a deadline this Friday, so I'm working late.", "很忙。这周五有截止日期，我在加班。"],
+      ["B", "Take care of yourself. Don't stay up too late.", "照顾好自己。别熬太晚。"],
+    ],
+    listeningTip: "抓职业/学习状态词（part-time / preparing for / deadline）和方法词（make a list）。",
+    listening: [
+      ["What does B do?", ["Full-time teacher", "Preparing for an exam and working part-time", "Doctor"], 1, "备考加兼职。"],
+      ["How does B manage time?", ["Making a list every morning", "Using an app", "Working at night"], 0, "每天早上列清单。"],
+      ["Why is A working late?", ["A meeting", "A deadline on Friday", "A business trip"], 1, "周五截止日期。"],
+    ],
+    grammarTitle: "现在进行时讲当前状态（I'm preparing / I'm working late）",
+    grammarPoints: [
+      "正在进行/现阶段状态：be + 动词-ing：I'm preparing for an exam. / I'm working late these days.",
+      "prepare for + 名词 = 为…做准备：prepare for an exam / a trip。",
+      "manage your time / stay efficient：雅思口语高频搭配，整块背。",
+      "deadline is tight = 时间紧；meet the deadline = 赶上截止日期。",
+    ],
+    grammarExamples: [
+      ["She is studying English with her friend.", "她在和朋友一起学英语。"],
+      ["We are getting better every day.", "我们每天都在进步。"],
+    ],
+    speakingBasic: "基础版：互相采访：What do you do? / Is it busy? / How do you relax? 每人回答至少 4 句。",
+    speakingAdvanced: "进阶版：雅思 Part 1 模拟：work/study 话题连问 5 题（What do you do? / Why did you choose it? / What's the hardest part? / How do you improve? / Future plans?），每答 2–3 句不许只答一个词。",
+    quiz: [
+      ["I'm ___ for an exam.", ["prepare", "preparing", "prepares"], 1, "be + 动词-ing 表示现阶段状态。"],
+      ["prepare for 的意思是：", ["为…做准备", "修理", "比较"], 0, "prepare for an exam = 备考。"],
+      ["deadline 的意思是：", ["死线游戏", "截止日期", "排队"], 1, "deadline = 截止日期。"],
+      ["efficient 的意思是：", ["高效的", "困难的", "安静的"], 0, "stay efficient = 保持高效。"],
+    ],
+  }),
+  L({
+    title: "喜好、观点与理由",
+    goal: "能表达观点、同意/部分同意/不同意，并用理由+例子支撑——雅思口语写作的地基。",
+    words: [
+      ["opinion", "/əˈpɪnjən/", "n. 观点；看法"], ["agree", "/əˈɡriː/", "v. 同意"],
+      ["convenient", "/kənˈviːnjənt/", "adj. 方便的"], ["advantage", "/ədˈvɑːntɪdʒ/", "n. 优点；优势"],
+      ["disadvantage", "/ˌdɪsədˈvɑːntɪdʒ/", "n. 缺点"], ["depends", "/dɪˈpendz/", "v. 取决于"],
+      ["actually", "/ˈæktʃuəli/", "adv. 其实"], ["especially", "/ɪˈspeʃəli/", "adv. 尤其"],
+    ],
+    patterns: [
+      ["In my opinion, living in a big city is more convenient.", "在我看来，住大城市更方便。"],
+      ["I agree with you, but it's also noisy and expensive.", "我同意你，但也吵闹又贵。"],
+      ["The main reason is that there are more job opportunities.", "主要原因是工作机会更多。"],
+      ["For example, I can find almost everything near my home.", "比如，我在家附近几乎什么都能买到。"],
+      ["On the other hand, a small town is quieter and cheaper.", "另一方面，小城镇更安静、更便宜。"],
+      ["It depends on what you want in life.", "这取决于你想要什么样的生活。"],
+    ],
+    dialogue: [
+      ["A", "Do you like living in a big city?", "你喜欢住在大城市吗？"],
+      ["B", "Yes, because life is convenient. Shops and hospitals are nearby.", "喜欢，因为生活方便。商店医院都在附近。"],
+      ["A", "I see. But don't you think it's too noisy?", "我懂。但你不觉得太吵了吗？"],
+      ["B", "It is, actually. And the rent is expensive. That's the main disadvantage.", "其实是的。房租也贵。这是主要缺点。"],
+      ["A", "I prefer a quiet place. For example, my hometown is small but peaceful.", "我更喜欢安静的地方。比如我的家乡虽小但宁静。"],
+      ["B", "That sounds nice. But are there enough jobs there?", "听起来不错。但那里工作机会够吗？"],
+      ["A", "Not really. That's why many young people move to cities.", "不太够。所以很多年轻人搬去城市。"],
+      ["B", "True. In my opinion, it depends on your age and your job.", "没错。在我看来，取决于年龄和工作。"],
+      ["A", "I agree. When I'm older, I'll probably move back home.", "同意。等我年纪大了，大概会搬回家乡。"],
+      ["B", "Me too. City for work, hometown for life.", "我也是。城市为工作，家乡为生活。"],
+    ],
+    listeningTip: "抓观点信号词：in my opinion / because / but / for example / on the other hand。听到它们就知道论证结构。",
+    listening: [
+      ["Why does B like big cities?", ["Quiet life", "Convenient life", "Cheap rent"], 1, "生活方便。"],
+      ["What is the main disadvantage B mentions?", ["Noise and expensive rent", "Bad weather", "No hospitals"], 0, "吵闹且房租贵。"],
+      ["What does A prefer?", ["A quiet place", "A busy city", "Living abroad"], 0, "A 更喜欢安静的地方。"],
+    ],
+    grammarTitle: "观点论证三件套：观点 + 理由 + 例子",
+    grammarPoints: [
+      "观点：In my opinion, … / I think … / I prefer … because …",
+      "理由：The main reason is that + 句子。注意 is that 后面是完整句子。",
+      "例子：For example, … 举真实例子比空谈有说服力，雅思评分关键。",
+      "让步转折：I agree with you, but … / On the other hand, … 先承认对方再说自己的，显得成熟。",
+    ],
+    grammarExamples: [
+      ["Online learning is convenient. For example, I can study at home.", "在线学习很方便。比如，我可以在家学。"],
+      ["It depends on the situation.", "这要看情况。"],
+    ],
+    speakingBasic: "基础版：选一个话题（大城市/小城市、茶/咖啡、早起/熬夜），用 I like…because… 和 I don't like…because… 各说两句。",
+    speakingAdvanced: "进阶版：话题辩论各说 1 分钟：观点→理由→例子→让步（On the other hand…）→结论（It depends…）。对方要反问一个问题，你现场回应。",
+    quiz: [
+      ["The main reason is ___ there are more jobs.", ["because", "that", "so"], 1, "The main reason is that + 句子。"],
+      ["举例子用：", ["For example", "In the end", "By the way"], 0, "For example = 比如说。"],
+      ["advantage 的反义词是：", ["convenient", "disadvantage", "opinion"], 1, "advantage 优点 / disadvantage 缺点。"],
+      ["It depends on… 的意思是：", ["它挂在…上", "取决于…", "它结束了"], 1, "It depends on what you want."],
+    ],
+  }),
+  L({
+    title: "出行与旅行",
+    goal: "能独立完成订房入住、问车次、机场问询，并讲一段旅行经历。",
+    words: [
+      ["book", "/bʊk/", "v. 预订"], ["luggage", "/ˈlʌɡɪdʒ/", "n. 行李"],
+      ["included", "/ɪnˈkluːdɪd/", "adj. 包含的"], ["amazing", "/əˈmeɪzɪŋ/", "adj. 令人惊叹的"],
+      ["view", "/vjuː/", "n. 风景；视野"], ["passport", "/ˈpɑːspɔːt/", "n. 护照"],
+      ["delay", "/dɪˈleɪ/", "n./v. 延误；推迟"], ["souvenir", "/ˌsuːvəˈnɪə(r)/", "n. 纪念品"],
+    ],
+    patterns: [
+      ["I'd like to book a room for two nights.", "我想订一间房，住两晚。"],
+      ["What time does the train leave? Which platform?", "火车几点出发？在哪个站台？"],
+      ["Is breakfast included in the price?", "价格包含早餐吗？"],
+      ["We got lost, but a kind man helped us find the way.", "我们迷路了，但一位好心人帮我们找到了路。"],
+      ["The view from the top was amazing.", "从山顶看的风景太棒了。"],
+      ["I'd love to go there again someday.", "我想有一天再去一次。"],
+    ],
+    dialogue: [
+      ["A", "Excuse me, I'd like to check in. I booked a room online.", "打扰一下，我想办理入住。我在网上订了房。"],
+      ["B", "Welcome. Can I see your ID, please?", "欢迎。请出示您的证件。"],
+      ["A", "Here you are. Is breakfast included?", "给您。包含早餐吗？"],
+      ["B", "Yes, from seven to nine on the second floor.", "包含，七点到九点，在二楼。"],
+      ["A", "Great. Is there a bus to the old town nearby?", "太好了。附近有去古城的公交吗？"],
+      ["B", "Bus number 5, just outside the hotel. It takes fifteen minutes.", "5 路车，就在酒店外面。十五分钟到。"],
+      ["A", "Perfect. One more question — can I leave my luggage here tomorrow?", "完美。再问一下——明天能把行李寄存在这里吗？"],
+      ["B", "Of course, until six in the evening.", "当然可以，到晚上六点。"],
+      ["A", "Thank you so much. The room has a nice view, I hope.", "太感谢了。希望房间视野不错。"],
+      ["B", "It faces the lake. Enjoy your stay!", "正对湖面。祝您住得愉快！"],
+    ],
+    listeningTip: "旅行对话抓数字时间（two nights / seven to nine / bus number 5 / fifteen minutes），这是听力最容易丢分处。",
+    listening: [
+      ["What time is breakfast?", ["6 to 8", "7 to 9", "8 to 10"], 1, "七点到九点。"],
+      ["Which bus goes to the old town?", ["Number 5", "Number 12", "Number 15"], 0, "5 路车。"],
+      ["Until when can A leave luggage?", ["Until noon", "Until 6 pm", "Until tomorrow"], 1, "到晚上六点。"],
+    ],
+    grammarTitle: "book / check in 旅行动词 + would love to 愿望",
+    grammarPoints: [
+      "book a room / a ticket = 预订；check in = 办理入住（机场也是 check in）；check out = 退房。",
+      "Is breakfast included? 是被动问法，旅行高频句，整句背。",
+      "I'd love to + 动词 = 很想做某事，比 I want to 更热情自然：I'd love to go again.",
+      "get lost = 迷路；find the way = 找到路。过去式 got lost。",
+    ],
+    grammarExamples: [
+      ["I'd like to book a table for tonight.", "我想订今晚的一张桌子。"],
+      ["We got lost in the old town.", "我们在古城迷路了。"],
+    ],
+    speakingBasic: "基础版：角色扮演酒店入住：check in、出示证件、问早餐、问公交。交换角色再演一遍。",
+    speakingAdvanced: "进阶版：入住全程脱稿并多问两个问题（luggage / late check-out / view）；然后讲一段真实旅行经历 1 分钟（where / who / what happened / how you felt）。",
+    quiz: [
+      ["办理入住是：", ["check out", "check in", "book in"], 1, "check in 入住，check out 退房。"],
+      ["包含早餐吗？", ["Is breakfast include?", "Is breakfast included?", "Breakfast is include?"], 1, "included 是形容词用法。"],
+      ["I'd love to go again. 的意思是：", ["我爱去", "我想再去一次", "我必须再去"], 1, "would love to = 很想。"],
+      ["luggage 的意思是：", ["语言", "行李", "午餐"], 1, "luggage = 行李，不可数。"],
+    ],
+  }),
+  L({
+    title: "解决问题 · 求助与建议",
+    goal: "能描述身体/生活问题、礼貌求助、给建议、道歉并说明原因。",
+    words: [
+      ["headache", "/ˈhedeɪk/", "n. 头疼"], ["focus", "/ˈfəʊkəs/", "v. 集中注意力"],
+      ["worry", "/ˈwʌri/", "v. 担心"], ["advice", "/ədˈvaɪs/", "n. 建议（不可数）"],
+      ["suggest", "/səˈdʒest/", "v. 建议"], ["apologize", "/əˈpɒlədʒaɪz/", "v. 道歉"],
+      ["instead", "/ɪnˈsted/", "adv. 代替"], ["deal", "/diːl/", "n. 事情（big deal 大事）"],
+    ],
+    patterns: [
+      ["Excuse me, could you help me? My phone doesn't work.", "打扰一下，能帮我吗？我的手机坏了。"],
+      ["I'm sorry I'm late. The bus was really slow today.", "抱歉我迟到了。今天公交特别慢。"],
+      ["You look tired. What's wrong?", "你看起来很累。怎么了？"],
+      ["Why don't you take a rest for a while?", "你为什么不休息一会儿呢？"],
+      ["If I were you, I'd ask the teacher for help.", "如果我是你，我会向老师求助。"],
+      ["Don't worry, it's not a big deal. We can fix it.", "别担心，没什么大不了。我们能解决。"],
+    ],
+    dialogue: [
+      ["A", "You look tired. What's wrong?", "你看起来很累。怎么了？"],
+      ["B", "I have a headache and I can't focus on my work.", "我头疼，没法集中注意力工作。"],
+      ["A", "Why don't you lie down for a while? I'll finish this part.", "你为什么不躺一会儿？这部分我来做完。"],
+      ["B", "Thanks, but the deadline is today. I'm worried about it.", "谢谢，但截止日期是今天。我很担心。"],
+      ["A", "Don't worry. If I were you, I'd tell our boss and ask for one more day.", "别担心。如果我是你，我会跟老板说，申请多一天。"],
+      ["B", "Do you think that's OK? I don't want to trouble anyone.", "你觉得可以吗？我不想麻烦别人。"],
+      ["A", "Of course. Health comes first. Everyone gets sick sometimes.", "当然。健康第一。谁都会生病。"],
+      ["B", "You're right. I'll talk to her after lunch. Thanks for your advice.", "你说得对。午饭后我去跟她说。谢谢你的建议。"],
+      ["A", "Anytime. Now go and rest. I'll bring you some hot water.", "随时。快去休息，我给你倒点热水。"],
+      ["B", "You're so kind. I feel better already.", "你真好。我感觉好多了。"],
+    ],
+    listeningTip: "抓问题（headache / can't focus）和建议句式（Why don't you…? / If I were you…）。",
+    listening: [
+      ["What's wrong with B?", ["A stomachache", "A headache", "A cold"], 1, "B 头疼。"],
+      ["What does A suggest first?", ["See a doctor", "Lie down and rest", "Go home"], 1, "先躺下休息。"],
+      ["What will B do after lunch?", ["Finish the work", "Talk to the boss", "Go to hospital"], 1, "跟老板谈延期。"],
+    ],
+    grammarTitle: "提建议的三种说法：Why don't you…? / You should… / If I were you…",
+    grammarPoints: [
+      "Why don't you + 动词原形? 是最口语的建议：Why don't you rest?",
+      "If I were you, I'd + 动词：虚拟语气固定句，雅思口语加分。注意 were 不是 was。",
+      "advice 是不可数名词：some advice / a piece of advice（不能说 an advice）。",
+      "道歉+原因：I'm sorry I'm late. The bus was slow. 先道歉再解释，顺序别反。",
+    ],
+    grammarExamples: [
+      ["Why don't we practice together tonight?", "我们今晚为什么不一起练习呢？"],
+      ["Thanks for your advice. It really helps.", "谢谢你的建议，真的很有用。"],
+    ],
+    speakingBasic: "基础版：轮流演麻烦场景（迟到/头疼/手机坏了），一人描述问题，一人用 Why don't you…? 给建议。",
+    speakingAdvanced: "进阶版：每人出一个真实烦恼，对方用三种建议句式各给一条建议（should / Why don't you / If I were you），并讨论哪条最可行。",
+    quiz: [
+      ["Why don't you ___ a rest?", ["take", "takes", "taking"], 0, "Why don't you 后接动词原形。"],
+      ["If I ___ you, I'd ask for help.", ["am", "was", "were"], 2, "虚拟语气固定用 were。"],
+      ["advice 的正确用法：", ["an advice", "some advice", "advices"], 1, "advice 不可数。"],
+      ["it's not a big deal 的意思是：", ["这不是一笔大生意", "没什么大不了", "这很贵"], 1, "口语里安慰人的说法。"],
+    ],
+  }),
+  L({
+    title: "描述人与物",
+    goal: "能描述一个人的外貌性格、比较两个人，并讲一个对自己重要的人（雅思 Part 2 雏形）。",
+    words: [
+      ["kind", "/kaɪnd/", "adj. 善良的"], ["patient", "/ˈpeɪʃnt/", "adj. 有耐心的"],
+      ["childhood", "/ˈtʃaɪldhʊd/", "n. 童年"], ["remind", "/rɪˈmaɪnd/", "v. 使想起"],
+      ["similar", "/ˈsɪmələ(r)/", "adj. 相似的"], ["generous", "/ˈdʒenərəs/", "adj. 慷慨的"],
+      ["serious", "/ˈsɪəriəs/", "adj. 严肃的；认真的"], ["support", "/səˈpɔːt/", "v. 支持"],
+    ],
+    patterns: [
+      ["She is kind and patient, and she always helps others.", "她善良有耐心，总是帮助别人。"],
+      ["He is taller and more serious than me.", "他比我高，也比我严肃。"],
+      ["I've known her for ten years, since we were at school.", "我认识她十年了，从上学时就认识。"],
+      ["This photo reminds me of my childhood.", "这张照片让我想起童年。"],
+      ["The most important thing she taught me is to be patient.", "她教我最重要的事是要有耐心。"],
+      ["We are similar in some ways, but different in others.", "我们在某些方面相似，另一些方面不同。"],
+    ],
+    dialogue: [
+      ["A", "Tell me about your best friend.", "跟我说说你最好的朋友。"],
+      ["B", "We've known each other since school. She's funny and generous.", "我们从上学时就认识。她有趣又慷慨。"],
+      ["A", "What does she look like?", "她长什么样？"],
+      ["B", "She's taller than me, with long hair and a warm smile.", "她比我高，长头发，笑容温暖。"],
+      ["A", "What do you usually do together?", "你们通常一起做什么？"],
+      ["B", "We cook, watch movies, and talk about everything.", "做饭、看电影、无话不谈。"],
+      ["A", "Has she ever helped you with something important?", "她帮过你什么重要的事吗？"],
+      ["B", "Many times. When I failed an exam, she encouraged me for weeks.", "很多次。我考试没过时，她鼓励了我好几周。"],
+      ["A", "She sounds like a true friend.", "听起来是真正的朋友。"],
+      ["B", "She is. I hope we stay friends for life.", "是的。希望我们做一辈子朋友。"],
+    ],
+    listeningTip: "抓形容词（funny / generous / taller）和时间（since school / for weeks）。",
+    listening: [
+      ["How long have they known each other?", ["Since last year", "Since school", "Since work"], 1, "从上学时就认识。"],
+      ["What does B's friend look like?", ["Short with short hair", "Taller than B, with long hair", "Wears glasses"], 1, "比 B 高，长头发。"],
+      ["How did the friend help B?", ["Lent money", "Encouraged her after failing an exam", "Found her a job"], 1, "考试失败后鼓励她。"],
+    ],
+    grammarTitle: "现在完成时 have known…for/since + 比较级",
+    grammarPoints: [
+      "持续到现在：I've known her for ten years.（for + 时长）/ since we were at school（since + 时间点）。",
+      "比较级：taller than me / more serious than me。长形容词用 more。",
+      "remind sb. of sth. = 使某人想起某事：It reminds me of my childhood.",
+      "描述外貌：She's tall, with long hair.（with 引出特征，比 has 更自然）",
+    ],
+    grammarExamples: [
+      ["I've lived here for five years.", "我在这里住了五年了。"],
+      ["This song reminds me of my hometown.", "这首歌让我想起家乡。"],
+    ],
+    speakingBasic: "基础版：用 3 个性格形容词描述一个朋友/家人，再说你们通常一起做什么。共 5 句。",
+    speakingAdvanced: "进阶版：雅思 Part 2 练法——描述一个重要的人说满 90 秒：who / how you know them / what they are like / why they are important。对方计时并追问 1 个问题。",
+    quiz: [
+      ["I've known her ___ ten years.", ["since", "for", "from"], 1, "for + 时间长度。"],
+      ["I've known her ___ we were at school.", ["for", "since", "until"], 1, "since + 时间点/从句。"],
+      ["remind me of 的意思是：", ["提醒我做", "使我想起", "忘记我"], 1, "reminds me of my childhood。"],
+      ["generous 的意思是：", ["小气的", "慷慨的", "严肃的"], 1, "generous = 慷慨大方的。"],
+    ],
+  }),
+  L({
+    title: "故事与复述",
+    goal: "能完整讲一个故事或一部电影：开头、转折、结尾、感受，并能复述听到的内容。",
+    words: [
+      ["happen", "/ˈhæpən/", "v. 发生"], ["suddenly", "/ˈsʌdənli/", "adv. 突然"],
+      ["alone", "/əˈləʊn/", "adv. 独自"], ["journey", "/ˈdʒɜːni/", "n. 旅程"],
+      ["brave", "/breɪv/", "adj. 勇敢的"], ["ending", "/ˈendɪŋ/", "n. 结局"],
+      ["especially", "/ɪˈspeʃəli/", "adv. 尤其"], ["unforgettable", "/ˌʌnfəˈɡetəbəl/", "adj. 难忘的"],
+    ],
+    patterns: [
+      ["Last year, something funny happened to me.", "去年，我身上发生了一件好笑的事。"],
+      ["At first, I didn't know what to do.", "起初，我不知道该怎么办。"],
+      ["Suddenly, I heard a loud noise behind me.", "突然，我听到身后一声巨响。"],
+      ["In the end, everything turned out fine.", "最后，一切都顺利解决了。"],
+      ["That's why I still remember it so clearly.", "这就是我还记得这么清楚的原因。"],
+      ["The movie is about a young woman who travels alone.", "这部电影讲的是一个独自旅行的年轻女子。"],
+    ],
+    dialogue: [
+      ["A", "Have you seen any good movies lately?", "你最近看过什么好电影吗？"],
+      ["B", "Yes! It's about a girl who travels alone across the country.", "有！讲的是一个女孩独自穿越全国旅行。"],
+      ["A", "Sounds interesting. What happens at first?", "听起来有意思。开头发生了什么？"],
+      ["B", "At first, she loses her bag and has no money.", "起初，她丢了包，身无分文。"],
+      ["A", "Oh no. Then what does she do?", "天哪。然后她怎么办？"],
+      ["B", "She works in small towns and meets many kind people.", "她在小镇打工，遇到了很多好心人。"],
+      ["A", "What happens in the end?", "最后怎么样了？"],
+      ["B", "I won't tell you the ending. You should watch it yourself.", "我不剧透结局。你应该自己看。"],
+      ["A", "Fair enough. Is it sad or happy?", "好吧。是悲伤还是开心的？"],
+      ["B", "Both. I cried a little, but I felt brave afterwards.", "都有。我哭了一点，但看完觉得自己变勇敢了。"],
+    ],
+    listeningTip: "抓故事骨架：at first → then → in the end。听完试着用三句话复述。",
+    listening: [
+      ["What is the movie about?", ["A girl traveling alone", "A lost dog", "A school story"], 0, "女孩独自旅行。"],
+      ["What happens at first?", ["She finds money", "She loses her bag", "She meets a friend"], 1, "她丢了包。"],
+      ["How did B feel after the movie?", ["Bored", "Brave", "Angry"], 1, "觉得自己变勇敢了。"],
+    ],
+    grammarTitle: "定语从句入门：who / that 修饰人或物",
+    grammarPoints: [
+      "a girl who travels alone = 一个独自旅行的女孩（who 后面是修饰 girl 的句子）。",
+      "a movie that made me cry = 一部让我哭的电影（物用 that）。",
+      "讲故事时态统一用过去时；讲电影剧情常用现在时（she loses her bag）。",
+      "turn out fine = 结果顺利；that's why… = 这就是…的原因，故事收尾神句。",
+    ],
+    grammarExamples: [
+      ["I have a friend who speaks three languages.", "我有个会说三种语言的朋友。"],
+      ["That's why I love this city.", "这就是我爱这座城市的原因。"],
+    ],
+    speakingBasic: "基础版：用 at first / then / in the end 三段式讲一件小事（或一部电影），每段 2 句。",
+    speakingAdvanced: "进阶版：讲一个真实故事或电影 2 分钟，包含 suddenly 的转折和自己的感受；对方复述你故事的大意，你纠正细节——双向练复述。",
+    quiz: [
+      ["a man ___ helped us", ["who", "which", "where"], 0, "修饰人用 who。"],
+      ["In the end 的意思是：", ["在末尾处", "最后；最终", "在里面"], 1, "故事结尾信号词。"],
+      ["something happened ___ me", ["to", "for", "with"], 0, "happen to sb. = 发生在某人身上。"],
+      ["brave 的意思是：", ["勇敢的", "害怕的", "聪明的"], 0, "feel brave = 感到勇敢。"],
+    ],
+  }),
+  L({
+    title: "社会话题入门",
+    goal: "能聊科技、环境、教育等话题的利弊，自然衔接雅思口语 Part 3 的讨论方式。",
+    words: [
+      ["technology", "/tekˈnɒlədʒi/", "n. 科技"], ["environment", "/ɪnˈvaɪrənmənt/", "n. 环境"],
+      ["popular", "/ˈpɒpjələ(r)/", "adj. 流行的；受欢迎的"], ["society", "/səˈsaɪəti/", "n. 社会"],
+      ["protect", "/prəˈtekt/", "v. 保护"], ["advantage", "/ədˈvɑːntɪdʒ/", "n. 优点"],
+      ["however", "/haʊˈevə(r)/", "adv. 然而"], ["in the future", "/ɪn ðə ˈfjuːtʃə(r)/", "短语 将来"],
+    ],
+    patterns: [
+      ["More and more people use phones to pay for everything.", "越来越多的人用手机付一切费用。"],
+      ["Technology makes life easier. However, it also makes us lazy.", "科技让生活更方便。然而，它也让我们变懒。"],
+      ["We should protect the environment for our children.", "我们应该为孩子们保护环境。"],
+      ["Online learning is becoming more and more popular.", "在线学习越来越流行。"],
+      ["On the other hand, it can be expensive for some families.", "另一方面，对一些家庭来说它可能很贵。"],
+      ["In the future, I think more people will work from home.", "将来，我认为更多人会在家办公。"],
+    ],
+    dialogue: [
+      ["A", "Do you think phones make us lazy?", "你觉得手机让我们变懒了吗？"],
+      ["B", "In some ways, yes. We walk less and read fewer books.", "某种程度上是的。我们走路少了，读书也少了。"],
+      ["A", "True. However, phones also help us learn faster.", "没错。然而，手机也帮我们学得更快。"],
+      ["B", "For example, we practice English on our phones every day.", "比如，我们每天用手机练英语。"],
+      ["A", "Exactly. So the problem is not the phone itself.", "正是。所以问题不在手机本身。"],
+      ["B", "It depends on how we use it. That's the key.", "取决于我们怎么用。这是关键。"],
+      ["A", "What about the environment? Do you worry about it?", "环境呢？你担心吗？"],
+      ["B", "Yes. Summers are getting hotter. We should use less plastic.", "担心。夏天越来越热。我们应该少用塑料。"],
+      ["A", "I agree. Small changes can make a big difference.", "同意。小改变能带来大不同。"],
+      ["B", "Well said. Let's start with ourselves.", "说得好。从我们自己开始吧。"],
+    ],
+    listeningTip: "抓话题词和转折词 however / on the other hand / in some ways，听清说话人立场的变化。",
+    listening: [
+      ["Does B think phones make us lazy?", ["Completely yes", "In some ways, yes", "Not at all"], 1, "某种程度上是的。"],
+      ["What example does B give?", ["Playing games", "Practicing English on phones", "Shopping online"], 1, "用手机练英语。"],
+      ["What does B suggest for the environment?", ["Drive more", "Use less plastic", "Stay home"], 1, "少用塑料。"],
+    ],
+    grammarTitle: "more and more… 越来越… + however 转折",
+    grammarPoints: [
+      "more and more + 名词/形容词：more and more people / more and more popular。",
+      "however 放在句首或句中表示转折，比 but 更正式：However, it also makes us lazy.",
+      "in some ways = 在某些方面，是雅思讨论里避免绝对化的好表达。",
+      "make a difference = 产生影响/带来改变：Small changes can make a big difference.",
+    ],
+    grammarExamples: [
+      ["The city is becoming more and more crowded.", "这座城市越来越拥挤。"],
+      ["Learning English is hard. However, it's worth it.", "学英语很难。然而，很值得。"],
+    ],
+    speakingBasic: "基础版：选一个话题（手机/在线学习），说一个好处和一个坏处，各用 because 或 for example 补一句。",
+    speakingAdvanced: "进阶版：雅思 Part 3 模拟：话题讨论 3 分钟，每人至少用 however / on the other hand / in some ways / in the future 各一次，并互相追问 Why do you think so?",
+    quiz: [
+      ["Online learning is becoming ___ popular.", ["more and more", "much and much", "very and very"], 0, "more and more + 形容词。"],
+      ["however 的意思是：", ["无论如何", "然而", "因此"], 1, "however 表示转折。"],
+      ["make a difference 的意思是：", ["做个区别", "带来改变；产生影响", "算出差值"], 1, "Small changes can make a big difference."],
+      ["environment 的意思是：", ["政府", "环境", "娱乐"], 1, "protect the environment。"],
+    ],
+  }),
+  L({
+    title: "总复习 · 模拟日常交流",
+    goal: "综合运用十二周内容：15 分钟自由对话不冷场，掌握救场表达，为下一阶段做准备。",
+    words: [
+      ["actually", "/ˈæktʃuəli/", "adv. 其实"], ["by the way", "/baɪ ðə weɪ/", "短语 对了；顺便说"],
+      ["confident", "/ˈkɒnfɪdənt/", "adj. 自信的"], ["fluent", "/ˈfluːənt/", "adj. 流利的"],
+      ["progress", "/ˈprəʊɡres/", "n. 进步"], ["goal", "/ɡəʊl/", "n. 目标"],
+      ["keep up", "/kiːp ʌp/", "短语 坚持下去"], ["encourage", "/ɪnˈkʌrɪdʒ/", "v. 鼓励"],
+    ],
+    patterns: [
+      ["By the way, have you heard about the new coffee shop?", "对了，你听说那家新咖啡店了吗？"],
+      ["Speaking of food, I tried a great place last weekend.", "说到吃的，我上周末试了一家很棒的店。"],
+      ["Sorry, what do you mean? Could you say that again?", "抱歉，你是什么意思？能再说一遍吗？"],
+      ["Let me think… How do you say this in English?", "让我想想……这个用英语怎么说？"],
+      ["I feel much more confident than twelve weeks ago.", "我比十二周前自信多了。"],
+      ["I really enjoyed talking with you today.", "今天和你聊天真的很开心。"],
+    ],
+    dialogue: [
+      ["A", "We have practiced for twelve weeks. How do you feel?", "我们练了十二周了。你感觉怎么样？"],
+      ["B", "Much more confident. I can talk about my life now.", "自信多了。我现在能聊自己的生活了。"],
+      ["A", "Me too. At first, I couldn't even introduce myself smoothly.", "我也是。刚开始我连自我介绍都不流畅。"],
+      ["B", "By the way, what's your next goal?", "对了，你的下一个目标是什么？"],
+      ["A", "I want to prepare for IELTS, step by step. What about you?", "我想一步步准备雅思。你呢？"],
+      ["B", "I want to travel and use English with local people.", "我想去旅行，用英语和当地人交流。"],
+      ["A", "Speaking of travel, shall we plan a trip together?", "说到旅行，我们一起计划一次旅行吧？"],
+      ["B", "Great idea! Let's choose a city and book tickets this weekend.", "好主意！这周末选个城市订票吧。"],
+      ["A", "Deal. And we keep practicing every day, right?", "成交。而且我们继续每天练习，对吧？"],
+      ["B", "Of course. Same time tomorrow — don't be late!", "当然。明天同一时间——别迟到！"],
+    ],
+    listeningTip: "回听第 1 周对话对比进步；这段对话抓救场和话题转换词 by the way / speaking of。",
+    listening: [
+      ["How does B feel now?", ["More nervous", "Much more confident", "Tired"], 1, "自信多了。"],
+      ["What is A's next goal?", ["Travel", "Prepare for IELTS", "Change jobs"], 1, "准备雅思。"],
+      ["What do they plan to do this weekend?", ["Book tickets for a trip", "Take an exam", "Cook together"], 0, "选城市订票计划旅行。"],
+    ],
+    grammarTitle: "救场与话题转换：by the way / speaking of / let me think",
+    grammarPoints: [
+      "by the way = 对了（转换话题）；speaking of + 名词 = 说到…（顺着话题聊）。",
+      "没听懂：Sorry, what do you mean? / Could you say that again, please? 不丢人，母语者也常说。",
+      "卡词：Let me think… / How do you say this in English? 用英文求助，不断线。",
+      "much more confident than…：much 加强比较级，much better / much more confident。",
+    ],
+    grammarExamples: [
+      ["Speaking of movies, I saw a great one yesterday.", "说到电影，我昨天看了一部很棒的。"],
+      ["I speak much more fluently than before.", "我比以前说得流利多了。"],
+    ],
+    speakingBasic: "基础版：自由对话 5 分钟：从作息聊到食物再到周末计划，至少用一次 by the way 转换话题，卡住用 Let me think… 救场。",
+    speakingAdvanced: "进阶版：15 分钟自由对话马拉松：抽话题轮流聊（家人/工作/旅行/观点/故事），全程英文，用上救场表达不断线；结束后互相点评进步和下一个目标。",
+    quiz: [
+      ["转换话题说「对了」：", ["By the way", "In the end", "At first"], 0, "by the way 引出新话题。"],
+      ["没听懂时最礼貌的说法：", ["What?", "Could you say that again, please?", "Speak Chinese."], 1, "请对方再说一遍。"],
+      ["much more confident 中 much 的作用是：", ["表示很多", "加强比较级程度", "表示必须"], 1, "much + 比较级 = …得多。"],
+      ["fluent 的意思是：", ["流利的", "频繁的", "流行的"], 0, "speak English fluently。"],
+    ],
+  }),
+];
+
+// weekIdx 0 = 第1周（七天各一节），1–11 = 第2–12周（每周一节完整课，七天轮换练法）
+function getLesson(weekIdx, dayInWeek) {
+  if (weekIdx <= 0) return WEEK1_LESSONS[Math.min(6, Math.max(0, dayInWeek - 1))] ?? WEEK1_LESSONS[0];
+  return WEEK_LESSONS[Math.min(10, weekIdx - 1)] ?? WEEK_LESSONS[0];
+}
+
+
+
+/* ===== 双人英语学习独立版：Supabase 双人同步 ===== */
+var SB_URL = "https://pkmefaublkjnhhjnauxo.supabase.co";
+var SB_KEY = "sb_publishable_u-CZ2lbh2UyYSaqsnpFmBQ_Z9ZsVII2";
+var NAMES = { a: "小何", b: "果子" };
+var INTERVALS = [1, 3, 7, 14, 30, 60];
+
+function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function $(id){return document.getElementById(id);}
+function todayStr(){try{return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Shanghai",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());}catch(e){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}}
+function addDays(ds,n){var p=ds.split("-");var d=new Date(Date.UTC(+p[0],+p[1]-1,+p[2]+n));return d.toISOString().slice(0,10);}
+function diffDays(a,b){return Math.round((Date.parse(a+"T12:00:00Z")-Date.parse(b+"T12:00:00Z"))/86400000);}
+function mondayOf(ds){var d=new Date(ds+"T12:00:00Z");var dow=(d.getUTCDay()+6)%7;return addDays(ds,-dow);}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
+function toast(msg){var t=$("toast");t.innerHTML='<div class="toast">'+esc(msg)+"</div>";clearTimeout(t._h);t._h=setTimeout(function(){t.innerHTML="";},2600);}
+
+/* 本地存储在部分内嵌浏览器（Muse / 微信）里会抛错，必须兜底，否则点「进入」会静默中断 */
+var memStore = {};
+function storeGet(k){ try{ return localStorage.getItem(k); }catch(e){ return memStore[k]||null; } }
+function storeSet(k,v){ memStore[k]=v; try{ localStorage.setItem(k,v); }catch(e){} }
+var me = storeGet("duo:me") || "";
+var room = storeGet("duo:room") || "";
+var urlRoom = "";
+try{ urlRoom = new URLSearchParams(location.search).get("room") || ""; }catch(e){}
+if(urlRoom && urlRoom !== room){ room = urlRoom; }
+var tab = "today";
+var state = null;
+var syncStatus = "未连接", syncWarn = false, lastSyncAt = "", remoteUpdatedAt = "", dirty = false, saving = false, saveTimer = null;
+var lastSyncError = "";
+function describeSyncError(e){
+  if(!e) return "未知错误";
+  if(e.name==="AbortError") return "AbortError：请求超过 12 秒没响应（服务器在爱尔兰，网络太慢或被拦截）";
+  if(e.status) return "HTTP "+e.status+(e.status===401||e.status===403?"：数据库没给匿名读写授权":"：Supabase 返回了错误");
+  if(e.message==="grant") return "HTTP 401/403：数据库没给匿名读写授权";
+  if(e.name==="TypeError") return "TypeError: "+(e.message||"Failed to fetch")+"（浏览器没能连上 supabase.co：可能是页面安全策略/跨域拦截，或当前网络直连不上这个域名）";
+  return (e.name?e.name+": ":"")+(e.message||String(e));
+}
+function noteSyncError(e){ lastSyncError=describeSyncError(e); }
+var vocabView = null; /* person key being viewed */
+var importTarget = "me";
+var queue = [], queueTotal = 0, queueDone = 0, cardFlipped = false, requeued = {};
+var courseWeek = null, courseDay = 1, hideZh = false;
+var quizAns = {};
+var reviewView = null;
+var importPreview = null;
+var wrongQueue=[], wrongFlipped=false, wrongRequeued={}, wrongTotal=0, wrongDone=0, quizWrongCounted={};
+var wrongPage=1; /* 错词本列表当前页，只存内存、不进同步数据；切换视角回第 1 页 */
+var WRONG_PAGE_SIZE=20;
+var listLimit = 120;
+var dailyDate = null; /* 每日新词当前查看的日期，null = 今天；只看一天，不全部列出 */
+
+function defaultState(){
+  return { v:1, startDate:"", startTs:0,
+    settings:{ dailyNew:{a:10,b:10} }, settingsTs:{a:0,b:0},
+    checkins:{}, messages:[], vocab:{a:[],b:[]}, vocabDeleted:{},
+    achievements:[], achDeleted:{}, reviews:{}, wrong:{a:{},b:{}}, wrongDeleted:{} };
+}
+function seedPresets(s){
+  if(!s.achievements.length && !Object.keys(s.achDeleted).length){
+    s.achievements = [
+      {id:"preset-7",days:7,reward:"一起吃一顿好吃的",ts:Date.now()},
+      {id:"preset-30",days:30,reward:"周末一起去看一场电影",ts:Date.now()},
+      {id:"preset-100",days:100,reward:"安排一次短途旅行",ts:Date.now()}
+    ];
+  }
+}
+function normalize(s){
+  var d = defaultState(); if(!s || typeof s!=="object") return d;
+  for(var k in d){ if(s[k]===undefined) s[k]=d[k]; }
+  if(!s.vocab.a) s.vocab.a=[]; if(!s.vocab.b) s.vocab.b=[];
+  if(!s.settings.dailyNew) s.settings.dailyNew={a:10,b:10};
+  if(!s.wrong) s.wrong={a:{},b:{}}; if(!s.wrong.a)s.wrong.a={}; if(!s.wrong.b)s.wrong.b={}; if(!s.wrongDeleted)s.wrongDeleted={};
+  return s;
+}
+function cacheSave(){ try{ storeSet("duo:state:"+room, JSON.stringify(state)); }catch(e){} }
+function cacheLoad(){ try{ var raw=storeGet("duo:state:"+room); if(raw) return normalize(JSON.parse(raw)); }catch(e){} return null; }
+
+/* ---------- merge (two people editing at once) ---------- */
+function mergeCheckin(x,y){
+  if(!x) return y; if(!y) return x;
+  var tasks={}, k;
+  for(k in (x.tasks||{})) tasks[k]=!!x.tasks[k];
+  for(k in (y.tasks||{})) tasks[k]=tasks[k]||!!y.tasks[k];
+  return { tasks:tasks, done:!!(x.done||y.done), makeup:!!(x.makeup&&y.makeup)||(!!x.makeup&&!y.done)||(!!y.makeup&&!x.done),
+           confirmed:!!(x.confirmed||y.confirmed), ts:Math.max(x.ts||0,y.ts||0) };
+}
+function mergeStates(remote, local){
+  var r=normalize(remote), l=normalize(local), out=defaultState(), d, p, i, id;
+  var startSrc = (l.startTs||0)>(r.startTs||0)?l:r;
+  out.startDate=startSrc.startDate||r.startDate||l.startDate; out.startTs=Math.max(r.startTs||0,l.startTs||0);
+  ["a","b"].forEach(function(p){
+    var src=(l.settingsTs[p]||0)>(r.settingsTs[p]||0)?l:r;
+    out.settings.dailyNew[p]=src.settings.dailyNew[p]||10;
+    out.settingsTs[p]=Math.max(r.settingsTs[p]||0,l.settingsTs[p]||0);
+  });
+  var dates={}; for(d in r.checkins)dates[d]=1; for(d in l.checkins)dates[d]=1;
+  for(d in dates){ out.checkins[d]={};
+    ["a","b"].forEach(function(p){ var m=mergeCheckin(r.checkins[d]&&r.checkins[d][p], l.checkins[d]&&l.checkins[d][p]); if(m)out.checkins[d][p]=m; });
+  }
+  var msgMap={}; r.messages.concat(l.messages).forEach(function(m){ if(m&&m.id)msgMap[m.id]=m; });
+  out.messages=Object.keys(msgMap).map(function(k){return msgMap[k];}).sort(function(x,y){return (x.ts||0)-(y.ts||0);}).slice(-200);
+  out.vocabDeleted=Object.assign({},r.vocabDeleted,l.vocabDeleted);
+  ["a","b"].forEach(function(p){
+    var map={};
+    r.vocab[p].concat(l.vocab[p]).forEach(function(w){ if(!w||!w.id)return; if(!map[w.id]||(w.ts||0)>=(map[w.id].ts||0))map[w.id]=w; });
+    out.vocab[p]=Object.keys(map).map(function(k){return map[k];}).filter(function(w){ return !(out.vocabDeleted[w.id] && out.vocabDeleted[w.id]>=(w.ts||0)); });
+  });
+  out.achDeleted=Object.assign({},r.achDeleted,l.achDeleted);
+  var achMap={}; r.achievements.concat(l.achievements).forEach(function(a){ if(!a||!a.id)return; if(!achMap[a.id]||(a.ts||0)>=(achMap[a.id].ts||0))achMap[a.id]=a; });
+  out.achievements=Object.keys(achMap).map(function(k){return achMap[k];})
+    .filter(function(a){ return !(out.achDeleted[a.id] && out.achDeleted[a.id]>=(a.ts||0)); })
+    .sort(function(x,y){return x.days-y.days;});
+  out.wrongDeleted=Object.assign({},r.wrongDeleted,l.wrongDeleted);
+  ["a","b"].forEach(function(p){
+    var map={};
+    [r.wrong[p],l.wrong[p]].forEach(function(src){ for(var id in src){ var w=src[id]; if(!w)continue;
+      if(!map[id]) map[id]=Object.assign({},w);
+      else { var m=map[id], newer=(w.ts||0)>=(m.ts||0)?w:m;
+        map[id]={id:id,word:newer.word,phonetic:newer.phonetic,meaning:newer.meaning,
+          count:Math.max(m.count||0,w.count||0),lastWrong:Math.max(m.lastWrong||0,w.lastWrong||0),
+          knownStreak:newer.knownStreak||0,ts:Math.max(m.ts||0,w.ts||0)}; }
+    }});
+    out.wrong[p]={};
+    for(var id2 in map){ if(!(out.wrongDeleted[p+":"+id2] && out.wrongDeleted[p+":"+id2]>=(map[id2].ts||0))) out.wrong[p][id2]=map[id2]; }
+  });
+  var weeks={}; for(d in r.reviews)weeks[d]=1; for(d in l.reviews)weeks[d]=1;
+  for(d in weeks){ out.reviews[d]={};
+    ["a","b"].forEach(function(p){
+      var x=r.reviews[d]&&r.reviews[d][p], y=l.reviews[d]&&l.reviews[d][p];
+      var m=!x?y:!y?x:((y.ts||0)>=(x.ts||0)?y:x); if(m)out.reviews[d][p]=m;
+    });
+  }
+  return out;
+}
+
+/* ---------- Supabase REST ---------- */
+function sbFetch(path, opts){
+  opts=opts||{};
+  opts.headers=Object.assign({apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json"},opts.headers||{});
+  /* 服务器在爱尔兰，网络慢时给请求设超时，避免一直挂着没反应 */
+  if(typeof AbortController!=="undefined" && !opts.signal){
+    var ctl=new AbortController(); opts.signal=ctl.signal;
+    setTimeout(function(){ try{ ctl.abort(); }catch(e){} },12000);
+  }
+  return fetch(SB_URL+"/rest/v1/"+path, opts);
+}
+function setSync(txt,warn){
+  syncStatus=txt; syncWarn=!!warn;
+  $("syncState").textContent=txt;
+  $("syncBox").className="sync"+(warn?" warn":"");
+  $("syncRoom").textContent=room?("房间 "+room):"";
+  renderBanner();
+}
+function renderBanner(){
+  var b=$("banner");
+  if(syncStatus==="需要授权"){
+    b.innerHTML='<div class="banner"><b>同步还没开通：</b>还差一条数据库授权。请在 Supabase 的 SQL Editor 里运行这一句，运行后刷新本页即可同步（现在的数据先存在本机，不会丢）：<code>grant select, insert, update on public.duo_state to anon;</code><button class="btn sm line" data-act="copy-grant">复制这句 SQL</button></div>';
+  } else if(syncStatus==="离线待同步"){
+    b.innerHTML='<div class="banner"><b>已进入房间，可以先学。</b>但云端同步没连上，伙伴暂时看不到你的打卡和单词；你的数据先存在本机，不会丢。'+
+      (lastSyncError?'<br><span class="small">失败原因：'+esc(lastSyncError)+'</span>':"")+
+      '<br>换个网络（比如关掉/打开代理、切 Wi-Fi 和流量）或稍等一会儿，点这里重试；还不行就把上面这行失败原因截图发给小何：<br><button class="btn sm" style="margin-top:10px" data-act="sync-now">重新同步</button></div>';
+  } else b.innerHTML="";
+}
+function pullRemote(){
+  return sbFetch("duo_state?room=eq."+encodeURIComponent(room)+"&select=data,updated_at")
+    .then(function(res){
+      if(!res.ok){ var e1=new Error("http "+res.status); e1.status=res.status; if(res.status===401||res.status===403)setSync("需要授权",true); throw e1; }
+      return res.json();
+    })
+    .then(function(rows){
+      if(rows && rows.length){ remoteUpdatedAt=rows[0].updated_at||""; return rows[0].data; }
+      return null;
+    });
+}
+function pushRemote(){
+  var now=new Date().toISOString();
+  return sbFetch("duo_state",{method:"POST",
+      headers:{Prefer:"resolution=merge-duplicates,return=representation"},
+      body:JSON.stringify({room:room,data:state,updated_at:now})})
+    .then(function(res){
+      if(!res.ok){ var e2=new Error("http "+res.status); e2.status=res.status; if(res.status===401||res.status===403)setSync("需要授权",true); throw e2; }
+      return res.json().catch(function(){return null;});
+    })
+    .then(function(rows){ if(rows&&rows[0]) remoteUpdatedAt=rows[0].updated_at||now; else remoteUpdatedAt=now; });
+}
+function markSynced(){
+  dirty=false; lastSyncError=""; var d=new Date();
+  lastSyncAt=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
+  setSync("已同步 "+lastSyncAt,false);
+}
+function saveSoon(){
+  cacheSave(); dirty=true;
+  if(syncStatus!=="需要授权") setSync("同步中…",false);
+  clearTimeout(saveTimer); saveTimer=setTimeout(doSave,700);
+}
+function doSave(){
+  if(saving||!room||!state) return; saving=true;
+  pullRemote().then(function(remote){
+    if(remote) state=mergeStates(remote,state);
+    return pushRemote();
+  }).then(function(){
+    saving=false; cacheSave(); markSynced(); render();
+  }).catch(function(e){
+    saving=false; noteSyncError(e);
+    if(syncStatus!=="需要授权") setSync("离线待同步",true); else renderBanner();
+  });
+}
+function pollRemote(){
+  if(!room||!state||saving) return;
+  sbFetch("duo_state?room=eq."+encodeURIComponent(room)+"&select=updated_at")
+    .then(function(res){ if(!res.ok){ var pe=new Error("http "+res.status); pe.status=res.status; throw pe; } return res.json(); })
+    .then(function(rows){
+      var ru=rows&&rows[0]?rows[0].updated_at:"";
+      if(ru && ru!==remoteUpdatedAt){
+        return pullRemote().then(function(remote){
+          if(remote){ state=mergeStates(remote,state); cacheSave(); markSynced(); render(); if(dirty)doSave(); }
+        });
+      }
+      if(dirty) doSave();
+    }).catch(function(e){ noteSyncError(e); if(syncStatus!=="需要授权") setSync("离线待同步",true); });
+}
+function joinRoom(newRoom,newMe){
+  room=newRoom; me=newMe;
+  storeSet("duo:room",room); storeSet("duo:me",me);
+  vocabView=me; reviewView=me; importTarget="me"; wrongPage=1;
+  state=cacheLoad()||defaultState();
+  if(!state.startDate){ state.startDate=todayStr(); state.startTs=Date.now(); }
+  seedPresets(state);
+  /* 先本地进入（不被云端拉取堵在门口），渲染成功再关弹窗；同步在后台进行 */
+  render(); closeModal(); resetQueue(); setSync("同步中…",false);
+  toast("已进入房间 "+room+"，正在和云端同步…");
+  pullRemote().then(function(remote){
+    if(remote){ state=mergeStates(remote,state); if(!state.startDate){state.startDate=todayStr();state.startTs=Date.now();} seedPresets(state); }
+    return pushRemote();
+  }).then(function(){ cacheSave(); markSynced(); resetQueue(); render(); toast("已进入房间 "+room+"，和伙伴输同一个房间码就能同步"); })
+  .catch(function(e){
+    noteSyncError(e); cacheSave();
+    if(syncStatus!=="需要授权") setSync("离线待同步",true);
+    render();
+    toast(syncStatus==="需要授权"?"已进入房间，但同步还没开通，看页面上方提示":"已进入房间（本机模式），同步没连上，点页面上方「重新同步」");
+  });
+}
+
+/* ---------- speech ---------- */
+function speak(text){
+  try{
+    var u=new SpeechSynthesisUtterance(text); u.lang="en-GB"; u.rate=0.92;
+    var vs=speechSynthesis.getVoices().filter(function(v){return /^en[-_]GB/i.test(v.lang);});
+    if(vs.length)u.voice=vs[0];
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  }catch(e){ toast("这个浏览器不支持点读"); }
+}
+function speakSeq(list,i){
+  if(i>=list.length)return;
+  try{
+    var u=new SpeechSynthesisUtterance(list[i]); u.lang="en-GB"; u.rate=0.92;
+    var vs=speechSynthesis.getVoices().filter(function(v){return /^en[-_]GB/i.test(v.lang);});
+    if(vs.length)u.voice=vs[0];
+    u.onend=function(){ speakSeq(list,i+1); };
+    if(i===0)speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+
+/* ---------- domain helpers ---------- */
+function partner(){ return me==="a"?"b":"a"; }
+function checkinOf(date,p){ return (state.checkins[date]&&state.checkins[date][p])||null; }
+function ensureCheckin(date,p){
+  if(!state.checkins[date])state.checkins[date]={};
+  if(!state.checkins[date][p])state.checkins[date][p]={tasks:{},done:false,makeup:false,confirmed:false,ts:Date.now()};
+  return state.checkins[date][p];
+}
+function jointDone(date){
+  var a=checkinOf(date,"a"), b=checkinOf(date,"b");
+  return !!(a&&b&&a.done&&b.done&&!a.makeup&&!b.makeup);
+}
+function currentStreak(){
+  var t=todayStr(), start=jointDone(t)?t:addDays(t,-1), n=0, d=start;
+  while(jointDone(d)){ n++; d=addDays(d,-1); if(n>3650)break; }
+  return n;
+}
+function bestStreak(){
+  var dates=Object.keys(state.checkins).filter(jointDone).sort();
+  var best=0,run=0,prev="";
+  dates.forEach(function(d){ run=(prev&&diffDays(d,prev)===1)?run+1:1; if(run>best)best=run; prev=d; });
+  return Math.max(best,currentStreak());
+}
+function coursePosition(){
+  var start=state.startDate||todayStr();
+  var diff=Math.max(0,diffDays(todayStr(),start));
+  var week=Math.min(11,Math.floor(diff/7)), day=(diff%7)+1;
+  return {week:week,day:day,diff:diff};
+}
+function vocabOf(p){ return state.vocab[p]||[]; }
+function introducedToday(p){ var t=todayStr(); return vocabOf(p).filter(function(w){return w.introduced===t;}).length; }
+function buildQueue(p){
+  var t=todayStr();
+  var reviews=vocabOf(p).filter(function(w){return w.introduced&&w.due&&w.due<=t;})
+    .sort(function(x,y){return x.due<y.due?-1:1;});
+  var quota=Math.max(0,(state.settings.dailyNew[p]||10)-introducedToday(p));
+  var fresh=vocabOf(p).filter(function(w){return !w.introduced&&(!w.notBefore||w.notBefore<=t);})
+    .sort(function(x,y){return (x.added||0)-(y.added||0)||x.word.localeCompare(y.word);})
+    .slice(0,quota);
+  return reviews.concat(fresh);
+}
+function resetQueue(){
+  queue=buildQueue(vocabView).map(function(w){return w.id;});
+  queueTotal=queue.length; queueDone=0; cardFlipped=false; requeued={};
+}
+function wordById(p,id){ return vocabOf(p).filter(function(w){return w.id===id;})[0]||null; }
+function wrongList(p){ return Object.keys(state.wrong[p]||{}).map(function(k){return state.wrong[p][k];})
+  .sort(function(x,y){return (y.lastWrong||0)-(x.lastWrong||0);}); }
+function addWrong(p,w){
+  if(!w||!w.word)return;
+  var id=p+":"+w.word.trim().toLowerCase();
+  var cur=state.wrong[p][id];
+  if(cur){ cur.count=(cur.count||0)+1; cur.lastWrong=Date.now(); cur.knownStreak=0; cur.ts=Date.now();
+    if(w.phonetic)cur.phonetic=w.phonetic; if(w.meaning)cur.meaning=w.meaning; }
+  else state.wrong[p][id]={id:id,word:w.word,phonetic:w.phonetic||phoneticOf(w.word,""),meaning:w.meaning||"",
+    count:1,lastWrong:Date.now(),knownStreak:0,ts:Date.now()};
+}
+function removeWrong(p,id){
+  delete state.wrong[p][id];
+  state.wrongDeleted[p+":"+id]=Date.now();
+}
+
+/* daily new words: deterministic by date, themed pool, skip already-learned-before-that-day */
+var DAILY_POOL=null;
+function dailyPool(){
+  if(DAILY_POOL)return DAILY_POOL;
+  var seen={},pool=[];
+  function add(w){ var k=w.word.toLowerCase(); if(!seen[k]){seen[k]=1;pool.push({word:w.word,phonetic:w.phonetic||"",meaning:w.meaning});} }
+  WORD_PACKS.forEach(function(pack){ pack.words.forEach(add); });
+  WEEK1_LESSONS.concat(WEEK_LESSONS).forEach(function(l){ l.words.forEach(add); });
+  DAILY_POOL=pool; return pool;
+}
+function hashStr(s){ var h=2166136261; for(var i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return Math.abs(h); }
+function dailyWordsFor(date){
+  var pool=dailyPool(), start=hashStr("duo-daily-"+date)%pool.length, step=37, out=[], seen={};
+  var learned={};
+  ["a","b"].forEach(function(p){ vocabOf(p).forEach(function(w){ if(w.addedDate&&w.addedDate<date)learned[w.word.toLowerCase()]=1; }); });
+  for(var i=0;i<pool.length&&out.length<20;i++){
+    var w=pool[(start+i*step)%pool.length], k=w.word.toLowerCase();
+    if(seen[k]||learned[k])continue; seen[k]=1; out.push(w);
+  }
+  return out;
+}
+function importWords(words,targets,notBefore){
+  var added=0,skipped=0,t=todayStr();
+  targets.forEach(function(p){
+    var map={}; vocabOf(p).forEach(function(w){ map[w.word.toLowerCase()]=w; });
+    words.forEach(function(w){
+      var key=w.word.trim().toLowerCase(); if(!key)return;
+      var exist=map[key];
+      if(exist){ skipped++; if(!exist.phonetic&&w.phonetic){exist.phonetic=w.phonetic;exist.ts=Date.now();} return; }
+      var item={id:p+":"+key,word:w.word.trim(),phonetic:w.phonetic||phoneticOf(w.word,""),meaning:w.meaning||"",
+        box:0,due:"",introduced:"",notBefore:notBefore||t,added:Date.now(),addedDate:t,ts:Date.now()};
+      state.vocab[p].push(item); map[key]=item; added++;
+    });
+  });
+  return {added:added,skipped:skipped};
+}
+function parseImportText(text){
+  var out=[],seen={};
+  String(text||"").split(/\r?\n/).forEach(function(raw){
+    var line=raw.trim(); if(!line)return;
+    line=line.replace(/^\d+[.、)]\s*/,"");
+    var phon="",m=line.match(/\/([^\/]{1,40})\//)||line.match(/\[([^\]]{1,40})\]/);
+    if(m){ phon="/"+m[1].trim()+"/"; line=(line.slice(0,m.index)+" "+line.slice(m.index+m[0].length)).trim(); }
+    var parts=line.split(/\t|,|，|;|；|\s+[-—–]\s+|\s{2,}/).map(function(s){return s.trim();}).filter(Boolean);
+    var word="",meaning="";
+    if(parts.length>=2){ word=parts[0]; meaning=parts.slice(1).join(" "); }
+    else{
+      var mm=line.match(/^([A-Za-z][A-Za-z'’\- ]*?)\s+([\u4e00-\u9fff].*)$/);
+      if(mm){ word=mm[1].trim(); meaning=mm[2].trim(); }
+      else if(/^[A-Za-z][A-Za-z'’\- ]*$/.test(line)){ word=line; }
+      else return;
+    }
+    word=word.replace(/\s+/g," ").trim();
+    if(!/^[A-Za-z]/.test(word)||word.length>60)return;
+    if(/^(word|单词|vocabulary|unit|chapter|lesson)\b/i.test(word)&&!meaning)return;
+    var k=word.toLowerCase(); if(seen[k])return; seen[k]=1;
+    meaning=meaning.replace(/\s*\/[^\/]*\/\s*$/,"").trim();
+    out.push({word:word,phonetic:phon||phoneticOf(word,""),meaning:meaning});
+  });
+  return out.slice(0,2000);
+}
+function targetsFor(sel){ return sel==="both"?["a","b"]:sel==="partner"?[partner()]:[me]; }
+function targetLabel(sel){ return sel==="both"?"两人":sel==="partner"?NAMES[partner()]:NAMES[me]; }
+
+/* ---------- render ---------- */
+var TABS=[["today","🏠","今日"],["vocab","🃏","单词"],["course","🎧","课程"],["records","🏆","记录"],["plan","🗺️","计划"]];
+function renderNav(){
+  $("nav").innerHTML=TABS.map(function(t){
+    return '<button data-act="tab" data-tab="'+t[0]+'" class="'+(tab===t[0]?"on":"")+'"><span class="ic">'+t[1]+"</span>"+t[2]+"</button>";
+  }).join("");
+}
+function render(){
+  if(!state||!room||!me){ renderNav(); $("app").innerHTML=""; showOnboarding(); return; }
+  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room;
+  renderNav(); renderBanner();
+  if(tab==="today")$("app").innerHTML=viewToday();
+  else if(tab==="vocab")$("app").innerHTML=viewVocab();
+  else if(tab==="course")$("app").innerHTML=viewCourse();
+  else if(tab==="records")$("app").innerHTML=viewRecords();
+  else $("app").innerHTML=viewPlan();
+  window.scrollTo(0,window.scrollY);
+}
+function personCard(p,date){
+  var c=checkinOf(date,p), done=c&&c.done, tasks=c?Object.keys(c.tasks||{}).filter(function(k){return c.tasks[k];}).length:0;
+  return '<div class="person '+p+'"><div class="ava">'+NAMES[p][0]+'</div><div class="nm">'+NAMES[p]+(p===me?' <span class="small muted">(我)</span>':"")+"</div>"+
+    '<div style="margin-top:6px">'+(done?'<span class="badge">✓ 今日已打卡'+(c.makeup?"（补卡）":"")+"</span>":'<span class="badge no">还没打卡</span>')+"</div>"+
+    '<div class="muted small" style="margin-top:6px">完成 '+tasks+" / 5 项"+(done?(c.confirmed?" · 已被伙伴确认":" · 等伙伴确认"):"")+"</div></div>";
+}
+function viewToday(){
+  var t=todayStr(), pos=coursePosition(), lesson=getLesson(pos.week,pos.day);
+  var my=checkinOf(t,me), pa=checkinOf(t,partner());
+  var myTasks=my?Object.keys(my.tasks||{}).filter(function(k){return my.tasks[k];}).length:0;
+  var streak=currentStreak();
+  var h="";
+  h+='<div class="hero"><div class="lbl">双人共同连续打卡</div><div class="streak">'+streak+' <span style="font-size:20px">天</span></div>'+
+     '<div class="lbl">'+(jointDone(t)?"今天两个人都打卡了，连击 +1，继续保持！":(my&&my.done?"你已打卡，就等 "+NAMES[partner()]+" 了，催一下吧":"两个人同一天都打卡，连击才 +1"))+"</div></div>";
+  h+='<div class="card"><h2>今天 · '+t.slice(5).replace("-","月")+"日</h2>"+
+     '<p class="muted">第 '+(pos.week+1)+" 周第 "+pos.day+" 天 · 今日课程「"+esc(lesson.title)+"」</p>"+
+     '<div class="duo" style="margin-top:12px">'+personCard("a",t)+personCard("b",t)+"</div></div>";
+  h+='<div class="card"><h2>我的今日任务</h2><p class="muted">勾完至少 2 项（最低配：跟读 + 单词）就能打卡，5 项全勾是满分日。</p>';
+  DAILY_TASKS.forEach(function(task){
+    var on=my&&my.tasks&&my.tasks[task.key];
+    h+='<button class="task'+(on?" on":"")+'" data-act="toggle-task" data-key="'+task.key+'"><span class="box">'+(on?"✓":"")+"</span><span><b>"+task.label+'</b><span class="how">'+esc(task.how)+'</span></span><span class="mins">'+task.minutes+" 分钟</span></button>";
+  });
+  if(my&&my.done){
+    h+='<p style="margin:14px 0 0"><span class="badge">✓ 已打卡</span> <span class="muted small">'+(my.confirmed?NAMES[partner()]+" 已确认":"等 "+NAMES[partner()]+" 确认后更稳")+"</span></p>";
+  }else{
+    h+='<button class="btn" style="width:100%;margin-top:14px" data-act="checkin" '+(myTasks<2?"disabled":"")+">完成今日打卡（已勾 "+myTasks+" / 5）</button>";
+    if(myTasks<2)h+='<p class="muted small" style="text-align:center">先勾至少 2 项</p>';
+  }
+  h+="</div>";
+  /* partner actions + messages */
+  h+='<div class="card"><h2>和伙伴互动</h2>';
+  if(pa&&pa.done&&!pa.confirmed){
+    h+='<p>'+NAMES[partner()]+" 已打卡，等你确认（可以先抽查他/她读一句今日句型）。</p>"+
+       '<button class="btn" data-act="confirm-partner">✓ 确认 '+NAMES[partner()]+" 的打卡</button>";
+  }else if(!pa||!pa.done){
+    h+='<p class="muted">'+NAMES[partner()]+" 今天还没打卡。</p>"+
+       '<button class="btn coral" data-act="nudge">📣 催 '+NAMES[partner()]+" 打卡</button>";
+  }else{
+    h+='<p><span class="badge">✓ 两人打卡都已确认</span></p>';
+  }
+  h+='<label class="fl" for="msgInput">给 '+NAMES[partner()]+" 留言</label>"+
+     '<div class="row"><input id="msgInput" class="grow" placeholder="比如：今晚 8 点一起练对话？" maxlength="200"><button class="btn ghost" data-act="send-msg">发送</button></div>';
+  var msgs=state.messages.slice(-12).reverse();
+  if(msgs.length){
+    h+='<h3>最近留言</h3>'+msgs.map(function(m){
+      return '<div class="msg"><span class="who">'+NAMES[m.from]+(m.kind==="nudge"?" · 催打卡":"")+"</span> "+esc(m.text)+
+        ' <span class="muted small">'+new Date(m.ts).toLocaleString("zh-CN",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"})+"</span></div>";
+    }).join("");
+  }
+  h+="</div>";
+  /* 28 days */
+  h+='<div class="card"><h2>最近 28 天</h2><p class="muted">漏打卡 3 天内可点日期补卡（补卡保记录，但不恢复连击）。</p><div class="grid28">';
+  for(var i=27;i>=0;i--){
+    var d=addDays(t,-i), ca=checkinOf(d,"a"), cb=checkinOf(d,"b");
+    var canMakeup=i>0&&i<=3&&!(checkinOf(d,me)&&checkinOf(d,me).done);
+    h+='<button class="dcell'+(i===0?" today":"")+'" '+(canMakeup?'data-act="makeup" data-date="'+d+'" title="补卡"':"disabled")+"><span>"+(+d.slice(8))+'</span><span class="dots"><span class="dot a'+(ca&&ca.done?" on":"")+'"></span><span class="dot b'+(cb&&cb.done?" on":"")+'"></span></span></button>';
+  }
+  h+='</div><div class="legend"><span>● <span style="color:var(--teal)">'+NAMES.a+'</span></span><span>● <span style="color:var(--coral)">'+NAMES.b+"</span></span><span>两个点都亮 = 双人打卡成功</span></div></div>";
+  return h;
+}
+
+function viewVocab(){
+  if(!vocabView)vocabView=me;
+  var p=vocabView, t=todayStr();
+  var h="";
+  h+='<div class="card"><div class="seg">'+
+    ["me","partner"].map(function(sel){
+      var person=sel==="me"?me:partner();
+      return '<button data-act="vocab-view" data-sel="'+sel+'" class="'+(p===person?"on":"")+'">'+(sel==="me"?"我的单词":"小伙伴的单词")+" · "+NAMES[person]+"（"+vocabOf(person).length+"）</button>";
+    }).join("")+"</div>"+
+    '<p class="muted" style="margin:10px 0 0">现在看的是 <b>'+NAMES[p]+"</b> 的单词本，背词队列、每日数量、清空都只算"+NAMES[p]+"。两人的单词互相都能看，切换即可。</p></div>";
+  /* flashcard */
+  var curId=queue[0], cur=curId?wordById(p,curId):null;
+  h+='<div class="card"><div class="row"><h2 class="grow">背单词 · '+NAMES[p]+'</h2><span class="badge">今日进度 '+queueDone+" / "+queueTotal+"</span></div>";
+  h+='<div class="bar" style="margin-top:8px"><i style="width:'+(queueTotal?Math.round(queueDone/queueTotal*100):100)+'%"></i></div>';
+  if(cur){
+    h+='<div class="flash"><div class="word">'+esc(cur.word)+'</div><div class="phon">'+esc(cur.phonetic||phoneticOf(cur.word,"")||"")+'</div>'+
+       '<div style="margin-top:14px"><button class="speak" data-act="speak" data-text="'+esc(cur.word)+'" aria-label="发音">🔊</button></div>';
+    if(cardFlipped){
+      h+='<div class="mean">'+esc(cur.meaning||"（未填中文意思）")+"</div></div>"+
+         '<div class="grade"><button class="g-no" data-act="grade" data-g="unknown">不认识</button><button class="g-mid" data-act="grade" data-g="fuzzy">模糊</button><button class="g-yes" data-act="grade" data-g="known">认识</button></div>'+
+         '<p class="muted small" style="text-align:center">模糊 / 不认识的词本轮还会再出现一次，并排到明天复习；认识的词间隔会拉长。</p>';
+    }else{
+      h+='<p class="muted" style="margin-top:16px">先在心里想它的意思，再点下面翻开</p></div>'+
+         '<button class="btn" style="width:100%;margin-top:14px" data-act="flip">翻开看中文意思</button>';
+    }
+    h+='<p class="muted small" style="text-align:center">还剩 '+queue.length+" 个（含本轮重现）</p>";
+  }else{
+    h+='<p style="text-align:center;padding:18px 0 6px;font-size:17px"><b>'+(queueTotal?"🎉 今天的单词背完了！":"今天没有要背的单词")+"</b></p>"+
+       '<p class="muted" style="text-align:center">'+(vocabOf(p).length?"到期复习和今日新词都完成了，明天再来。":"先在下面导入词包或粘贴单词进来。")+"</p>";
+  }
+  /* daily target */
+  h+='<h3>'+NAMES[p]+" 每天背多少个新词</h3><p class=\"muted\">只数新词，到期复习不占名额；改完立刻生效。今天已背新词 "+introducedToday(p)+" 个。</p>"+
+     '<div class="chips">'+[5,10,20,30,50].map(function(n){
+       return '<button class="chip'+(state.settings.dailyNew[p]===n?" on":"")+'" data-act="daily-target" data-n="'+n+'">'+n+" 个</button>";
+     }).join("")+
+     '<span class="row" style="flex:1;min-width:150px"><input id="customTarget" type="number" min="1" max="200" placeholder="自定义 1–200" style="width:110px"><button class="btn sm ghost" data-act="daily-target-custom">设定</button></span></div>';
+  h+="</div>";
+
+  /* wrong-word book */
+  var wrongs=wrongList(p);
+  h+='<div class="card" id="wrongCard"><div class="row"><h2 class="grow">错词本 · '+NAMES[p]+'（'+wrongs.length+'）</h2>'+
+     (wrongs.length?'<button class="btn sm danger" data-act="clear-wrong">清空错词本</button>':"")+"</div>"+
+     '<p class="muted">背单词标「不认识 / 模糊」、课程听力与小测答错涉及的词，会自动收进这里。单独复习时连续 2 次标记「认识」，就自动移出错词本。</p>';
+  var wcurId=wrongQueue[0], wcur=wcurId?state.wrong[p][wcurId]:null;
+  if(wcur){
+    h+='<p style="margin-top:10px"><span class="badge amber">错词复习进度 '+wrongDone+" / "+wrongTotal+"</span></p>"+
+       '<div class="flash"><div class="word">'+esc(wcur.word)+'</div><div class="phon">'+esc(wcur.phonetic||"")+'</div>'+
+       '<div style="margin-top:14px"><button class="speak" data-act="speak" data-text="'+esc(wcur.word)+'" aria-label="发音">🔊</button></div>';
+    if(wrongFlipped){
+      h+='<div class="mean">'+esc(wcur.meaning||"（未填中文意思）")+'</div>'+
+         '<p class="muted small">已错 '+(wcur.count||1)+' 次 · 连续认识 '+(wcur.knownStreak||0)+' / 2</p></div>'+
+         '<div class="grade"><button class="g-no" data-act="wrong-grade" data-g="unknown">不认识</button><button class="g-mid" data-act="wrong-grade" data-g="fuzzy">模糊</button><button class="g-yes" data-act="wrong-grade" data-g="known">认识</button></div>';
+    }else{
+      h+='<p class="muted" style="margin-top:16px">先想意思，再翻开</p></div>'+
+         '<button class="btn" style="width:100%;margin-top:14px" data-act="wrong-flip">翻开看中文意思</button>';
+    }
+    h+='<button class="btn line" style="width:100%;margin-top:10px" data-act="wrong-stop">先停一下，稍后再复习</button>';
+  }else if(wrongs.length){
+    h+='<button class="btn coral" style="width:100%;margin-top:10px" data-act="wrong-start">开始复习错词（'+wrongs.length+' 个）</button>';
+  }
+  if(!wrongs.length){
+    wrongPage=1;
+    h+='<p class="muted" style="text-align:center;padding:10px 0">错词本是空的，继续保持！</p>';
+  }else{
+    /* 翻页：每页 20 个。先按当前总数修正页码，删除/移出/同步减少后不越界、不出现空页 */
+    var wrongPages=Math.ceil(wrongs.length/WRONG_PAGE_SIZE);
+    if(wrongPage>wrongPages)wrongPage=wrongPages;
+    if(wrongPage<1)wrongPage=1;
+    var wrongStart=(wrongPage-1)*WRONG_PAGE_SIZE;
+    h+=wrongs.slice(wrongStart,wrongStart+WRONG_PAGE_SIZE).map(function(w){
+      var when=w.lastWrong?new Date(w.lastWrong).toLocaleString("zh-CN",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}):"";
+      return '<div class="wrow"><div class="grow"><span class="w">'+esc(w.word)+'</span> <span class="p">'+esc(w.phonetic||"")+'</span><div class="m">'+esc(w.meaning)+'</div>'+
+        '<div class="m">错了 '+(w.count||1)+' 次 · 最近错于 '+when+(w.knownStreak?' · 连续认识 '+w.knownStreak+'/2':"")+'</div></div>'+
+        '<button class="iconbtn" data-act="speak" data-text="'+esc(w.word)+'" aria-label="发音">🔊</button>'+
+        '<button class="iconbtn" data-act="wrong-del" data-id="'+esc(w.id)+'" aria-label="移出错词本">✕</button></div>';
+    }).join("");
+    if(wrongPages>1){
+      h+='<div class="wrong-pager">'+
+        '<button class="btn sm line" data-act="wrong-prev" '+(wrongPage<=1?"disabled":"")+' aria-label="错词本上一页">‹ 上一页</button>'+
+        '<span class="pageinfo">第 '+wrongPage+' / 共 '+wrongPages+' 页<br>共 '+wrongs.length+' 个错词</span>'+
+        '<button class="btn sm line" data-act="wrong-next" '+(wrongPage>=wrongPages?"disabled":"")+' aria-label="错词本下一页">下一页 ›</button>'+
+        "</div>";
+    }
+  }
+  h+="</div>";
+  /* daily new words: one day at a time, 20 words, add individually */
+  if(!dailyDate||dailyDate>t)dailyDate=t;
+  var dDate=dailyDate, dWords=dailyWordsFor(dDate);
+  var dBack=diffDays(t,dDate);
+  var dLabel=dBack===0?"今天":dBack===1?"昨天":dBack===2?"前天":dDate.slice(5).replace("-","月")+"日";
+  var dWeek=["周日","周一","周二","周三","周四","周五","周六"][new Date(dDate+"T12:00:00Z").getUTCDay()];
+  function inBook(p,word){ return vocabOf(p).some(function(x){return x.word.toLowerCase()===word.toLowerCase();}); }
+  var inMeCount=dWords.filter(function(w){return inBook(me,w.word);}).length;
+  var inPaCount=dWords.filter(function(w){return inBook(partner(),w.word);}).length;
+  h+='<div class="card"><h2>每日新词</h2><p class="muted">每天自动出 20 个进阶新词（避开两人已学词）。想背哪个就单独加哪个，不必整批导入；加入后从明天开始排进背单词队列。</p>';
+  h+='<div class="daily-date">'+
+     '<button class="btn sm line" data-act="daily-prev" aria-label="看前一天的新词">‹ 前一天</button>'+
+     '<input type="date" id="dailyDateInput" value="'+dDate+'" max="'+t+'" aria-label="选择要看哪一天的新词">'+
+     '<button class="btn sm line" data-act="daily-next" '+(dBack<=0?"disabled":"")+' aria-label="看后一天的新词">后一天 ›</button>'+
+     (dBack>0?'<button class="btn sm ghost" data-act="daily-today">回到今天</button>':"")+
+     "</div>";
+  h+='<h3>'+dLabel+" · "+dDate+" "+dWeek+"（"+dWords.length+' 个）</h3>'+
+     '<p class="muted small">已加入我的单词本 '+inMeCount+" / "+dWords.length+" · "+NAMES[partner()]+" 已有 "+inPaCount+" / "+dWords.length+"</p>";
+  h+=dWords.map(function(w){
+    var inMe=inBook(me,w.word), inPa=inBook(partner(),w.word);
+    return '<div class="daily-word"><div class="row" style="align-items:flex-start"><div class="grow"><span class="w" style="font-weight:800;font-size:16.5px">'+esc(w.word)+'</span> <span class="p" style="color:var(--dim);font-size:13px">'+esc(w.phonetic)+'</span><div class="m" style="color:var(--dim);font-size:13.5px">'+esc(w.meaning)+"</div></div>"+
+      '<button class="iconbtn" data-act="speak" data-text="'+esc(w.word)+'" aria-label="发音">🔊</button></div>'+
+      '<div class="daily-actions">'+
+      (inMe?'<button class="btn sm added" disabled>✓ 已加入我的单词本</button>'
+           :'<button class="btn sm" data-act="add-daily-one" data-date="'+dDate+'" data-word="'+esc(w.word)+'" data-sel="me">＋ 加入我的单词本</button>')+
+      (inPa?'<button class="btn sm added" disabled>✓ '+NAMES[partner()]+'已有</button>'
+           :'<button class="btn sm ghost" data-act="add-daily-one" data-date="'+dDate+'" data-word="'+esc(w.word)+'" data-sel="partner">＋ 给'+NAMES[partner()]+'</button>')+
+      ((!inMe&&!inPa)?'<button class="btn sm line" data-act="add-daily-one" data-date="'+dDate+'" data-word="'+esc(w.word)+'" data-sel="both">两人一起加</button>':"")+
+      "</div></div>";
+  }).join("");
+  if(dWords.length<20)h+='<p class="muted small">这一天能出的新词不足 20 个（词池里没学过的快用完了），先把这些加了。</p>';
+  h+='<h3>整批导入这一天的 '+dWords.length+' 个</h3>'+
+     '<div class="row"><button class="btn sm line" data-act="import-daily" data-date="'+dDate+'" data-sel="me">整批导入给'+NAMES[me]+'</button><button class="btn sm line" data-act="import-daily" data-date="'+dDate+'" data-sel="partner">整批导入给'+NAMES[partner()]+'</button><button class="btn sm ghost" data-act="import-daily" data-date="'+dDate+'" data-sel="both">两人一起整批导入</button></div>';
+  h+="</div>";
+  /* import */
+  h+='<div class="card" id="importCard"><h2>导入单词</h2>'+
+     '<p class="muted">先选导入给谁，再选词包或粘贴自己的单词。已有词自动跳过，一次最多 2000 个。</p>'+
+     '<div class="seg" style="margin-top:10px">'+[["me","只导入给我"],["partner","只导入给小伙伴"],["both","两人一起导入"]].map(function(o){
+       return '<button data-act="import-target" data-sel="'+o[0]+'" class="'+(importTarget===o[0]?"on":"")+'">'+o[1]+"</button>";
+     }).join("")+"</div>";
+  WORD_PACKS.forEach(function(pack){
+    h+='<div class="wrow"><div class="grow"><b>'+esc(pack.title)+'</b><div class="m">'+esc(pack.desc)+'</div></div>'+
+       '<button class="btn sm" data-act="import-pack" data-id="'+pack.id+'">导入给'+targetLabel(importTarget)+"</button></div>";
+  });
+  h+='<label class="fl" for="importText">粘贴单词（一行一个）</label>'+
+     '<textarea id="importText" placeholder="abandon /əˈbændən/ v. 放弃&#10;significant /sɪɡˈnɪfɪkənt/ adj. 重要的&#10;也支持：单词,中文意思 / 单词 - 中文 / 纯英文一行一个"></textarea>'+
+     '<div class="row" style="margin-top:10px"><label class="btn sm line" style="cursor:pointer">📁 选择 .txt / .csv 文件<input type="file" id="importFile" accept=".txt,.csv,.tsv,text/plain" class="hidden"></label>'+
+     '<button class="btn sm ghost" data-act="import-preview">预览解析结果</button></div>';
+  if(importPreview){
+    h+='<p style="margin-top:12px"><b>预览：识别到 '+importPreview.length+" 个单词</b>，将导入给 "+targetLabel(importTarget)+"</p>"+
+       importPreview.slice(0,15).map(function(w){return '<div class="wrow"><div class="grow"><span class="w">'+esc(w.word)+'</span> <span class="p">'+esc(w.phonetic)+'</span><div class="m">'+esc(w.meaning)+"</div></div></div>";}).join("")+
+       (importPreview.length>15?'<p class="muted small">…还有 '+(importPreview.length-15)+" 个</p>":"")+
+       '<button class="btn" style="width:100%;margin-top:12px" data-act="import-confirm">确认导入 '+importPreview.length+" 个给"+targetLabel(importTarget)+"</button>";
+  }
+  h+='<h3>手动添加一个生词（给 '+NAMES[p]+"）</h3>"+
+     '<div class="row"><input id="addWord" placeholder="英文单词" style="flex:1;min-width:110px"><input id="addPhon" placeholder="音标 /…/（可空）" style="flex:1;min-width:110px"><input id="addMean" placeholder="中文意思" style="flex:1.4;min-width:130px"><button class="btn sm ghost" data-act="add-word">添加</button></div>';
+  h+="</div>";
+  /* list + clear */
+  var list=vocabOf(p).slice().sort(function(x,y){return x.word.localeCompare(y.word);});
+  h+='<div class="card"><div class="row"><h2 class="grow">'+NAMES[p]+" 的单词本（"+list.length+'）</h2>'+
+     (list.length?'<button class="btn sm danger" data-act="clear-vocab">一键清空</button>':"")+"</div>";
+  if(!list.length)h+='<p class="muted">还没有单词，先导入一个词包吧。</p>';
+  h+=list.slice(0,listLimit).map(function(w){
+    var status=!w.introduced?"新词":(w.due&&w.due<=t?"今天复习":"下次 "+(w.due||"").slice(5));
+    return '<div class="wrow"><div class="grow"><span class="w">'+esc(w.word)+'</span> <span class="p">'+esc(w.phonetic||phoneticOf(w.word,""))+'</span><div class="m">'+esc(w.meaning)+'</div></div>'+
+      '<span class="badge">'+status+'</span><button class="iconbtn" data-act="speak" data-text="'+esc(w.word)+'" aria-label="发音">🔊</button>'+
+      '<button class="iconbtn" data-act="del-word" data-id="'+esc(w.id)+'" aria-label="删除">🗑</button></div>';
+  }).join("");
+  if(list.length>listLimit)h+='<button class="btn line" style="width:100%;margin-top:12px" data-act="list-more">显示更多（已显示 '+listLimit+" / "+list.length+"）</button>";
+  h+="</div>";
+  return h;
+}
+
+function quizHtml(kind,questions,lessonKey){
+  var h="",score=0,answered=0;
+  questions.forEach(function(q,qi){
+    var key=lessonKey+"-"+kind+"-"+qi, sel=quizAns[key];
+    if(sel!==undefined){answered++; if(sel===q.answer)score++;}
+    h+='<p style="margin:14px 0 0"><b>'+(qi+1)+". "+esc(q.q)+"</b></p>";
+    q.options.forEach(function(op,oi){
+      var cls=sel===undefined?"":oi===q.answer?" right":oi===sel?" wrong":"";
+      h+='<button class="opt'+cls+'" data-act="quiz" data-key="'+key+'" data-oi="'+oi+'">'+esc(op)+(sel!==undefined&&oi===q.answer?" ✓":"")+"</button>";
+    });
+    if(sel!==undefined)h+='<p class="explain">'+(sel===q.answer?"答对了。":"再想想。")+esc(q.explain)+"</p>";
+  });
+  if(answered===questions.length)h+='<p style="margin-top:12px"><span class="badge">得分 '+score+" / "+questions.length+"</span></p>";
+  return h;
+}
+function viewCourse(){
+  var pos=coursePosition();
+  if(courseWeek===null){ courseWeek=pos.week; courseDay=pos.day; }
+  var lesson=getLesson(courseWeek,courseDay);
+  var lessonKey="w"+courseWeek+"d"+courseDay;
+  var h="";
+  h+='<div class="card"><h2>课程</h2><p class="muted">今天是第 '+(pos.week+1)+" 周第 "+pos.day+" 天。第一周七天各一节完整课，第 2–12 周每周一节完整课，配合每日练法轮换。</p>"+
+     '<label class="fl">选择周</label><div class="chips">'+WEEKS.map(function(w,i){
+       return '<button class="chip'+(courseWeek===i?" on":"")+'" data-act="course-week" data-w="'+i+'">第'+(i+1)+"周</button>";
+     }).join("")+"</div>";
+  if(courseWeek===0){
+    h+='<label class="fl">第一周 · 选择天</label><div class="chips">'+WEEK1_LESSONS.map(function(l,i){
+      return '<button class="chip'+(courseDay===i+1?" on":"")+'" data-act="course-day" data-d="'+(i+1)+'">第'+(i+1)+"天 "+esc(l.title)+"</button>";
+    }).join("")+"</div>";
+  }else{
+    h+='<label class="fl">本周每日练法</label><div class="chips">'+DAY_FOCUS.map(function(f,i){
+      return '<button class="chip'+(courseDay===i+1?" on":"")+'" data-act="course-day" data-d="'+(i+1)+'">第'+(i+1)+"天 "+esc(f.title)+"</button>";
+    }).join("")+'</div><p class="muted" style="margin-top:8px">'+esc(DAY_FOCUS[courseDay-1].goal)+"</p>";
+  }
+  h+='<p class="muted" style="margin-top:10px">本周主题：<b>'+esc(WEEKS[courseWeek].theme)+"</b> · "+esc(WEEKS[courseWeek].canDo)+"</p></div>";
+  h+='<div class="card"><h2>'+esc(lesson.title)+'</h2><p class="muted">'+esc(lesson.goal)+"</p>";
+  h+="<h3>核心词（点 🔊 听英式发音）</h3>"+lesson.words.map(function(w){
+    return '<div class="wrow"><div class="grow"><span class="w">'+esc(w.word)+'</span> <span class="p">'+esc(w.phonetic)+'</span><div class="m">'+esc(w.meaning)+'</div></div><button class="iconbtn" data-act="speak" data-text="'+esc(w.word)+'">🔊</button></div>';
+  }).join("");
+  h+="<h3>核心句型（点一句跟读）</h3>"+lesson.patterns.map(function(p){
+    return '<button class="line-say" data-act="speak" data-text="'+esc(p.en)+'"><span class="grow"><span class="en">'+esc(p.en)+'</span><span class="zh">'+esc(p.zh)+'</span></span><span>🔊</span></button>';
+  }).join("");
+  h+='<div class="row" style="margin-top:16px"><h3 class="grow" style="margin:0">双人对话</h3>'+
+     '<button class="btn sm ghost" data-act="play-dialogue">▶ 连播整段</button>'+
+     '<button class="btn sm line" data-act="toggle-zh">'+(hideZh?"显示中文":"隐藏中文")+"</button></div>"+
+     '<p class="muted small">两个人分 A / B 角色轮流读，点任意一句可单独听。</p>';
+  h+=lesson.dialogue.map(function(d){
+    return '<button class="line-say" data-act="speak" data-text="'+esc(d.en)+'"><span class="who '+d.who+'">'+d.who+'</span><span class="grow"><span class="en">'+esc(d.en)+"</span>"+(hideZh?"":'<span class="zh">'+esc(d.zh)+"</span>")+'</span><span>🔊</span></button>';
+  }).join("");
+  h+="<h3>听力理解</h3><p class=\"muted\">"+esc(lesson.listeningTip)+"</p>"+quizHtml("listen",lesson.listening,lessonKey);
+  h+="<h3>语法点 · "+esc(lesson.grammarTitle)+"</h3>"+
+     lesson.grammarPoints.map(function(g){return '<p style="margin:6px 0">• '+esc(g)+"</p>";}).join("")+
+     lesson.grammarExamples.map(function(p){
+       return '<button class="line-say" data-act="speak" data-text="'+esc(p.en)+'"><span class="grow"><span class="en">'+esc(p.en)+'</span><span class="zh">'+esc(p.zh)+'</span></span><span>🔊</span></button>';
+     }).join("");
+  h+="<h3>双人口语任务</h3><p>"+esc(lesson.speakingBasic)+"</p><p>"+esc(lesson.speakingAdvanced)+"</p>";
+  h+="<h3>课后小测</h3>"+quizHtml("quiz",lesson.quiz,lessonKey);
+  h+="</div>";
+  return h;
+}
+function weekStats(p,monday){
+  var days=0,tasks=0,words=0;
+  for(var i=0;i<7;i++){
+    var d=addDays(monday,i),c=checkinOf(d,p);
+    if(c){ if(c.done)days++; tasks+=Object.keys(c.tasks||{}).filter(function(k){return c.tasks[k];}).length; }
+    words+=vocabOf(p).filter(function(w){return w.introduced===d;}).length;
+  }
+  return {days:days,tasks:tasks,words:words};
+}
+function viewRecords(){
+  if(!reviewView)reviewView=me;
+  var best=bestStreak(),cur=currentStreak(),t=todayStr(),monday=mondayOf(t);
+  var h="";
+  h+='<div class="card"><h2>双人成就</h2><p class="muted">按两人共同连续打卡天数解锁。当前连击 <b>'+cur+" 天</b>，历史最佳 <b>"+best+" 天</b>。天数和奖励都可以自己改。</p>";
+  if(!state.achievements.length)h+='<p class="muted">还没有成就，在下面添加一个吧。</p>';
+  h+=state.achievements.map(function(a){
+    var un=best>=a.days, pct=Math.min(100,Math.round(best/a.days*100));
+    return '<div class="ach'+(un?" unlocked":"")+'"><div class="medal">'+(un?"🏆":"🔒")+'</div><div class="grow"><b>共同连击 '+a.days+" 天</b>"+
+      (un?' <span class="badge amber">已解锁 🎉</span>':' <span class="muted small">还差 '+(a.days-best)+" 天</span>")+
+      '<div>'+esc(a.reward)+'</div><div class="bar" style="margin-top:6px"><i style="width:'+pct+'%"></i></div></div>'+
+      '<button class="iconbtn" data-act="ach-edit" data-id="'+a.id+'" aria-label="编辑">✏️</button>'+
+      '<button class="iconbtn" data-act="ach-del" data-id="'+a.id+'" aria-label="删除">🗑</button></div>';
+  }).join("");
+  h+='<h3>添加成就</h3><div class="row"><input id="achDays" type="number" min="1" max="3650" placeholder="天数，如 14" style="width:130px">'+
+     '<input id="achReward" class="grow" placeholder="奖励事情，如：一起去吃火锅" maxlength="80"><button class="btn sm" data-act="ach-add">添加</button></div></div>';
+  /* weekly review */
+  var p=reviewView, st=weekStats(p,monday), rv=(state.reviews[monday]&&state.reviews[monday][p])||{good:"",stuck:"",next:""};
+  h+='<div class="card"><h2>本周复盘</h2><p class="muted">'+monday+" 这一周。两人的复盘分开写、分开看，但互相都能看到。</p>"+
+     '<div class="seg" style="margin-top:10px">'+["me","partner"].map(function(sel){
+       var person=sel==="me"?me:partner();
+       return '<button data-act="review-view" data-sel="'+sel+'" class="'+(p===person?"on":"")+'">'+(sel==="me"?"我的复盘":"小伙伴的复盘")+" · "+NAMES[person]+"</button>";
+     }).join("")+"</div>"+
+     '<div class="stat3"><div><div class="n">'+st.days+'<span class="small muted">/7</span></div><div class="t">本周打卡天数</div></div>'+
+     '<div><div class="n">'+st.tasks+'</div><div class="t">完成任务数</div></div>'+
+     '<div><div class="n">'+st.words+'</div><div class="t">本周新背单词</div></div></div>'+
+     '<p class="muted small" style="text-align:center">'+NAMES[p]+" 单词本共 "+vocabOf(p).length+" 个词</p>"+
+     '<div class="grid28" style="grid-template-columns:repeat(7,1fr)">'+[0,1,2,3,4,5,6].map(function(i){
+       var d=addDays(monday,i),c=checkinOf(d,p);
+       return '<div class="dcell'+(d===t?" today":"")+'"><span>'+["一","二","三","四","五","六","日"][i]+'</span><span class="dots"><span class="dot '+(p==="a"?"a":"b")+(c&&c.done?" on":"")+'"></span></span></div>';
+     }).join("")+"</div>";
+  if(p===me){
+    h+='<label class="fl" for="rvGood">这周做得好的</label><textarea id="rvGood" maxlength="500" placeholder="比如：对话敢开口了，不再逐字翻译">'+esc(rv.good)+"</textarea>"+
+       '<label class="fl" for="rvStuck">卡住的地方</label><textarea id="rvStuck" maxlength="500" placeholder="比如：听力连读听不清，过去时总忘">'+esc(rv.stuck)+"</textarea>"+
+       '<label class="fl" for="rvNext">下周重点</label><textarea id="rvNext" maxlength="500" placeholder="比如：每天精听 15 分钟，背完日常进阶词包">'+esc(rv.next)+"</textarea>"+
+       '<button class="btn" style="width:100%;margin-top:14px" data-act="review-save">保存我的本周复盘</button>';
+  }else{
+    h+="<h3>做得好的</h3><p>"+(esc(rv.good)||'<span class="muted">还没写</span>')+"</p>"+
+       "<h3>卡住的地方</h3><p>"+(esc(rv.stuck)||'<span class="muted">还没写</span>')+"</p>"+
+       "<h3>下周重点</h3><p>"+(esc(rv.next)||'<span class="muted">还没写</span>')+"</p>";
+  }
+  var past=Object.keys(state.reviews).filter(function(w){return w!==monday&&state.reviews[w][p];}).sort().reverse().slice(0,4);
+  if(past.length){
+    h+="<h3>"+NAMES[p]+" 的往周复盘</h3>"+past.map(function(w){
+      var r=state.reviews[w][p];
+      return '<div class="msg"><span class="who">'+w+" 那周</span><br>做得好："+esc(r.good||"—")+"<br>卡住："+esc(r.stuck||"—")+"<br>下周重点："+esc(r.next||"—")+"</div>";
+    }).join("");
+  }
+  h+="</div>";
+  return h;
+}
+function viewPlan(){
+  var pos=coursePosition();
+  var h="";
+  h+='<div class="card"><h2>24 周计划</h2><p class="muted">先达到日常交流，再衔接雅思。听说优先：每天约 45–75 分钟，忙时做 25 分钟保底版（跟读 + 单词 + 一段对话）。</p>'+
+     '<div class="stat3"><div><div class="n">'+(pos.diff+1)+'</div><div class="t">学习第几天</div></div>'+
+     '<div><div class="n">第 '+(pos.week+1)+" 周</div><div class=\"t\">当前课程周</div></div>"+
+     '<div><div class="n">'+currentStreak()+'</div><div class="t">双人连击天数</div></div></div></div>';
+  var phases=[
+    ["第一阶段 · 补地基（第 1–4 周）","目标：敢开口。寒暄、作息、点餐、购物、问路、讲过去的事。把认识的词读出声，听力抓大意，不追求语法完美。"],
+    ["第二阶段 · 日常交流（第 5–12 周）","目标：聊得下去。工作学习、观点理由、旅行、求助建议、描述人物与社会话题。用 because / for example 把句子连起来，双人对话延长到 15 分钟，自然衔接雅思口语 Part 1–3 的答题结构。"],
+    ["第三阶段 · 流利度与雅思衔接（第 13–24 周）","目标：说得有内容、听得更准。日常话题轮换复述 + 限时表达；想考雅思的一方转入听力精听、口语话题库、阅读限时与写作框架，每周一套真题；另一方继续巩固日常交流，词汇量冲 3000+。两人仍共用打卡与对话互相监督。"]
+  ];
+  h+='<div class="card"><h2>三阶段</h2>'+phases.map(function(ph){
+    return "<h3>"+esc(ph[0])+"</h3><p>"+esc(ph[1])+"</p>";
+  }).join("")+"</div>";
+  h+='<div class="card"><h2>12 周课程表</h2>'+WEEKS.map(function(w,i){
+    return '<div class="wrow"><div class="grow"><b>第 '+(i+1)+" 周 · "+esc(w.theme)+'</b><div class="m">'+esc(w.phase)+"｜能做到："+esc(w.canDo)+'</div></div>'+
+      (i===pos.week?'<span class="badge">本周</span>':"")+
+      '<button class="btn sm ghost" data-act="goto-course" data-w="'+i+'">看课程</button></div>';
+  }).join("")+"</div>";
+  h+='<div class="card"><h2>双人规则</h2>'+RULES.map(function(r){return '<p style="margin:8px 0">• '+esc(r)+"</p>";}).join("")+"</div>";
+  h+='<div class="card"><h2>房间与同步</h2>'+
+     '<p class="muted">我是 <b>'+NAMES[me]+"</b>，房间码 <b>"+esc(room)+"</b>。伙伴在微信里打开同一个链接，输入相同房间码、选自己的身份，就能和你同步打卡、单词、留言和复盘。</p>"+
+     '<div class="row"><button class="btn ghost" data-act="copy-invite">📋 复制邀请（房间码）</button>'+
+     '<button class="btn line" data-act="switch-identity">切换身份 / 房间</button>'+
+     '<button class="btn line" data-act="sync-now">立即同步</button></div>'+
+     '<label class="fl" for="startDate">学习开始日期（决定今天上第几周的课）</label>'+
+     '<div class="row"><input type="date" id="startDate" value="'+esc(state.startDate||todayStr())+'" style="width:auto;flex:1"><button class="btn sm ghost" data-act="save-start">保存</button></div>'+
+     '<p class="muted small">同步状态：'+esc(syncStatus)+(lastSyncError?"；最近一次失败："+esc(lastSyncError):"")+"。数据存在你们自己的 Supabase 里，换手机输同一个房间码就能接着学。</p></div>";
+  return h;
+}
+
+/* ---------- modal / onboarding ---------- */
+function closeModal(){ $("modal").innerHTML=""; }
+function showModal(html){ $("modal").innerHTML='<div class="overlay"><div class="sheet">'+html+"</div></div>"; }
+var obMe=me||"a";
+function showOnboarding(err){
+  var cur=$("obRoom");
+  var prefill=(cur&&cur.value)||urlRoom||room||"";
+  showModal(
+    '<h2 style="margin:0 0 6px;font-size:22px">双人英语学习</h2>'+
+    '<p class="muted">两个人输<b>同一个房间码</b>，打卡、单词、留言、复盘就会自动同步。在微信里把链接发给伙伴，她点开输房间码即可，不用装任何东西。</p>'+
+    '<label class="fl">我是哪一位（先选好再进）</label><div class="seg">'+
+      '<button data-act="ob-me" data-me="a" class="'+(obMe==="a"?"on":"")+'">我是小何</button>'+
+      '<button data-act="ob-me" data-me="b" class="'+(obMe==="b"?"on":"")+'">我是果子</button></div>'+
+    '<label class="fl" for="obRoom">房间码（至少 4 位，两人约定同一个，别太简单）</label>'+
+    '<input id="obRoom" value="'+esc(prefill)+'" placeholder="比如 xiaohe-guozi-2026" maxlength="32" autocomplete="off" autocapitalize="off" autocorrect="off" enterkeyhint="go">'+
+    '<div class="row" style="margin-top:10px"><button class="btn sm line" data-act="ob-random">随机生成一个</button><span class="muted small">没有房间码就点这个生成，再发给伙伴</span></div>'+
+    '<div id="obError" class="ob-error" role="alert" style="display:'+(err?"block":"none")+'">'+esc(err||"")+'</div>'+
+    '<button class="btn" id="obJoin" style="width:100%;margin-top:18px;min-height:52px;font-size:17px" data-act="ob-join">进入房间，开始学习</button>'+
+    '<p class="muted small" style="text-align:center">第一次进入会自动创建房间；伙伴输同一个房间码就是同一个房间。网络慢也能先进去，同步会在后台完成。</p>'
+  );
+}
+function obShowError(msg){
+  var e=$("obError"), inp=$("obRoom");
+  if(e){ e.textContent=msg; e.style.display="block"; }
+  if(inp){ inp.classList.add("ob-bad"); try{ inp.focus(); }catch(err){} }
+  /* 不再弹 toast：它会盖住「进入」按钮，错误已在弹窗内红框显示 */
+}
+function copyText(text,okMsg){
+  function fallback(){
+    var ta=document.createElement("textarea"); ta.value=text; ta.style.position="fixed"; ta.style.opacity="0";
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand("copy"); toast(okMsg); }catch(e){ toast("复制失败，请长按手动复制"); }
+    document.body.removeChild(ta);
+  }
+  if(navigator.clipboard&&navigator.clipboard.writeText){
+    navigator.clipboard.writeText(text).then(function(){toast(okMsg);},fallback);
+  }else fallback();
+}
+
+/* ---------- actions ---------- */
+document.addEventListener("click",function(e){
+  var el=(e.target&&e.target.closest)?e.target.closest("[data-act]"):null; if(!el)return;
+  var act=el.getAttribute("data-act"), t=todayStr();
+  if(act==="tab"){ tab=el.getAttribute("data-tab"); if(tab==="vocab"&&!queue.length)resetQueue(); render(); window.scrollTo(0,0); }
+  else if(act==="ob-me"){
+    /* 只切换高亮，不重绘弹窗，避免把已输入的房间码清掉 */
+    obMe=el.getAttribute("data-me");
+    var segBtns=document.querySelectorAll('[data-act="ob-me"]');
+    for(var si=0;si<segBtns.length;si++) segBtns[si].classList.toggle("on",segBtns[si]===el);
+  }
+  else if(act==="ob-random"){
+    var code="duo-"+Math.random().toString(36).slice(2,8);
+    var rinp=$("obRoom"); if(rinp){ rinp.value=code; rinp.classList.remove("ob-bad"); }
+    var rerr=$("obError"); if(rerr)rerr.style.display="none";
+    toast("房间码已生成："+code+"，记得发给伙伴");
+  }
+  else if(act==="ob-join"){
+    var inp=$("obRoom");
+    var jcode=((inp&&inp.value)||"").trim().replace(/\s+/g,"");
+    if(!obMe){ obShowError("还没选身份：先点上面「我是小何」或「我是果子」，再点进入。"); return; }
+    if(!jcode){ obShowError("还没输房间码：两个人约定一个（至少 4 位），输好再点进入；没有就点「随机生成一个」。"); return; }
+    if(jcode.length<4){ obShowError("房间码太短了（现在 "+jcode.length+" 位）：至少 4 位，比如 xiaohe-guozi-2026。两个人要输同一个。"); return; }
+    if(jcode.length>32){ obShowError("房间码太长了：最多 32 位，改短一点再进入。"); return; }
+    el.disabled=true; el.textContent="正在进入房间…";
+    try{
+      joinRoom(jcode,obMe);
+    }catch(err){
+      el.disabled=false; el.textContent="进入房间，开始学习";
+      obShowError("进入失败了，请再点一次「进入房间」重试。如果一直失败，把这句话截图发给小何："+(err&&err.message?err.message:err));
+    }
+  }
+  else if(act==="copy-grant"){ copyText("grant select, insert, update on public.duo_state to anon;","SQL 已复制，去 Supabase 运行即可"); }
+  else if(act==="copy-invite"){
+    copyText("双人英语学习独立版：打开我发的链接，输入房间码「"+room+"」，选「我是"+NAMES[partner()]+"」，就能和我同步打卡、背单词啦。","邀请已复制，发到微信给"+NAMES[partner()]+"吧");
+  }
+  else if(act==="switch-identity"){ obMe=me; showOnboarding(); }
+  else if(act==="sync-now"){ setSync("同步中…",false); toast("正在重新同步…"); doSave(); }
+  else if(act==="save-start"){
+    var v=$("startDate").value; if(!v)return;
+    state.startDate=v; state.startTs=Date.now(); courseWeek=null; saveSoon(); render(); toast("开始日期已保存");
+  }
+  else if(act==="toggle-task"){
+    var c=ensureCheckin(t,me), k=el.getAttribute("data-key");
+    c.tasks[k]=!c.tasks[k]; c.ts=Date.now(); saveSoon(); render();
+  }
+  else if(act==="checkin"){
+    var c2=ensureCheckin(t,me); c2.done=true; c2.makeup=false; c2.ts=Date.now(); saveSoon(); render();
+    toast(jointDone(t)?"🎉 两人都打卡了，连击 +1！":"打卡成功，等 "+NAMES[partner()]+" 确认");
+  }
+  else if(act==="confirm-partner"){
+    var pc=ensureCheckin(t,partner()); pc.confirmed=true; pc.ts=Date.now(); saveSoon(); render(); toast("已确认 "+NAMES[partner()]+" 的打卡");
+  }
+  else if(act==="nudge"){
+    state.messages.push({id:uid(),from:me,kind:"nudge",text:"今天还没打卡哦，快来把连击保住！",ts:Date.now()});
+    saveSoon(); render(); toast("已催 "+NAMES[partner()]+"，她打开页面就能看到");
+  }
+  else if(act==="send-msg"){
+    var inp=$("msgInput"), txt=(inp.value||"").trim(); if(!txt){toast("先写点什么");return;}
+    state.messages.push({id:uid(),from:me,kind:"msg",text:txt,ts:Date.now()});
+    saveSoon(); render(); toast("留言已发送");
+  }
+  else if(act==="makeup"){
+    var d=el.getAttribute("data-date");
+    showModal('<h2 style="margin-top:0">补卡 '+d+'</h2><p class="muted">补卡能保住记录完整，但不恢复已断的连击。确定给 '+NAMES[me]+' 补这一天吗？</p>'+
+      '<div class="row"><button class="btn grow" data-act="makeup-confirm" data-date="'+d+'">确定补卡</button><button class="btn line grow" data-act="modal-close">取消</button></div>');
+  }
+  else if(act==="makeup-confirm"){
+    var mc=ensureCheckin(el.getAttribute("data-date"),me);
+    mc.done=true; mc.makeup=true; mc.ts=Date.now(); closeModal(); saveSoon(); render(); toast("补卡完成");
+  }
+  else if(act==="modal-close"){ closeModal(); }
+  /* vocab */
+  else if(act==="vocab-view"){
+    vocabView=el.getAttribute("data-sel")==="me"?me:partner();
+    importTarget=el.getAttribute("data-sel")==="me"?"me":"partner";
+    listLimit=120; wrongQueue=[]; wrongFlipped=false; wrongPage=1; resetQueue(); render();
+  }
+  else if(act==="speak"){ speak(el.getAttribute("data-text")); }
+  else if(act==="flip"){ cardFlipped=true; render(); }
+  else if(act==="grade"){
+    var id=queue[0], w=wordById(vocabView,id); if(!w)return;
+    var g=el.getAttribute("data-g");
+    if(!w.introduced)w.introduced=t;
+    if(g==="known"){ w.box=Math.min(INTERVALS.length-1,(w.box||0)+1); w.due=addDays(t,INTERVALS[w.box]); }
+    else if(g==="fuzzy"){ w.due=addDays(t,1); }
+    else { w.box=0; w.due=addDays(t,1); }
+    w.ts=Date.now();
+    if(g!=="known")addWrong(vocabView,w);
+    queue.shift();
+    if(g!=="known"&&!requeued[id]){ requeued[id]=1; queue.push(id); }
+    else queueDone++;
+    cardFlipped=false; saveSoon(); render();
+    if(!queue.length)toast("🎉 今天的单词背完了");
+  }
+  else if(act==="daily-target"||act==="daily-target-custom"){
+    var n=act==="daily-target"?+el.getAttribute("data-n"):parseInt($("customTarget").value,10);
+    if(!n||n<1||n>200){ toast("请输入 1–200 的数字"); return; }
+    state.settings.dailyNew[vocabView]=n; state.settingsTs[vocabView]=Date.now();
+    resetQueue(); saveSoon(); render(); toast(NAMES[vocabView]+" 每天背 "+n+" 个新词，已立刻生效");
+  }
+  else if(act==="import-target"){ importTarget=el.getAttribute("data-sel"); render(); }
+  else if(act==="import-pack"){
+    var pack=WORD_PACKS.filter(function(x){return x.id===el.getAttribute("data-id");})[0]; if(!pack)return;
+    var res=importWords(pack.words,targetsFor(importTarget),t);
+    resetQueue(); saveSoon(); render();
+    toast("已导入给"+targetLabel(importTarget)+"：新增 "+res.added+" 个"+(res.skipped?"，跳过已有 "+res.skipped+" 个":""));
+  }
+  else if(act==="daily-prev"){ dailyDate=addDays(dailyDate||t,-1); render(); }
+  else if(act==="daily-next"){
+    var nd=addDays(dailyDate||t,1); dailyDate=nd>t?t:nd; render();
+  }
+  else if(act==="daily-today"){ dailyDate=t; render(); }
+  else if(act==="add-daily-one"){
+    var oneDate=el.getAttribute("data-date"), oneWord=(el.getAttribute("data-word")||"").toLowerCase();
+    var one=dailyWordsFor(oneDate).filter(function(x){return x.word.toLowerCase()===oneWord;})[0];
+    if(!one){ toast("这个词找不到了，刷新一下再试"); return; }
+    var oneSel=el.getAttribute("data-sel");
+    var rOne=importWords([one],targetsFor(oneSel),addDays(t,1));
+    saveSoon(); render();
+    toast(rOne.added?("✓ "+one.word+" 已加入"+(oneSel==="me"?"我的":targetLabel(oneSel)+"的")+"单词本，明天开始复习")
+                    :(one.word+" 已经在单词本里了，不用重复加"));
+  }
+  else if(act==="import-daily"){
+    var words=dailyWordsFor(el.getAttribute("data-date"));
+    var sel=el.getAttribute("data-sel");
+    var r2=importWords(words,targetsFor(sel),addDays(t,1));
+    saveSoon(); render();
+    toast("每日新词已导入给"+targetLabel(sel)+"：新增 "+r2.added+" 个，明天开始复习"+(r2.skipped?"（已有 "+r2.skipped+" 个跳过）":""));
+  }
+  else if(act==="import-preview"){
+    var parsed=parseImportText($("importText").value);
+    if(!parsed.length){ toast("没识别到单词，检查一下格式"); return; }
+    importPreview=parsed; render();
+    var card=$("importCard"); if(card)card.scrollIntoView({behavior:"smooth"});
+  }
+  else if(act==="import-confirm"){
+    if(!importPreview)return;
+    var r3=importWords(importPreview,targetsFor(importTarget),t);
+    importPreview=null; resetQueue(); saveSoon(); render();
+    toast("已导入给"+targetLabel(importTarget)+"：新增 "+r3.added+" 个"+(r3.skipped?"，跳过已有 "+r3.skipped+" 个":""));
+  }
+  else if(act==="add-word"){
+    var word=($("addWord").value||"").trim(), mean=($("addMean").value||"").trim(), phon=($("addPhon").value||"").trim();
+    if(!word){ toast("先填英文单词"); return; }
+    if(phon&&phon[0]!=="/")phon="/"+phon+"/";
+    var r4=importWords([{word:word,phonetic:phon,meaning:mean}],[vocabView],t);
+    resetQueue(); saveSoon(); render();
+    toast(r4.added?"已添加到 "+NAMES[vocabView]+" 的单词本":"这个词已经在单词本里了");
+  }
+  else if(act==="del-word"){
+    var wid=el.getAttribute("data-id");
+    state.vocab[vocabView]=vocabOf(vocabView).filter(function(w){return w.id!==wid;});
+    state.vocabDeleted[wid]=Date.now();
+    queue=queue.filter(function(x){return x!==wid;});
+    saveSoon(); render(); toast("已删除");
+  }
+  else if(act==="clear-vocab"){
+    var cnt=vocabOf(vocabView).length;
+    showModal('<h2 style="margin-top:0">清空 '+NAMES[vocabView]+' 的单词？</h2><p class="muted">将删除 '+NAMES[vocabView]+' 单词本里的全部 <b>'+cnt+'</b> 个单词（导入的和手动添加的都删），删除后不能恢复。另一人的单词不受影响。</p>'+
+      '<div class="row"><button class="btn coral grow" data-act="clear-confirm">确定清空 '+cnt+' 个</button><button class="btn line grow" data-act="modal-close">取消</button></div>');
+  }
+  else if(act==="clear-confirm"){
+    vocabOf(vocabView).forEach(function(w){ state.vocabDeleted[w.id]=Date.now(); });
+    state.vocab[vocabView]=[]; closeModal(); resetQueue(); saveSoon(); render(); toast("已清空 "+NAMES[vocabView]+" 的单词本");
+  }
+  else if(act==="list-more"){ listLimit+=200; render(); }
+  else if(act==="wrong-start"){
+    wrongQueue=wrongList(vocabView).map(function(w){return w.id;});
+    wrongTotal=wrongQueue.length; wrongDone=0; wrongFlipped=false; wrongRequeued={};
+    render();
+  }
+  else if(act==="wrong-stop"){ wrongQueue=[]; wrongFlipped=false; render(); }
+  else if(act==="wrong-flip"){ wrongFlipped=true; render(); }
+  else if(act==="wrong-grade"){
+    var wid2=wrongQueue[0], ww=state.wrong[vocabView][wid2]; if(!ww){wrongQueue.shift();render();return;}
+    var wg=el.getAttribute("data-g");
+    wrongQueue.shift();
+    if(wg==="known"){
+      ww.knownStreak=(ww.knownStreak||0)+1; ww.ts=Date.now();
+      if(ww.knownStreak>=2){ removeWrong(vocabView,wid2); toast("🎉 "+ww.word+" 已掌握，移出错词本"); }
+      wrongDone++;
+    }else{
+      ww.count=(ww.count||0)+1; ww.lastWrong=Date.now(); ww.knownStreak=0; ww.ts=Date.now();
+      if(!wrongRequeued[wid2]){ wrongRequeued[wid2]=1; wrongQueue.push(wid2); }
+      else wrongDone++;
+    }
+    wrongFlipped=false; saveSoon(); render();
+    if(!wrongQueue.length)toast("错词复习完成");
+  }
+  else if(act==="wrong-prev"||act==="wrong-next"){
+    var wrongPagesNow=Math.max(1,Math.ceil(wrongList(vocabView).length/WRONG_PAGE_SIZE));
+    wrongPage=Math.min(wrongPagesNow,Math.max(1,wrongPage+(act==="wrong-next"?1:-1)));
+    render();
+    var wrongCardEl=$("wrongCard"); if(wrongCardEl)wrongCardEl.scrollIntoView({block:"start"});
+  }
+  else if(act==="wrong-del"){
+    removeWrong(vocabView,el.getAttribute("data-id"));
+    wrongQueue=wrongQueue.filter(function(x){return x!==el.getAttribute("data-id");});
+    saveSoon(); render(); toast("已移出错词本");
+  }
+  else if(act==="clear-wrong"){
+    var wcnt=wrongList(vocabView).length;
+    showModal('<h2 style="margin-top:0">清空 '+NAMES[vocabView]+' 的错词本？</h2><p class="muted">将删除 '+NAMES[vocabView]+' 错词本里的全部 <b>'+wcnt+'</b> 个错词，删除后不能恢复。单词本和另一人的错词本不受影响。</p>'+
+      '<div class="row"><button class="btn coral grow" data-act="clear-wrong-confirm">确定清空 '+wcnt+' 个</button><button class="btn line grow" data-act="modal-close">取消</button></div>');
+  }
+  else if(act==="clear-wrong-confirm"){
+    wrongList(vocabView).forEach(function(w){ removeWrong(vocabView,w.id); });
+    wrongQueue=[]; wrongPage=1; closeModal(); saveSoon(); render(); toast("已清空 "+NAMES[vocabView]+" 的错词本");
+  }
+  /* course */
+  else if(act==="course-week"){ courseWeek=+el.getAttribute("data-w"); render(); }
+  else if(act==="course-day"){ courseDay=+el.getAttribute("data-d"); render(); }
+  else if(act==="goto-course"){ courseWeek=+el.getAttribute("data-w"); courseDay=1; tab="course"; render(); window.scrollTo(0,0); }
+  else if(act==="toggle-zh"){ hideZh=!hideZh; render(); }
+  else if(act==="play-dialogue"){
+    var lesson=getLesson(courseWeek,courseDay);
+    speakSeq(lesson.dialogue.map(function(d){return d.en;}),0);
+  }
+  else if(act==="quiz"){
+    var qkey=el.getAttribute("data-key"), qoi=+el.getAttribute("data-oi");
+    quizAns[qkey]=qoi;
+    var qm=qkey.match(/^w(\d+)d(\d+)-(listen|quiz)-(\d+)$/);
+    if(qm&&!quizWrongCounted[qkey]){
+      var qlesson=getLesson(+qm[1],+qm[2]);
+      var qlist=qm[3]==="listen"?qlesson.listening:qlesson.quiz;
+      var qq=qlist[+qm[4]];
+      if(qq&&qoi!==qq.answer){
+        quizWrongCounted[qkey]=1;
+        var qtext=(qq.q+" "+qq.options.join(" ")+" "+qq.explain).toLowerCase();
+        var hit=qlesson.words.filter(function(w){ return qtext.indexOf(w.word.toLowerCase())>=0; });
+        hit.forEach(function(w){ addWrong(me,w); });
+        if(hit.length){ saveSoon(); toast("答错涉及的词已收进你的错词本："+hit.map(function(w){return w.word;}).join("、")); }
+      }
+    }
+    render();
+  }
+  /* records */
+  else if(act==="review-view"){ reviewView=el.getAttribute("data-sel")==="me"?me:partner(); render(); }
+  else if(act==="review-save"){
+    var monday=mondayOf(t);
+    if(!state.reviews[monday])state.reviews[monday]={};
+    state.reviews[monday][me]={good:$("rvGood").value.trim(),stuck:$("rvStuck").value.trim(),next:$("rvNext").value.trim(),ts:Date.now()};
+    saveSoon(); render(); toast("本周复盘已保存，"+NAMES[partner()]+" 能看到");
+  }
+  else if(act==="ach-add"){
+    var days=parseInt($("achDays").value,10), reward=($("achReward").value||"").trim();
+    if(!days||days<1){ toast("先填天数"); return; }
+    if(!reward){ toast("写一下奖励事情"); return; }
+    state.achievements.push({id:uid(),days:days,reward:reward,ts:Date.now()});
+    state.achievements.sort(function(x,y){return x.days-y.days;});
+    saveSoon(); render(); toast("成就已添加：连击 "+days+" 天解锁");
+  }
+  else if(act==="ach-del"){
+    var aid=el.getAttribute("data-id");
+    state.achievements=state.achievements.filter(function(a){return a.id!==aid;});
+    state.achDeleted[aid]=Date.now(); saveSoon(); render(); toast("成就已删除");
+  }
+  else if(act==="ach-edit"){
+    var a=state.achievements.filter(function(x){return x.id===el.getAttribute("data-id");})[0]; if(!a)return;
+    showModal('<h2 style="margin-top:0">编辑成就</h2>'+
+      '<label class="fl" for="editAchDays">共同连击天数</label><input id="editAchDays" type="number" min="1" max="3650" value="'+a.days+'">'+
+      '<label class="fl" for="editAchReward">奖励事情</label><input id="editAchReward" value="'+esc(a.reward)+'" maxlength="80">'+
+      '<div class="row" style="margin-top:16px"><button class="btn grow" data-act="ach-edit-save" data-id="'+a.id+'">保存</button><button class="btn line grow" data-act="modal-close">取消</button></div>');
+  }
+  else if(act==="ach-edit-save"){
+    var a2=state.achievements.filter(function(x){return x.id===el.getAttribute("data-id");})[0]; if(!a2)return;
+    var nd=parseInt($("editAchDays").value,10), nr=($("editAchReward").value||"").trim();
+    if(!nd||nd<1||!nr){ toast("天数和奖励都要填"); return; }
+    a2.days=nd; a2.reward=nr; a2.ts=Date.now();
+    state.achievements.sort(function(x,y){return x.days-y.days;});
+    closeModal(); saveSoon(); render(); toast("成就已更新");
+  }
+});
+document.addEventListener("keydown",function(e){
+  if(e.target&&e.target.id==="obRoom"&&(e.key==="Enter"||e.keyCode===13)){
+    e.preventDefault();
+    var jb=$("obJoin"); if(jb&&!jb.disabled)jb.click();
+  }
+});
+document.addEventListener("input",function(e){
+  if(e.target&&e.target.id==="obRoom"){
+    e.target.classList.remove("ob-bad");
+    var oe=$("obError"); if(oe)oe.style.display="none";
+  }
+});
+document.addEventListener("change",function(e){
+  if(e.target.id==="dailyDateInput"&&e.target.value){
+    var dv=e.target.value, dt=todayStr();
+    dailyDate=dv>dt?dt:dv; render();
+  }
+  if(e.target.id==="importFile"&&e.target.files&&e.target.files[0]){
+    var file=e.target.files[0], reader=new FileReader();
+    reader.onload=function(){
+      var parsed=parseImportText(String(reader.result||""));
+      if(!parsed.length){ toast("文件里没识别到单词"); return; }
+      importPreview=parsed; render(); toast("已从文件识别到 "+parsed.length+" 个单词，请确认导入");
+    };
+    reader.readAsText(file);
+  }
+});
+window.addEventListener("online",function(){ if(dirty)doSave(); else pollRemote(); });
+document.addEventListener("visibilitychange",function(){ if(!document.hidden)pollRemote(); });
+
+/* ---------- init ---------- */
+if(room&&me){
+  vocabView=me; reviewView=me;
+  state=cacheLoad()||defaultState();
+  if(!state.startDate){ state.startDate=todayStr(); state.startTs=Date.now(); }
+  seedPresets(state); resetQueue(); render(); setSync("同步中…",false);
+  pullRemote().then(function(remote){
+    if(remote){ state=mergeStates(remote,state); seedPresets(state); }
+    return pushRemote();
+  }).then(function(){ cacheSave(); markSynced(); resetQueue(); render(); })
+  .catch(function(e){ noteSyncError(e); if(syncStatus!=="需要授权")setSync("离线待同步",true); render(); });
+}else{
+  state=defaultState(); render();
+}
+setInterval(pollRemote,15000);
+
+</script>
+</body>
+</html>
