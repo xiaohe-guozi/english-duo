@@ -5619,11 +5619,7 @@ function syllableFallback(w){
 }
 /* v40.4 音节拆分显示组件：背单词与错词复习共用，只在答案揭晓后渲染，
    紧贴大单词下方立即可见（旧版埋在详情区靠下、需下滑才看得到，易被误以为没显示） */
-function syllableHtml(w){
-  var syl=syllableSplit(w&&w.word);
-  if(!syl)return "";
-  return '<div class="wc-syllable" aria-label="音节拆分 '+esc(syl)+'">'+esc(syl).replace(/·/g,'<span class="syl-dot">·</span>')+"</div>";
-}
+function syllableHtml(w){return "";}
 
 /* v40.5 导入后 AI 补音节拆分：只补映射表与 fallback 都没有可靠拆分的词，
    复用现有 ai-proxy（action=chat），不新建接口、不放 Key、不改后端。
@@ -5782,7 +5778,7 @@ function wordHeadHtml(w){
   if(!isValidWordEntry(w))return "";
   var word=w.word.trim();
   var phon=(typeof w.phonetic==="string"&&w.phonetic)||phoneticOf(word,"")||"";
-  return '<div class="wc-word">'+esc(word)+"</div>"+
+  return '<div class="wc-word">'+esc(syllableSplit(word)||word).replace(/·/g,'<span class="syl-dot">·</span>')+"</div>"+
     '<div class="wc-phon"><span class="accent-seg">'+
       '<button data-act="card-accent" data-accent="gb" data-word="'+esc(word)+'" class="'+(cardAccent==="gb"?"on":"")+'" aria-label="英式发音">英音</button>'+
       '<button data-act="card-accent" data-accent="us" data-word="'+esc(word)+'" class="'+(cardAccent==="us"?"on":"")+'" aria-label="美式发音">美音</button></span>'+
