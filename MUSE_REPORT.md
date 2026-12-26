@@ -110,3 +110,5 @@ C真机待验:iPhone发音与悬浮条位置
 - main 9dd22b7 index.html 疑似503错误页,本地文件被raw 503污染
 - 已用connector从muse-review恢复完整v40.24源码,大小约850KB+,语法通过
 - 未合并main未部署,待确认后上传恢复
+
+## v40.25 发音人列表默认展开
