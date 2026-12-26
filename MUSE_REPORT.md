@@ -69,4 +69,6 @@
 - render专注时清minHeight并scrollTo(0,0),不继承旧scrollY
 - 模拟375x667/390x844/393x852布局计算,真机未验证
 
-## v40.21 AI老师点读移除角色A
+## v40.22 同步速度优化
+- 防抖700→300ms,轮询45→10s(间隔15→10s),后台切前台立即pollRemote(0),online立即同步保留
+- 保留pull-merge-push-pull/版本/并发/roomGen/缓存重试;语法通过,模拟检查,真机未验证
