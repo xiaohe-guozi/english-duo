@@ -4901,6 +4901,7 @@ function startPractice(mode){
 function practiceCardHtml(p){
   var h='<div class="card" id="practiceCard"><h2>单词练习 · '+NAMES[p]+'</h2>'+
     '<p class="muted small">优先练今日到期错词，答错进错词本，答对升一级。</p>'+
+    '<button class="chip" data-act="vocab-jump" data-target="wrongCard" style="display:block;width:100%;margin:8px 0;text-align:center">↓ 错词复习 · 今日待复习 '+wrongDueList(p).length+' 个</button>'+
     '<div class="practice-grid">'+PRACTICE_MODES.map(function(m){
       var on=(practice&&practice.mode===m[0])||(m[0]==="spell"&&spellOpen);
       return '<button data-act="practice-mode" data-mode="'+m[0]+'" class="'+(on?"on":"")+'">'+m[1]+'</button>';
