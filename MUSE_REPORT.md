@@ -68,3 +68,5 @@
 - vf fixed inset:0 100dvh,顶部底部flex固定,中间内部滚动
 - render专注时清minHeight并scrollTo(0,0),不继承旧scrollY
 - 模拟375x667/390x844/393x852布局计算,真机未验证
+
+## v40.21 AI老师点读移除角色A
