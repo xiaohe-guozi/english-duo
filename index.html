@@ -980,7 +980,7 @@ body.vocab-focus .wrap{padding:0;max-width:none;height:100dvh;overflow:hidden}bo
 <div class="wrap">
   <div class="topbar">
     <div class="logo" aria-hidden="true"><svg viewBox="0 0 48 48" width="46" height="46" role="img" aria-label="学习的小屋"><defs><linearGradient id="logoG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b6e5d"/><stop offset="1" stop-color="#1db489"/></linearGradient></defs><rect width="48" height="48" rx="14" fill="url(#logoG)"/><path d="M10 23 L24 11 L38 23" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="19.5" r="2.3" fill="#ffd166"/><path d="M24 37 C20 34.5 15.5 34 12 34.5 V25.5 C15.5 25 20 25.5 24 28 C28 25.5 32.5 25 36 25.5 V34.5 C32.5 34 28 34.5 24 37 Z" fill="#fff"/><path d="M24 28 V37" stroke="#0e7a5f" stroke-width="1.7" stroke-linecap="round"/></svg></div>
-    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.30</div></div>
+    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.31</div></div>
     <div class="sync" id="syncBox" data-act="sync-now" title="点此立即同步 / 重试"><b id="syncState">未连接</b><span id="syncRoom"></span></div>
     <button class="theme-btn" data-act="voice-panel" aria-label="发音设置" title="发音设置">♪</button><button class="theme-btn" data-act="theme-toggle" aria-label="切换主题：深色高级风 / 浅色清爽风" title="切换深色 / 浅色"><svg class="ic-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.2 5.2l1.7 1.7M17.1 17.1l1.7 1.7M18.8 5.2l-1.7 1.7M6.9 17.1l-1.7 1.7"/></svg><svg class="ic-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 14.6A8.4 8.4 0 1 1 9.4 3.8a6.9 6.9 0 0 0 10.8 10.8z"/></svg></button>
   </div>
@@ -4056,6 +4056,20 @@ function voiceQuality(v){
   if(/premium|enhanced|natural|neural/.test(n))return "enhanced";
   return "";
 }
+/* v40.31 只确认女声：设备无性别字段，按系统发音人通行命名识别；
+   未知性别一律不算确认女声，自动/手动/试听/回退都不得使用，更不得交系统默认（可能是男声） */
+var FEMALE_VOICE_RE=/\b(samantha|ava|allison|susan|zira|karen|moira|tessa|fiona|serena|kate|aria|jenny|libby|sonia|martha|veena|joanna|emma|amy|hazel|catherine|nicky|noelle|zoe|matilda|emily|stephanie|joelle|salli|kendra|kimberly|ivy|nicole|michelle|ana|maisie|female|woman)\b|google uk english female|google us english/;
+var MALE_VOICE_RE=/\b(daniel|alex|ryan|arthur|oliver|rishi|brian|matthew|george|aaron|gordon|evan|james|nathan|david|fred|eddy|reed|rocko|guy|christopher|eric|roger|steffan|thomas|andrew|justin|joey|russell|geraint|william|male|man)\b|google uk english male/;
+function voiceGender(v){ var n=((v&&v.name)||"").toLowerCase(); if(FEMALE_VOICE_RE.test(n))return "female"; if(MALE_VOICE_RE.test(n))return "male"; return ""; }
+function isQualifiedFemale(v,lang){
+  if(!v||voiceGender(v)!=="female"||voiceQuality(v)==="compact")return false;
+  if(/eloquence|espeak|festival|albert|bad news|bahh|bells|boing|bubbles|cellos|deranged|good news|hysterical|junior|organ|princess|ralph|trinoids|whisper|zarvox|kathy|grandma|grandpa|sandy|shelley/.test((v.name||"").toLowerCase()))return false;
+  if(lang&&voiceLangNorm(v)!==String(lang).replace(/_/g,"-").toLowerCase())return false;
+  return true;
+}
+function noFemaleToast(accent){
+  toast("这台设备没有可确认的"+(accent==="gb"?"英式":"美式")+"女声，已停止播放（不会用男声代替）。请在系统设置里下载/启用增强版英语女声后重试");
+}
 function voiceScore(v,lang){
   var vl=(v.lang||"").replace(/_/g,"-").toLowerCase();
   if(vl.indexOf("en")!==0)return -1000; /* 只用英语发音人，绝不误调中文发音人读英文 */
@@ -4073,12 +4087,12 @@ function voiceScore(v,lang){
   if(/eloquence|espeak|festival/.test(n))s-=140;
   if(/albert|bad news|bahh|bells|boing|bubbles|cellos|deranged|good news|hysterical|junior|organ|princess|ralph|trinoids|whisper|zarvox|\bfred\b|kathy|eddy|\bflo\b|grandma|grandpa|\breed\b|rocko|sandy|shelley/.test(n))s-=160;
   if(/david/.test(n))s-=10; /* 旧版微软音色偏闷 */
-  /* v40.30 自动选音只选女声：已知女声名大加分、已知男声名大扣分（扣到自动阈值 60 以下，
+  /* v40.31 自动选音只选女声：已知女声名大加分、已知男声名大扣分（扣到自动阈值 60 以下，
      不会被自动选中，宁可交系统默认也不自动选男声）；未知性别不加不扣，排在已知女声之后。
      手动指定走 manualVoice 优先返回，不受此评分影响。设备不提供性别字段，
      只能按系统发音人的通行命名识别（Samantha/Ava 等为各系统女声，Daniel/Alex 等为男声） */
-  if(/\b(samantha|ava|allison|susan|zira|karen|moira|tessa|fiona|serena|kate|aria|jenny|libby|sonia|martha|veena|joanna|emma|amy|hazel|catherine|nicky|noelle|zoe|matilda|emily|stephanie|joelle|salli|kendra|kimberly|ivy|nicole|michelle|ana|maisie|female|woman)\b/.test(n))s+=90;
-  if(/\b(daniel|alex|ryan|arthur|oliver|rishi|brian|matthew|george|aaron|gordon|evan|james|nathan|david|fred|eddy|reed|rocko|guy|christopher|eric|roger|steffan|thomas|andrew|justin|joey|russell|geraint|william|male|man)\b/.test(n))s-=320;
+  if(voiceGender(v)==="female")s+=90;
+  if(voiceGender(v)==="male")s-=320;
   /* v39.7 取消 default 惩罚：系统默认英语音是系统调校过的，不应被推开 */
   return s;
 }
@@ -4094,7 +4108,20 @@ function findVoice(id){
   return null;
 }
 /* 旧版只存了一个发音人：列表加载后按它的语言迁到美式/英式对应槽位，不丢用户选择 */
+function cleanVoiceSlots(){
+  if(!cachedVoices.length)refreshVoices();
+  if(!cachedVoices.length)return;
+  var changed=false;
+  ["us","gb"].forEach(function(acc){
+    var id=voiceSlots[acc+"-female"]; if(!id)return;
+    var v=findVoice(id);
+    if(v&&!isQualifiedFemale(v,accentLang(acc))){ delete voiceSlots[acc+"-female"]; changed=true; }
+  });
+  Object.keys(voiceSlots).forEach(function(k){ if(!/-female$/.test(k)){delete voiceSlots[k];changed=true;} });
+  if(changed){storeSet("duo:voiceSlots",JSON.stringify(voiceSlots)); pickCache.key="";}
+}
 function migrateLegacyVoice(){
+  cleanVoiceSlots();
   /* v40.29 旧配置分别迁移：speakVoiceUS→美式槽、speakVoiceGB→英式槽、speakVoiceName 按其语言入槽；
      槽位已有新配置不覆盖；发音人列表未加载/找不到时保留旧值等 voiceschanged 再迁，
      迁移成功（或已被新配置取代/音质不可用）后才清理对应旧键 */
@@ -4107,7 +4134,7 @@ function migrateLegacyVoice(){
     var v=findVoice(id);
     if(!v)return id;
     var vl=voiceLangNorm(v), want=acc==="gb"?"en-gb":"en-us";
-    if(vl===want&&voiceQuality(v)!=="compact"&&!voiceSlots[acc+"-female"]){
+    if(vl===want&&isQualifiedFemale(v,want)&&!voiceSlots[acc+"-female"]){
       voiceSlots[acc+"-female"]=voiceId(v); changed=true;
     }
     return "";
@@ -4118,7 +4145,7 @@ function migrateLegacyVoice(){
     var nv=findVoice(speakVoiceName);
     if(nv){
       var nvl=voiceLangNorm(nv), nacc=nvl==="en-gb"?"gb":nvl==="en-us"?"us":"";
-      if(nacc&&voiceQuality(nv)!=="compact"&&!voiceSlots[nacc+"-female"]){
+      if(nacc&&isQualifiedFemale(nv,accentLang(nacc))&&!voiceSlots[nacc+"-female"]){
         voiceSlots[nacc+"-female"]=voiceId(nv); changed=true;
       }
       speakVoiceName=""; storeSet("duo:speakVoiceName","");
@@ -4130,14 +4157,14 @@ function englishVoices(accent){
   var lang=accent?accentLang(accent):accentLang();
   return refreshVoices().filter(function(v){
       var vl=voiceLangNorm(v);
-      return vl.indexOf("en")===0&&(!accent||vl===lang.toLowerCase());
+      return (vl==="en-us"||vl==="en-gb")&&(!accent||vl===lang.toLowerCase())&&isQualifiedFemale(v,vl);
     })
     .sort(function(a,b){ return voiceScore(b,lang)-voiceScore(a,lang); });
 }
 function manualVoice(lang,gender){
   var acc=lang.toLowerCase()==="en-gb"?"gb":"us"; var id=voiceSlots[acc+"-female"]||"";
   var v=findVoice(id);
-  return (v&&voiceQuality(v)!=="compact"&&voiceLangNorm(v)===lang.toLowerCase())?v:null;
+  return isQualifiedFemale(v,lang)?v:null;
 }
 function roleVoiceId(role){ return role==="A"?roleVoiceA:role==="B"?roleVoiceB:""; }
 /* 选音：角色绑定优先，其次该口音手动选择，都没有才自动挑最清楚的
@@ -4155,7 +4182,7 @@ function pickVoice(lang,role,gender){ role=null;
     var rv=findVoice(roleVoiceId(role));
     /* v40.4 角色绑定也必须与当前口音一致：美式时绑定的英式发音人不再跨口音顶替，
        否则 makeUtterance 的 lang 会被带成 en-GB，美式设置听起来却是英音 */
-    if(rv&&voiceQuality(rv)!=="compact"&&voiceLangNorm(rv)===String(lang||"").replace(/_/g,"-").toLowerCase())picked=rv;
+    if(isQualifiedFemale(rv,lang))picked=rv;
   }
   if(!picked)picked=manualVoice(lang,gender);
   if(!picked){
@@ -4165,14 +4192,14 @@ function pickVoice(lang,role,gender){ role=null;
          另一口音即使是 enhanced 也不跨口音自动选择；当前口音无可用音时
          picked 保持 null，交给 utterance.lang 对应的系统默认声音。
          手动选择/角色绑定在上面已优先，不受此限制影响 */
-      if(voiceLangNorm(vs[i])!==wantLang)continue;
+      if(voiceLangNorm(vs[i])!==wantLang||!isQualifiedFemale(vs[i],lang))continue;
       var sc=voiceScore(vs[i],lang);
       if(sc>bestScore){ bestScore=sc; best=vs[i]; }
     }
     /* 只用高质量音色：最高分不到 60、或最高分者仍是 compact 压缩版，都不指定音色，
        让系统按 lang 选它自己的默认音，通常比强制指定压缩音清楚。
        手动选择/角色绑定在上面已优先返回，不受此限制影响 */
-    picked=(bestScore>=60&&best&&voiceQuality(best)!=="compact")?best:null;
+    picked=(best&&isQualifiedFemale(best,lang))?best:null; /* 无合格女声返回 null，调用方提示，绝不交系统默认 */
   }
   pickCache={key:key,voice:picked};
   return picked;
@@ -4243,15 +4270,10 @@ function makeUtterance(text,lang,kind,noVoice,opts){
   var u=new SpeechSynthesisUtterance(speakTextFor(text,kind));
   u.lang=lang; u.rate=speakRateFor(text,kind); u.volume=1;
   u.pitch=opts.role?rolePitch(opts.role,lang):1;
-  if(!noVoice){
-    /* 试听指定发音人 / 角色绑定 / 口音手动选择：都把 utterance.voice 真正设成
-       选中的那个发音人，并让 lang 跟随它的语言，切换才真实生效 */
-    var v=opts.voiceId?findVoice(opts.voiceId):pickVoice(lang,opts.role,opts.gender);
-    /* v40.4 防线：非试听指定时，发音人语言与目标口音不一致就不指定，
-       u.lang 保持目标口音（美式 en-US / 英式 en-GB）交系统默认，绝不跨口音 */
-    if(v&&!opts.voiceId&&voiceLangNorm(v)!==String(lang||"").replace(/_/g,"-").toLowerCase())v=null;
-    if(v){ u.voice=v; if(v.lang)u.lang=String(v.lang).replace(/_/g,"-"); }
-  }
+  /* v40.31 noVoice 参数保留兼容但不再绕过女声限制：重试也必须用合格女声 */
+  var v=opts.voiceId?findVoice(opts.voiceId):pickVoice(lang,opts.role,opts.gender);
+  if(!isQualifiedFemale(v,lang))return null;
+  u.voice=v; u.lang=String(v.lang).replace(/_/g,"-"); u.pitch=1;
   return u;
 }
 /* ---------- 统一播放状态：悬浮控制条（暂停/继续/重播/停止）+ 队列 ---------- */
@@ -4351,14 +4373,16 @@ function speakOne(text,lang,kind,token,onDone,opts){
   }
   function attempt(noVoice){
     started=false;
-    var u=makeUtterance(text,lang,kind,noVoice,opts);
+    refreshVoices(); pickCache.key="";
+    var u=makeUtterance(text,lang,kind,false,opts);
+    if(!u){ noFemaleToast(lang.toLowerCase()==="en-gb"?"gb":"us"); finish(true); return; }
     u.onstart=function(){ started=true; };
     u.onend=function(){ if(!voiceUI.paused)finish(true); else voiceUI.resumeFn=function(){ finish(true); }; };
     u.onerror=function(ev){
       var err=ev&&ev.error;
       if(err==="interrupted"||err==="canceled")return; /* 被新点读/停止/暂停打断，正常 */
       if(token!==speakSeqId||voiceUI.paused)return;
-      if(!retried){ retried=true; try{ attempt(true); }catch(e){ finish(false); } }
+      if(!retried){ retried=true; try{ attempt(false); }catch(e){ finish(false); } }
       else finish(false);
     };
     voiceUI.resumeFn=function(){ if(token===speakSeqId)attempt(false); };
@@ -4366,7 +4390,7 @@ function speakOne(text,lang,kind,token,onDone,opts){
     setTimeout(function(){
       if(token!==speakSeqId||started||finished||voiceUI.paused)return;
       try{ if(speechSynthesis.speaking||speechSynthesis.pending){ started=true; return; } }catch(e){}
-      if(!retried){ retried=true; try{ attempt(true); }catch(e){ finish(false); } }
+      if(!retried){ retried=true; try{ attempt(false); }catch(e){ finish(false); } }
       else finish(false);
     },900);
   }
@@ -4486,14 +4510,16 @@ function speakSeq(list,i,seqId,accent,kind,onDone,internal,opts){
     }
     function attempt(noVoice){
       started=false; advanced=false;
-      var u=makeUtterance(text,lang,kind,noVoice,{role:itemRole,voiceId:opts&&opts.voiceId,gender:opts&&opts.gender});
+      refreshVoices(); pickCache.key="";
+      var u=makeUtterance(text,lang,kind,false,{role:itemRole,voiceId:opts&&opts.voiceId,gender:opts&&opts.gender});
+      if(!u){ if(!speakSeq._toasted){speakSeq._toasted=true; noFemaleToast(accent);} next(); return; }
       u.onstart=function(){ started=true; };
       u.onend=function(){ ended=true; if(seqId===speakSeqId&&!voiceUI.paused)next(); else if(seqId===speakSeqId)voiceUI.resumeFn=function(){ if(seqId===speakSeqId)next(); }; };
       u.onerror=function(ev){
         var err=ev&&ev.error;
         if(err==="interrupted"||err==="canceled")return;
         if(seqId!==speakSeqId||voiceUI.paused)return;
-        if(!retried){ retried=true; try{ attempt(true); }catch(e){ next(); } }
+        if(!retried){ retried=true; try{ attempt(false); }catch(e){ next(); } }
         else{ if(!speakSeq._toasted){ speakSeq._toasted=true; voiceFailToast(); } next(); } /* 单句实在播不了就跳下一句，不卡死整段 */
       };
       voiceUI.resumeFn=function(){ if(seqId!==speakSeqId)return; if(ended)next(); else attempt(false); };
@@ -4503,7 +4529,7 @@ function speakSeq(list,i,seqId,accent,kind,onDone,internal,opts){
       setTimeout(function(){
         if(seqId!==speakSeqId||advanced||started||voiceUI.paused)return;
         try{ if(speechSynthesis.speaking||speechSynthesis.pending){ started=true; return; } }catch(e){}
-        if(!retried){ retried=true; try{ attempt(true); }catch(e){ next(); } }
+        if(!retried){ retried=true; try{ attempt(false); }catch(e){ next(); } }
         else if(!advanced){ if(!speakSeq._toasted){ speakSeq._toasted=true; voiceFailToast(); } next(); }
       },900);
     }
@@ -4529,7 +4555,7 @@ function voiceBadges(v){
 }
 function voiceListHtml(){
   var vs=englishVoices();
-  if(!vs.length)return '<p class="muted small" style="margin:6px 0 0">正在读取这台设备的发音人…如果一直没有出现，点一次「试听」后系统通常会加载；仍为空说明这个浏览器没提供语音合成发音人，句子会用系统默认声音朗读。</p>';
+  if(!vs.length)return '<p class="muted small" style="margin:6px 0 0">没有可确认的合格女声（已排除男声、未知性别和 compact 压缩版）。请在系统设置里下载/启用增强版英语女声后回来；在此之前句子不会用男声代替播放。</p>';
   return vs.map(function(v){
     return '<div class="voice-item"><span class="grow"><span class="vname">'+esc(v.name)+"</span>"+voiceBadges(v)+
       '<br><span class="vmeta">'+esc(voiceTag(v))+"</span></span>"+
@@ -4559,18 +4585,18 @@ function currentVoiceDesc(accent,gender){
   var acc=accent||cardAccent, g="female", lang=accentLang(acc), v=null;
   var combo=(acc==="gb"?"英式":"美式")+"女声";
   try{ v=pickVoice(lang,null,g); }catch(e){}
-  if(v)return combo+" · "+v.name+"（"+String(v.lang||"").replace(/_/g,"-")+(manualVoice(lang,g)?"，手动选择":"，自动选择")+"）";
-  return combo+" · "+(refreshVoices().length?"系统默认英语发音人（自动选择）":"发音人列表还没加载，点一次「试听」后显示");
+  if(v)return combo+" · "+v.name+"（"+String(v.lang||"").replace(/_/g,"-")+" · "+(voiceQuality(v)==="enhanced"?"增强版":"标准版")+(manualVoice(lang,g)?" · 手动选择":" · 自动选择")+"）";
+  return combo+" · 无合格女声（请在系统设置下载/启用增强版英语女声，不会用男声代替）";
 }
 function roleVoiceDesc(role){
   var v=null;
   try{ v=pickVoice(accentLang(),role); }catch(e){}
-  return v?v.name+"（"+String(v.lang||"").replace(/_/g,"-")+"）":"系统默认英语发音人";
+  return v?v.name+"（"+String(v.lang||"").replace(/_/g,"-")+"）":"无合格女声";
 }
 function voiceAvailNoteHtml(){
-  var vs=englishVoices();
-  if(vs.length===1)return '<div class="voice-warn">这台设备只提供 <b>1 个</b>英语发音人（'+esc(vs[0].name)+" · "+esc(String(vs[0].lang||"").replace(/_/g,"-"))+"），没法真正切换男女声或换另一个发音人——选来选去都是这个声音。A、B 使用同一发音人时声音可能难以区分。想多几个音色，可在系统设置里下载更多英语语音后回来选。</div>";
-  if(!vs.length)return '<div class="voice-warn">还没读到这台设备的发音人列表（iPhone Safari 经常要等一下或先点一次试听）。列表出来后这里会显示实际可用的发音人；在此之前句子用系统默认声音朗读。</div>';
+  var us=englishVoices("us"), gb=englishVoices("gb"), miss=[];
+  if(!us.length)miss.push("美式女声"); if(!gb.length)miss.push("英式女声");
+  if(miss.length)return '<div class="voice-warn">这台设备缺少可确认的'+miss.join("和")+'（男声、未知性别、compact 压缩版已排除）。请在苹果系统设置里下载/启用增强版英语女声；缺少的口音不会用男声或系统默认代替播放。</div>';
   return "";
 }
 function roleNoteHtml(){
@@ -4606,7 +4632,7 @@ function voiceSettingsHtml(where){
   var genderBtns=""; var slotId=voiceSlots[slotKey()]||""; var missing=slotId&&!findVoice(slotId)?'<div class="voice-warn">当前设备缺少已绑定的'+(cardAccent==="us"?"美式":"英式")+"女声"+'发音人，请在下方重新指定；不会假装切换。</div>':(!slotId?'<div class="voice-warn">尚未指定'+(cardAccent==="us"?"美式":"英式")+"女声"+'发音人，当前用自动选择；试听后可指定。</div>':""); var panel='<div class="voice-box"><div class="row"><span class="muted small" style="font-weight:700">发音设置（全站统一）</span>'+genderBtns+accentBtns+rateBtns+"</div>"+missing+accentRows+'<p class="muted small">单个单词用有道真人录音（英/美分别对应，无法控制男女声，失败自动回退合成）；句子用统一合成设置。iPhone 若无高质量语音，请在系统设置下载增强语音，网页无法改变系统语音库。</p>'+
     
     '<div class="voice-avail-note">'+voiceAvailNoteHtml()+"</div>"+
-    '<details class="voice-details"><summary>这台设备的英语发音人（<span class="voice-count">'+englishVoices().length+'</span> 个）· 点开逐个试听</summary>'+
+    '<details class="voice-details"><summary>合格女声发音人（<span class="voice-count">'+englishVoices().length+'</span> 个）· 点开逐个试听</summary>'+
     '<div class="voice-list">'+voiceListHtml()+"</div></details>"+
     '<p class="muted small" style="margin:8px 0 0">当前句子发音人：<span class="voice-current">'+esc(currentVoiceDesc())+'</span>。句子全站统一；单词真人录音。男女声由你试听指定，不猜性别。本机保存不同步。</p></div>';
   /* v39.0 详情页、v39.7 听力页语音设置默认折叠（各自界面状态），口语/考研页保持展开。
@@ -9166,6 +9192,8 @@ document.addEventListener("change",function(e){
   if(!e.target||!e.target.classList)return;
   if(e.target.classList.contains("voice-sel")){
     var accent=e.target.getAttribute("data-accent")==="gb"?"gb":"us"; var _g="female";
+    var _v=e.target.value?findVoice(e.target.value):null;
+    if(e.target.value&&!isQualifiedFemale(_v,accentLang(accent))){ toast("这不是可确认的合格女声，已取消选择"); render(); refreshVoiceSlot(); return; }
     voiceSlots[accent+"-"+_g]=e.target.value||""; storeSet("duo:voiceSlots",JSON.stringify(voiceSlots));
     pickCache.key="";
     render(); refreshVoiceSlot();
@@ -10371,7 +10399,7 @@ document.addEventListener("click",function(e){
   else if(act==="voice-panel"){ var slot=document.getElementById("voicePanelSlot"); if(!slot){slot=document.createElement("div");slot.id="voicePanelSlot";var tb=document.querySelector(".topbar");tb.parentNode.insertBefore(slot,tb.nextSibling);} slot.innerHTML=slot.innerHTML?"":'<div class="card" style="margin:8px 0">'+voiceSettingsHtml("panel")+'</div>'; }
   else if(act==="voice-close"){ $("modal").innerHTML=""; }
   else if(act==="speak-gender-set"){ speakGender="female"; pickCache.key=""; render(); refreshVoiceSlot(); speak("Hello, let's practice English.",cardAccent); }
-  else if(act==="voice-assign"){ var av=findVoice(el.getAttribute("data-voice")); if(!av){toast("发音人不可用");return;} if(voiceQuality(av)==="compact"){toast("这是压缩版音质，不设为默认");return;} var acc2=voiceLangNorm(av)==="en-gb"?"gb":"us"; voiceSlots[acc2+"-female"]=voiceId(av); storeSet("duo:voiceSlots",JSON.stringify(voiceSlots)); pickCache.key=""; toast("已指定"+(acc2==="us"?"美式":"英式")+"女声"+"："+av.name); render(); refreshVoiceSlot(); }
+  else if(act==="voice-assign"){ var av=findVoice(el.getAttribute("data-voice")); if(!av){toast("发音人不可用");return;} if(!isQualifiedFemale(av)){toast("这不是可确认的合格女声（男声/未知/压缩版不可选）");return;} var acc2=voiceLangNorm(av)==="en-gb"?"gb":"us"; voiceSlots[acc2+"-female"]=voiceId(av); storeSet("duo:voiceSlots",JSON.stringify(voiceSlots)); pickCache.key=""; toast("已指定"+(acc2==="us"?"美式":"英式")+"女声"+"："+av.name); render(); refreshVoiceSlot(); }
   else if(act==="voice-test"){
     refreshVoices(); migrateLegacyVoice();
     var testAccent=el.getAttribute("data-accent")||undefined; var testGender="female";
@@ -10387,7 +10415,7 @@ document.addEventListener("click",function(e){
   else if(act==="voice-preview"){
     refreshVoices(); migrateLegacyVoice();
     var pv=findVoice(el.getAttribute("data-voice"));
-    if(!pv){ toast("这个发音人已经不在设备列表里了，重新打开语音设置看看"); return; }
+    if(!pv||!isQualifiedFemale(pv)){ toast("这不是可确认的合格女声，不能试听"); return; }
     speak("Hello! Let's practice English together. How are you today?",voiceLangNorm(pv)==="en-gb"?"gb":"us","course",{voiceId:voiceId(pv)});
     toast("试听发音人："+pv.name+"（"+String(pv.lang||"").replace(/_/g,"-")+"）");
   }
