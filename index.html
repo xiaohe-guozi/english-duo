@@ -896,13 +896,81 @@ details.manage .manage-body{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;
   #vocabCard .wc-word{font-size:clamp(27px,8.5vw,34px)}
   #vocabCard .quiz-opt{min-height:44px}
 }
+
+/* ===== v40.3 最终布局核对：背单词一屏工作区（body.vocab-study 作用域，仅单词页）=====
+   进入单词页时收紧顶栏/快捷入口/用户切换，并把练习、拼写卡移到背单词卡之后，
+   使标题+单词卡+底部固定操作栏尽量落在一屏内；不锁 body，外层仍可滚动到下方区域，
+   离开单词页作用域类即移除，其他页面不受影响。卡高按 dvh 扣除顶部区与底栏/操作栏。 */
+@media(max-width:560px){
+  body.vocab-study .wrap{padding-top:6px}
+  body.vocab-study .topbar{padding:2px 2px 6px;gap:8px}
+  body.vocab-study .logo,body.vocab-study .logo svg{width:32px;height:32px;border-radius:10px}
+  body.vocab-study .topbar h1{font-size:16px}
+  body.vocab-study .topbar .sub{display:none}
+  body.vocab-study .theme-btn{width:36px;height:36px;min-height:36px}
+  body.vocab-study .vocab-jump{margin-bottom:6px}
+  body.vocab-study .vocab-jump .chip{min-height:36px;padding:5px 8px}
+  body.vocab-study .seg-card{padding:6px;margin-bottom:8px}
+  body.vocab-study .seg-card .seg button{min-height:36px;padding:5px}
+  body.vocab-study #vocabCard{padding:10px;margin-bottom:10px;scroll-margin-top:8px}
+  body.vocab-study #vocabCard .card-head .chip{min-height:38px;padding:5px 10px}
+  body.vocab-study #vocabCard .num-note{display:none} /* 与卡内今日进度重复，收起省一行 */
+  body.vocab-study #vocabCard .wordcard{margin-top:6px;
+    height:clamp(320px,calc(100vh - 332px),560px);
+    height:clamp(320px,calc(100svh - 332px),560px);
+    height:clamp(320px,calc(100dvh - 332px),560px)}
+}
+@media(max-height:700px) and (max-width:560px){
+  body.vocab-study #vocabCard .wordcard{
+    height:clamp(300px,calc(100svh - 316px),520px);
+    height:clamp(300px,calc(100dvh - 316px),520px)}
+}
+
+/* ===== v40.3 背单词专注界面（仿不背单词空间分配，保留绿色主题；仅专注状态作用域）=====
+   进入背单词答题自动进入专注：隐藏顶栏与五导航，整屏 flex 布局，
+   顶部返回+进度固定、中间内容内部滚动、底部三档/下一词操作固定，
+   切词只换内容不滚页。返回退出后恢复单词页与五导航。 */
+body.vocab-focus{padding-bottom:0}
+body.vocab-focus .topbar,body.vocab-focus #banner,body.vocab-focus .nav{display:none}
+body.vocab-focus .wrap{padding:0;max-width:none}
+.vf{height:100vh;height:100svh;height:100dvh;display:flex;flex-direction:column;max-width:720px;margin:0 auto;background:var(--bg)}
+.vf-head{flex:none;display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top,0px)) 14px 8px}
+.vf-back{flex:none;width:44px;height:44px;min-height:44px;border-radius:50%;background:var(--card);border:1px solid var(--line);color:var(--ink);font-size:20px;display:inline-flex;align-items:center;justify-content:center}
+.vf-prog{flex:1;min-width:0}
+.vf-prog .vf-count{font-size:15px;font-weight:800;color:var(--teal-d)}
+.vf-prog .bar{height:6px;margin-top:4px}
+.vf-head .chip{min-height:40px;flex:none;padding:6px 10px}
+.vf-head .muted{display:none} /* 专注顶栏只留自动发音开关，口音在单词下方英/美切换，语速设置在原处保留 */
+.vf-head>button.chip~button.chip{display:none}
+.vf-body{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:6px 18px 18px;scrollbar-width:thin}
+.vf-wordzone{padding-top:clamp(10px,4dvh,36px);text-align:center}
+.vf .wc-word{min-height:1.14em;font-size:clamp(34px,10.5vw,46px);font-weight:800;overflow-wrap:anywhere;line-height:1.14}
+.vf .wc-phon{justify-content:center;min-height:44px;margin-top:8px}
+.vf .wc-syllable{text-align:center;margin-top:10px;font-size:clamp(22px,6.5vw,28px)}
+.vf-hint{text-align:center;color:var(--dim);font-size:13.5px;margin:18px 0 0}
+.vf .blur-bars{max-width:420px;margin:22px auto 0}
+.vf .result-line{text-align:center;min-height:22px;margin-top:14px}
+.vf .wc-means{margin-top:14px}
+.vf .wc-example,.vf .wc-panel{margin-top:12px}
+.vf-foot{flex:none;padding:10px 14px calc(12px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));background:var(--nav-bg);-webkit-backdrop-filter:blur(16px) saturate(1.4);backdrop-filter:blur(16px) saturate(1.4);border-top:1px solid var(--line)}
+.vf-grades{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.vf-grades button,.vf-nextrow button{min-height:56px;border-radius:16px;font-size:17px;font-weight:800;padding:10px 6px}
+.vf-grades .g-known{background:var(--teal);color:#fff}
+.vf-grades .g-fuzzy{background:#fdf0d5;color:#9a6a08;border:1.5px solid var(--amber)}
+.vf-grades .g-unknown{background:var(--pink);color:var(--bad);border:1.5px solid var(--bad)}
+.vf-nextrow{display:grid;grid-template-columns:1fr 1.4fr;gap:10px}
+.vf-nextrow.single{grid-template-columns:1fr}
+.vf-nextrow .wrongb{background:var(--pink);color:var(--bad);border:1.5px solid var(--bad)}
+.vf-nextrow .next{background:var(--teal);color:#fff}
+@media(max-width:380px){.vf .wc-word{font-size:clamp(30px,9.5vw,38px)}.vf-body{padding:4px 14px 14px}.vf-grades button,.vf-nextrow button{min-height:52px;font-size:16px}}
+@media(max-height:700px){.vf-wordzone{padding-top:6px}.vf .wc-word{font-size:clamp(29px,9vw,38px)}.vf-hint{margin-top:10px}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="topbar">
     <div class="logo" aria-hidden="true"><svg viewBox="0 0 48 48" width="46" height="46" role="img" aria-label="学习的小屋"><defs><linearGradient id="logoG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b6e5d"/><stop offset="1" stop-color="#1db489"/></linearGradient></defs><rect width="48" height="48" rx="14" fill="url(#logoG)"/><path d="M10 23 L24 11 L38 23" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="19.5" r="2.3" fill="#ffd166"/><path d="M24 37 C20 34.5 15.5 34 12 34.5 V25.5 C15.5 25 20 25.5 24 28 C28 25.5 32.5 25 36 25.5 V34.5 C32.5 34 28 34.5 24 37 Z" fill="#fff"/><path d="M24 28 V37" stroke="#0e7a5f" stroke-width="1.7" stroke-linecap="round"/></svg></div>
-    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.2 背单词工作区版</div></div>
+    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.3 背单词专注版</div></div>
     <div class="sync" id="syncBox" data-act="sync-now" title="点此立即同步 / 重试"><b id="syncState">未连接</b><span id="syncRoom"></span></div>
     <button class="theme-btn" data-act="theme-toggle" aria-label="切换主题：深色高级风 / 浅色清爽风" title="切换深色 / 浅色"><svg class="ic-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.2 5.2l1.7 1.7M17.1 17.1l1.7 1.7M18.8 5.2l-1.7 1.7M6.9 17.1l-1.7 1.7"/></svg><svg class="ic-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 14.6A8.4 8.4 0 1 1 9.4 3.8a6.9 6.9 0 0 0 10.8 10.8z"/></svg></button>
   </div>
@@ -3081,7 +3149,8 @@ var wrongQueue=[], wrongFlipped=false, wrongRequeued={}, wrongTotal=0, wrongDone
 var wrongPage=1; /* 错词本列表当前页，只存内存、不进同步数据；切换视角回第 1 页 */
 var wrongListMode="due"; /* 错词列表看「今日到期」还是「全部错词」，只存内存 */
 var cardTab="col"; /* 背单词卡底部标签：col 词组搭配 / der 派生 / root 词根 / syn 近义 */
-var vocabQuiz={id:null,owner:null,options:[],picked:null,requeuePending:false}; /* 背单词四选一：picked=null 未选，数字=选项下标，"answer"=看答案；选完先进详情，点下一词才切 */
+var vocabQuiz={id:null,owner:null,options:[],picked:null,requeuePending:false};
+var vocabFocusExited=false,vocabFocusActive=false; /* v40.3 专注背词：进入单词页有队列自动进入，返回退出；切走标签后重置 */ /* 背单词四选一：picked=null 未选，数字=选项下标，"answer"=看答案；选完先进详情，点下一词才切 */
 var vocabQuizRound=0;
 var keepScrollOnce=false; /* v40.2 背单词答题/切词时精确保持页面滚动位置，界面不跳 */
 var wrongPicked=null,wrongGradeMsg="",wrongMasteredPending=false,wrongRequeuePending=false; /* 复习：选认识/模糊/忘记了后先进详情，点下一词才切；毕业移除/本轮再练在切词时落实 */
@@ -5834,7 +5903,7 @@ function renderNav(){
   }).join("");
 }
 function render(){
-  if(!state||!room||!me){ renderNav(); $("app").innerHTML=""; showOnboarding(); return; }
+  if(!state||!room||!me){ document.body.classList.remove("vocab-study");document.body.classList.remove("vocab-focus"); renderNav(); $("app").innerHTML=""; showOnboarding(); return; }
   /* 防回弹：记下当前滚动位置和视口内卡片的位置，重渲染后原样恢复，
      点按钮、详情展开、切词、同步刷新都不跳；只有进入新页面才滚顶 */
   var appEl=$("app"), prevY=window.scrollY||0, prevH=appEl.offsetHeight;
@@ -5858,13 +5927,16 @@ function render(){
       }
     }catch(e){}
   }
-  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.2 背单词工作区版";
+  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.3 背单词专注版";
+  document.body.classList.toggle("vocab-study",tab==="vocab"); /* v40.3 单词页一屏布局作用域，离开即恢复 */
+  if(tab!=="vocab"){vocabFocusExited=false;vocabFocusActive=false;document.body.classList.remove("vocab-focus");}
   renderNav(); renderBanner();
   if(tab==="today")appEl.innerHTML=viewToday();
   else if(tab==="vocab")appEl.innerHTML=viewVocab();
   else if(tab==="course")appEl.innerHTML=viewCourse();
   else if(tab==="records")appEl.innerHTML=viewRecords();
   else appEl.innerHTML=viewPlan();
+  document.body.classList.toggle("vocab-focus",tab==="vocab"&&vocabFocusActive);
   /* 内容变矮时先撑住旧高度，避免浏览器把滚动位置钳制回去造成回弹；变高时清掉 */
   if(prevY>4&&appEl.offsetHeight<prevH)appEl.style.minHeight=prevH+"px";
   else if(appEl.offsetHeight>=prevH)appEl.style.minHeight="";
@@ -6081,16 +6153,59 @@ function viewVocab(){
       return '<button data-act="vocab-view" data-sel="'+sel+'" class="'+(p===person?"on":"")+'">'+(sel==="me"?"我的单词":"小伙伴的单词")+" · "+NAMES[person]+"（"+vocabOf(person).length+"）</button>";
     }).join("")+"</div>"+
     (p!==me?'<p class="muted small" style="margin:6px 0 0">查看模式：只能看，不能改对方的记录。</p>':"")+"</div>";
-  h+=practiceCardHtml(p);
-  h+=spellCardHtml(p);
+  var practiceHtml= practiceCardHtml(p), spellHtml=spellCardHtml(p); /* v40.3 背单词卡优先一屏，练习/拼写移到其后，功能不变 */
   /* 背单词（右图式）：大单词+音标，先回想词义再四选一，想不起来看答案；选完进详情再点下一词 */
   while(queue.length&&!wordById(p,queue[0])){ queue.shift(); if(queueTotal>queueDone)queueTotal--; }
   var curId=queue[0], cur=curId?wordById(p,curId):null;
+
+  /* v40.3 专注背词界面：本人有队列且未主动退出时整屏呈现，隐藏五导航；返回退出恢复 */
+  vocabFocusActive=!!(p===me&&cur&&!vocabFocusExited);
+  if(vocabFocusActive){
+    var fquiz=ensureVocabQuiz(cur,p), fpicked=fquiz.picked, fanswered=fpicked!==null;
+    var fpickedRight=fanswered&&(fpicked==="grade-known"||(typeof fpicked==="number"&&fquiz.options[fpicked]&&fquiz.options[fpicked].correct));
+    var fcanRegrade=fpickedRight&&!fquiz.regradedWrong;
+    var fh='<div class="vf" id="vocabCard"><div class="vf-head">'+
+      '<button class="vf-back" data-act="vocab-focus-exit" aria-label="退出专注背词，回到单词页">‹</button>'+
+      '<div class="vf-prog"><span class="vf-count">'+Math.min(queueDone+1,queueTotal||1)+" / "+queueTotal+'</span> <span class="muted small">背单词 · '+NAMES[p]+'</span>'+
+      '<div class="bar"><i style="width:'+(queueTotal?Math.round(queueDone/queueTotal*100):100)+'%"></i></div></div>'+
+      autoSpeakBtn("vocab")+'</div>'+
+      '<div class="vf-body" data-word="'+esc(cur.word)+'"><div class="vf-wordzone">'+wordHeadHtml(cur)+'</div>';
+    if(!fanswered){
+      fh+='<div class="blur-bars" aria-hidden="true"><i></i><i></i></div>'+
+          '<p class="vf-hint">先在心里回想词义<br>瞬间想起选「认识」，想一会儿才想起选「模糊」，想不起来选「忘记了」</p></div>'+
+          '<div class="vf-foot"><div class="vf-grades">'+
+          '<button class="g-known" data-act="vocab-grade" data-g="known">认识</button>'+
+          '<button class="g-fuzzy" data-act="vocab-grade" data-g="fuzzy">模糊</button>'+
+          '<button class="g-unknown" data-act="vocab-grade" data-g="unknown">忘记了</button>'+
+          '</div></div></div>';
+    }else{
+      fh+='<p class="result-line '+((fpickedRight&&!fquiz.regradedWrong)?"ok":"bad")+'">'+
+         (fquiz.regradedWrong?"↩ 已改判记错，已进错词本"+(fquiz.requeuePending?"，本轮还会再出现一次":"，按艾宾浩斯排期复习")
+          :fpicked==="grade-known"?"✓ 认识，间隔拉长"
+          :fpicked==="grade-fuzzy"?"◐ 模糊，已进错词本，本轮还会再出现一次"
+          :fpicked==="grade-unknown"?"✕ 忘记了，已进错词本，本轮还会再出现一次"
+          :fpickedRight?"✓ 选对了"
+          :fpicked==="answer"?"已看答案，算记错，已进错词本按艾宾浩斯排期"
+          :"✕ 选错了，该词已进错词本")+"</p>"+
+         detailHtml(cur,p)+
+         (fcanRegrade?'<p class="regrade-hint">其实没记住？点红色「记错了」改判，进错词本再练</p>':"")+
+         '<p class="muted small" style="text-align:center;margin-top:10px">还剩 '+queue.length+' 个（含本轮重现）</p></div>'+
+         '<div class="vf-foot"><div class="vf-nextrow '+(fcanRegrade?"two":"single")+'">'+
+         (fcanRegrade?'<button class="wrongb" data-act="vocab-regrade">记错了</button>':"")+
+         '<button class="next" data-act="vocab-next">'+(queue.length>1||fquiz.requeuePending?"下一词":"完成今天的单词")+'</button>'+
+         '</div></div></div>';
+    }
+    return fh;
+  }
   h+='<div class="card" id="vocabCard"><div class="row card-head"><h2 class="grow">背单词 · '+NAMES[p]+'</h2>'+
      autoSpeakBtn("vocab")+"</div>";
   h+='<div class="bar" style="margin-top:8px"><i style="width:'+(queueTotal?Math.round(queueDone/queueTotal*100):100)+'%"></i></div>';
   h+='<p class="num-note">本轮队列：到期复习 + 今日新词（不等于全天累计）。</p>';
-  if(cur){
+  if(cur&&p===me){
+    h+='<p style="text-align:center;padding:14px 0 4px;font-size:16px"><b>今日进度 '+queueDone+" / "+queueTotal+'</b></p>'+
+       '<p class="muted" style="text-align:center">专注背词界面：认识 / 模糊 / 忘记了三档自评，揭晓后看释义例句。</p>'+
+       '<button class="btn" style="width:100%;margin-top:10px;min-height:52px" data-act="vocab-focus-enter">▶ 继续背单词</button>';
+  }else if(cur){
     var quiz=ensureVocabQuiz(cur,p), picked=quiz.picked, answered=picked!==null;
     var pickedRight=answered&&picked!=="answer"&&quiz.options[picked]&&quiz.options[picked].correct;
     h+='<div class="wordcard'+(answered?" wc-answered":"")+'"><div class="wc-body'+(answered?" answered":"")+'" data-word="'+esc(cur.word)+'">'+
@@ -6134,6 +6249,7 @@ function viewVocab(){
      }).join("")+
      '<span class="row" style="flex:1;min-width:150px"><input id="customTarget" type="number" min="1" max="200" placeholder="自定义 1–200" style="width:110px"><button class="btn sm ghost" data-act="daily-target-custom">设定</button></span></div>';
   h+="</div>";
+  h+=practiceHtml+spellHtml;
 
   /* wrong-word book: Ebbinghaus spaced review, today's queue = due/overdue only */
   var wrongs=wrongList(p), dueWrongs=wrongDueList(p);
@@ -9715,14 +9831,18 @@ document.addEventListener("click",function(e){
     spellQuiz=null; spellOpen=true; render();
     var sc2=$("spellCard"); if(sc2){ try{ sc2.scrollIntoView({behavior:"smooth",block:"start"}); }catch(e){} }
   }
-  else if(act==="vocab-pick"||act==="vocab-answer"){
+  else if(act==="vocab-focus-enter"){ vocabFocusExited=false; keepScrollOnce=true; render(); }
+  else if(act==="vocab-focus-exit"){ vocabFocusExited=true; vocabFocusActive=false; keepScrollOnce=true; render(); }
+  else if(act==="vocab-grade"||act==="vocab-pick"||act==="vocab-answer"){
     if(!guardOwn(vocabView))return;
     var id=queue[0], w=wordById(vocabView,id); if(!w)return;
     var quizNow=ensureVocabQuiz(w,vocabView);
     if(quizNow.picked!==null||quizNow.scored)return; /* v38.2 首次作答定分，不能重复判分 */
     quizNow.scored=true;
-    var pickIdx=act==="vocab-answer"?"answer":+el.getAttribute("data-i");
-    var isRight=pickIdx!=="answer"&&quizNow.options[pickIdx]&&quizNow.options[pickIdx].correct;
+    /* v40.3 三档自评映射原判定：认识=原选对路径（box+1 间隔拉长）；模糊/忘记了=原选错/看答案路径（box 归零、进错词本、本轮重现）。排期与错词算法不变，不新造数据结构 */
+    var grade=act==="vocab-grade"?el.getAttribute("data-g"):null;
+    var pickIdx=grade?("grade-"+grade):act==="vocab-answer"?"answer":+el.getAttribute("data-i");
+    var isRight=grade?grade==="known":pickIdx!=="answer"&&quizNow.options[pickIdx]&&quizNow.options[pickIdx].correct;
     var g=isRight?"known":"unknown"; /* 选错/看答案都算记错，进错词本 */
     quizNow.picked=pickIdx;
     if(!w.introduced)w.introduced=t;
@@ -9742,7 +9862,7 @@ document.addEventListener("click",function(e){
     var rgId=queue[0], rgW=wordById(vocabView,rgId); if(!rgW)return;
     var rgQuiz=ensureVocabQuiz(rgW,vocabView);
     if(rgQuiz.picked===null||rgQuiz.picked==="answer"||rgQuiz.regradedWrong)return;
-    if(!rgQuiz.options[rgQuiz.picked]||!rgQuiz.options[rgQuiz.picked].correct)return;
+    if(rgQuiz.picked!=="grade-known"&&(!rgQuiz.options[rgQuiz.picked]||!rgQuiz.options[rgQuiz.picked].correct))return;
     rgW.box=0; rgW.due=addDays(t,1); rgW.ts=Date.now();
     recordMastery(vocabView,rgW,"wrong");
     addWrong(vocabView,rgW);
