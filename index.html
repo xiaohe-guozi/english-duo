@@ -4550,7 +4550,7 @@ function autoSpeakBtn(where){
   return '<button class="chip auto-speak'+(autoSpeak?" on":"")+'" data-act="auto-speak" data-where="'+where+'" aria-pressed="'+autoSpeak+'" aria-label="自动发音开关（'+(where==="wrong"?"错词复习":"背单词")+'），当前'+(autoSpeak?"开":"关")+'，开启后切到新单词自动朗读">'+SPK+' 自动发音 '+(autoSpeak?"开":"关")+"</button>"+
     accentBtns+
     '<button class="chip auto-speak" data-act="speak-rate" data-where="'+where+'" aria-label="发音语速，当前'+speakRateLabel(speakRateMode)+'，点按在慢速、正常、稍快之间切换">语速 '+speakRateLabel(speakRateMode)+"</button>"+
-    '<span class="muted small">单词真人发音，口音/语速全站共用；发音人在课程/听力的语音设置里选</span>';
+    '';
 }
 /* 只从点击处理里调用（切词/开始复习/开开关），不在 render 里调用，避免同步刷新重复朗读 */
 function speakAuto(word){ if(autoSpeak&&autoSpeakReady&&isWordText(word))speak(word.trim(),cardAccent); }
@@ -6764,10 +6764,10 @@ function viewVocab(){
   h+='<div class="card" id="vocabCard"><div class="row card-head"><h2 class="grow">背单词 · '+NAMES[p]+'</h2>'+
      autoSpeakBtn("vocab")+"</div>";
   h+='<div class="bar" style="margin-top:8px"><i style="width:'+(queueTotal?Math.round(queueDone/queueTotal*100):100)+'%"></i></div>';
-  h+='<p class="num-note">本轮队列：到期复习 + 今日新词（不等于全天累计）。</p>';
+  
   if(cur&&p===me){
     h+='<p style="text-align:center;padding:14px 0 4px;font-size:16px"><b>今日进度 '+queueDone+" / "+queueTotal+'</b></p>'+
-       '<p class="muted" style="text-align:center">专注背词界面：四选一释义，选完看音节与详情，再点下一词。</p>'+
+       
        '<button class="btn" style="width:100%;margin-top:10px;min-height:52px" data-act="vocab-focus-enter">▶ 继续背单词</button>';
   }else if(cur){
     var quiz=ensureVocabQuiz(cur,p), picked=quiz.picked, answered=picked!==null;
@@ -6807,7 +6807,7 @@ function viewVocab(){
     h+=spellPromptHtml(p,"vocab");
   }
   /* daily target */
-  h+='<h3>'+NAMES[p]+" 每天背多少个新词</h3><p class=\"muted\">每日新词目标：每天计划首次学习的新词数，只数新词，到期复习不占名额；改完立刻生效。今天已首次学习新词 "+introducedToday(p)+" 个，还可补 "+Math.max(0,(state.settings.dailyNew[p]||10)-introducedToday(p))+" 个进今日队列。</p>"+
+  h+='<h3>'+NAMES[p]+" 每天背多少个新词</h3><p class=\"muted\">今天已学新词 "+introducedToday(p)+" 个，还可补 "+Math.max(0,(state.settings.dailyNew[p]||10)-introducedToday(p))+" 个进今日队列。</p>"+
      '<div class="chips">'+[5,10,20,30,50].map(function(n){
        return '<button class="chip'+(state.settings.dailyNew[p]===n?" on":"")+'" data-act="daily-target" data-n="'+n+'">'+n+" 个</button>";
      }).join("")+
