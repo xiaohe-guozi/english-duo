@@ -980,7 +980,7 @@ body.vocab-focus .wrap{padding:0;max-width:none;height:100dvh;overflow:hidden}bo
 <div class="wrap">
   <div class="topbar">
     <div class="logo" aria-hidden="true"><svg viewBox="0 0 48 48" width="46" height="46" role="img" aria-label="学习的小屋"><defs><linearGradient id="logoG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b6e5d"/><stop offset="1" stop-color="#1db489"/></linearGradient></defs><rect width="48" height="48" rx="14" fill="url(#logoG)"/><path d="M10 23 L24 11 L38 23" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="19.5" r="2.3" fill="#ffd166"/><path d="M24 37 C20 34.5 15.5 34 12 34.5 V25.5 C15.5 25 20 25.5 24 28 C28 25.5 32.5 25 36 25.5 V34.5 C32.5 34 28 34.5 24 37 Z" fill="#fff"/><path d="M24 28 V37" stroke="#0e7a5f" stroke-width="1.7" stroke-linecap="round"/></svg></div>
-    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.32</div></div>
+    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.33</div></div>
     <div class="sync" id="syncBox" data-act="sync-now" title="点此立即同步 / 重试"><b id="syncState">未连接</b><span id="syncRoom"></span></div>
     <button class="theme-btn" data-act="voice-panel" aria-label="发音设置" title="发音设置">♪</button><button class="theme-btn" data-act="theme-toggle" aria-label="切换主题：深色高级风 / 浅色清爽风" title="切换深色 / 浅色"><svg class="ic-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.2 5.2l1.7 1.7M17.1 17.1l1.7 1.7M18.8 5.2l-1.7 1.7M6.9 17.1l-1.7 1.7"/></svg><svg class="ic-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 14.6A8.4 8.4 0 1 1 9.4 3.8a6.9 6.9 0 0 0 10.8 10.8z"/></svg></button>
   </div>
@@ -3192,6 +3192,7 @@ var speakGender="female";try{storeRemove("duo:speakGender")}catch(e){}var voiceS
 var roleVoiceB=""; /* 角色 B 发音人（对话 B / 角色扮演对方），空=跟随当前口音设置 */
 var autoSpeak=storeGet("duo:autoSpeak")==="1"; /* 自动发音开关：背单词卡与错词复习卡共用，本地保存、默认关，不进同步数据 */
 var autoSpeakReady=false; /* 本次打开页面后须先有用户点击（开开关/切词/开始复习）才自动朗读，避开浏览器自动播放限制 */
+var ttsVoice=storeGet("duo:ttsVoice")==="tide"?"tide":"stella"; /* v40.33 DeepSeek TTS 音色：stella 女声（默认）/ tide 男声，本地保存、不进同步 */
 var speakRateMode=["slow","fast"].indexOf(storeGet("duo:speakRate2"))>=0?storeGet("duo:speakRate2"):"normal"; /* 发音语速三档 slow慢/normal正常（默认，合成 0.9）/fast快：换新键让旧版存的「慢」不再沿用，默认回到正常档；本地保存、不进同步数据 */
 /* 不再提供「女声/男声」开关：设备不提供发音人性别信息，按名字猜性别经常猜错或
    匹配不到（正是旧版男女声没效果的原因）。改由用户在语音设置里直接选这台设备
@@ -4447,6 +4448,73 @@ function speakWordAudio(word,accent,kind,token){
     setTimeout(function(){ if(!started&&!voiceUI.paused&&a.readyState<2)fallback(); },3000);
   }catch(e){ fallback(); }
 }
+
+/* v40.33 DeepSeek TTS：句子优先走 tts-proxy（Stella 女声/Tide 男声，Key 在后端 Secrets），
+   失败回退本地合格女声；单词仍有道真人录音（speakWordAudio 不变，其失败回退本地女声）。
+   同文本+同音色缓存 blob URL，重播/重复点读不重复请求计费；语速用 playbackRate。 */
+var ttsCache={}, ttsCacheKeys=[];
+function ttsFetchUrl(text){
+  var key=ttsVoice+"|"+text;
+  if(ttsCache[key])return ttsCache[key];
+  var ctl=(typeof AbortController!=="undefined")?new AbortController():null;
+  var timer=ctl?setTimeout(function(){try{ctl.abort();}catch(e){}},20000):null;
+  var pr=fetch(SB_URL+"/functions/v1/tts-proxy",{
+    method:"POST",
+    headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json"},
+    body:JSON.stringify({room:room,text:text,voice:ttsVoice}),
+    signal:ctl?ctl.signal:undefined
+  }).then(function(res){
+    if(timer)clearTimeout(timer);
+    if(!res.ok)throw new Error("tts http "+res.status);
+    return res.blob();
+  }).then(function(blob){
+    if(!blob||blob.size<100)throw new Error("tts empty");
+    var url=URL.createObjectURL(blob);
+    ttsCache[key]=Promise.resolve(url);
+    ttsCacheKeys.push(key);
+    if(ttsCacheKeys.length>60){ var old=ttsCacheKeys.shift(); var op=ttsCache[old]; delete ttsCache[old];
+      if(op&&op.then)op.then(function(u){try{URL.revokeObjectURL(u);}catch(e){}}); }
+    return url;
+  }).catch(function(e){ if(timer)clearTimeout(timer); delete ttsCache[key]; throw e; });
+  ttsCache[key]=pr;
+  return pr;
+}
+function speakTTS(text,accent,kind,token,onDone){
+  var clean=speakTextFor(text,kind);
+  if(!clean){ if(onDone)onDone(); else voiceDone(token); return; }
+  if(clean.length>950){ /* tts-proxy 上限 1000 字：超长分段逐段 TTS */
+    var parts=splitSpeakChunks(clean,kind), idx=0;
+    (function step(){ if(token!==speakSeqId)return;
+      if(idx>=parts.length){ if(onDone)onDone(); else voiceDone(token); return; }
+      speakTTS(parts[idx++],accent,kind,token,step); })();
+    return;
+  }
+  var done=false;
+  function fallback(){
+    if(done||token!==speakSeqId)return; done=true; stopWordAudio();
+    if(voiceUI.paused){ voiceUI.resumeFn=function(){ if(token===speakSeqId)speakOne(clean,accentLang(accent),kind,token,onDone); }; return; }
+    if(Date.now()-(speakTTS._toastAt||0)>30000){ speakTTS._toastAt=Date.now();
+      toast("在线发音失败，已切换本地女声"); }
+    try{ speakOne(clean,accentLang(accent),kind,token,onDone); }
+    catch(e){ if(onDone)onDone(); else voiceDone(token); }
+  }
+  ttsFetchUrl(clean).then(function(url){
+    if(done||token!==speakSeqId)return;
+    try{ if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel(); }catch(e){}
+    stopWordAudio();
+    var a=new Audio(url); wordAudio=a;
+    a.playbackRate=speakRateFor(clean,kind);
+    try{ a.preservesPitch=true; }catch(e){}
+    a.onended=function(){ if(done)return; done=true; if(wordAudio===a)wordAudio=null;
+      if(onDone)onDone(); else voiceDone(token); };
+    a.onerror=fallback;
+    voiceUI.resumeFn=function(){ if(token!==speakSeqId||done)return;
+      var p=a.play(); if(p&&p.catch)p.catch(function(){ if(!voiceUI.paused)fallback(); }); };
+    if(voiceUI.paused)return; /* 暂停中不自动播，继续时 resumeFn 播放 */
+    var p=a.play();
+    if(p&&p.catch)p.catch(function(){ if(!voiceUI.paused&&token===speakSeqId)fallback(); });
+  }).catch(fallback);
+}
 /* 长文本分句：整段塞给合成器在部分机型会被截断/不出声。按句拆、相邻短句合并到
    约 150 字符以内（不切得支离破碎）；单句超长（考研长难句）再按逗号/分号等
    从句边界拆，句间留停顿。单词不走这里，保持清晰、无多余停顿。 */
@@ -4489,7 +4557,10 @@ function speak(text,accent,kind,opts){
   if(!chunks.length){ voiceDone(token); toast("这句没有可朗读的英文"); return; }
   try{
     refreshVoices();
-    if(chunks.length===1)speakOne(chunks[0],accentLang(accent),kind,token,null,opts);
+    if(opts&&opts.voiceId){ /* 本地发音人试听：必须听本地女声，不走在线 TTS */
+      if(chunks.length===1)speakOne(chunks[0],accentLang(accent),kind,token,null,opts);
+      else speakSeq(chunks,0,token,accent,kind,null,true,opts);
+    }else if(chunks.length===1)speakTTS(chunks[0],accent,kind,token,null);
     else speakSeq(chunks,0,token,accent,kind,null,true,opts);
   }catch(e){ voiceDone(token); toast("这个浏览器不支持语音合成，换 Safari / Chrome 打开再听"); }
 }
@@ -4520,6 +4591,13 @@ function speakSeq(list,i,seqId,accent,kind,onDone,internal,opts){
       },pauseMs);
     }
     function attempt(noVoice){
+      if(!(opts&&opts.voiceId)){ /* v40.33 句子优先在线 TTS，失败在 speakTTS 内回退本地女声再 next */
+        voiceUI.resumeFn=function(){ if(seqId===speakSeqId&&!ended)attempt(false); };
+        speakTTS(text,accent,kind,seqId,function(){ ended=true;
+          if(seqId===speakSeqId&&!voiceUI.paused)next();
+          else if(seqId===speakSeqId)voiceUI.resumeFn=function(){ if(seqId===speakSeqId)next(); }; });
+        return;
+      }
       started=false; advanced=false;
       refreshVoices(); pickCache.key="";
       var u=makeUtterance(text,lang,kind,false,{role:itemRole,voiceId:opts&&opts.voiceId,gender:opts&&opts.gender});
@@ -4640,12 +4718,16 @@ function voiceSettingsHtml(where){
         '<button class="btn sm ghost" data-act="voice-test-role" data-role="'+o[0]+'" aria-label="试听'+o[1]+'的发音人">▶ 试听</button></div>';
     }).join("")+'<div class="role-voice-note">'+roleNoteHtml()+"</div>";
   }
-  var genderBtns=""; var slotId=voiceSlots[slotKey()]||""; var missing=slotId&&!findVoice(slotId)?'<div class="voice-warn">当前设备缺少已绑定的'+(cardAccent==="us"?"美式":"英式")+"女声"+'发音人，请在下方重新指定；不会假装切换。</div>':(!slotId?'<div class="voice-warn">尚未指定'+(cardAccent==="us"?"美式":"英式")+"女声"+'发音人，当前用自动选择；试听后可指定。</div>':""); var panel='<div class="voice-box"><div class="row"><span class="muted small" style="font-weight:700">发音设置（全站统一）</span>'+genderBtns+accentBtns+rateBtns+"</div>"+missing+accentRows+'<p class="muted small">单个单词用有道真人录音（英/美分别对应，无法控制男女声，失败自动回退合成）；句子用统一合成设置。iPhone 若无高质量语音，请在系统设置下载增强语音，网页无法改变系统语音库。</p>'+
+  var ttsBtns=[["stella","Stella 女声"],["tide","Tide 男声"]].map(function(o){
+    var on=ttsVoice===o[0];
+    return '<button class="chip auto-speak sel-chip'+(on?" on":"")+'" data-act="tts-voice-set" data-voice="'+o[0]+'" aria-pressed="'+on+'">'+o[1]+"</button>";
+  }).join("");
+  var genderBtns=""; var slotId=voiceSlots[slotKey()]||""; var missing=slotId&&!findVoice(slotId)?'<div class="voice-warn">当前设备缺少已绑定的'+(cardAccent==="us"?"美式":"英式")+"女声"+'发音人，请在下方重新指定；不会假装切换。</div>':(!slotId?'<div class="voice-warn">尚未指定'+(cardAccent==="us"?"美式":"英式")+"女声"+'发音人，当前用自动选择；试听后可指定。</div>':""); var panel='<div class="voice-box"><div class="row"><span class="muted small" style="font-weight:700">发音设置（全站统一）</span>'+genderBtns+accentBtns+rateBtns+"</div>"+missing+'<div class="voice-row"><span class="vlabel">在线发音</span>'+ttsBtns+'<button class="btn sm ghost" data-act="tts-test" aria-label="试听在线发音">▶ 试听</button></div>'+accentRows+'<p class="muted small">句子优先 DeepSeek 在线发音（Stella 女声/Tide 男声），失败自动回退下方本地女声；单个单词用有道真人录音（英/美分别对应，无法控制男女声，失败回退本地女声）。</p>'+
     
     '<div class="voice-avail-note">'+voiceAvailNoteHtml()+"</div>"+
     '<details class="voice-details"><summary>合格女声发音人（<span class="voice-count">'+englishVoices().length+'</span> 个）· 点开逐个试听</summary>'+
     '<div class="voice-list">'+voiceListHtml()+"</div></details>"+
-    '<p class="muted small" style="margin:8px 0 0">当前句子发音人：<span class="voice-current">'+esc(currentVoiceDesc())+'</span>。句子全站统一；单词真人录音。男女声由你试听指定，不猜性别。本机保存不同步。</p></div>';
+    '<p class="muted small" style="margin:8px 0 0">本地回退发音人：<span class="voice-current">'+esc(currentVoiceDesc())+'</span>。句子全站统一；单词真人录音。男女声由你试听指定，不猜性别。本机保存不同步。</p></div>';
   /* v39.0 详情页、v39.7 听力页语音设置默认折叠（各自界面状态），口语/考研页保持展开。
      折叠时不渲染面板控件，设置本身仍在原变量与本机存储里，展开时按当前值重新生成全部控件，
      保存方式与全站共用机制不变，不新增重复入口 */
@@ -10411,6 +10493,17 @@ document.addEventListener("click",function(e){
   else if(act==="voice-close"){ $("modal").innerHTML=""; }
   else if(act==="speak-gender-set"){ speakGender="female"; pickCache.key=""; render(); refreshVoiceSlot(); speak("Hello, let's practice English.",cardAccent); }
   else if(act==="voice-assign"){ var av=findVoice(el.getAttribute("data-voice")); if(!av){toast("发音人不可用");return;} if(!isQualifiedFemale(av,voiceLangNorm(av),true)){toast("这不是可确认的女声（男声/未知不可选）");return;} var acc2=voiceLangNorm(av)==="en-gb"?"gb":"us"; voiceSlots[acc2+"-female"]=voiceId(av); storeSet("duo:voiceSlots",JSON.stringify(voiceSlots)); pickCache.key=""; toast("已指定"+(acc2==="us"?"美式":"英式")+"女声"+"："+av.name); render(); refreshVoiceSlot(); }
+  else if(act==="tts-voice-set"){
+    ttsVoice=el.getAttribute("data-voice")==="tide"?"tide":"stella";
+    storeSet("duo:ttsVoice",ttsVoice);
+    render(); refreshVoiceSlot();
+    speak("Hello! Let's practice English together. How are you today?",undefined,"course");
+    toast("在线发音已切换为 "+(ttsVoice==="tide"?"Tide 男声":"Stella 女声"));
+  }
+  else if(act==="tts-test"){
+    speak("Hello! Let's practice English together. How are you today?",undefined,"course");
+    toast("正在试听在线发音："+(ttsVoice==="tide"?"Tide 男声":"Stella 女声"));
+  }
   else if(act==="voice-test"){
     refreshVoices(); migrateLegacyVoice();
     var testAccent=el.getAttribute("data-accent")||undefined; var testGender="female";

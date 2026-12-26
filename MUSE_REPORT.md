@@ -172,3 +172,10 @@ C真机待验:iPhone发音与悬浮条位置
 - 页面：Key 临时密码输入（不保存、无 localStorage、刷新清除）、A–E 五句一键生成播放、可编辑文本、播放/暂停/继续/停止/重播、请求与播放状态、错误信息（含 CORS 拦截的明确说明）、生成耗时与音频大小显示；同文本重播复用已生成音频不重复请求计费。
 - 费用：官方约 $0.225/1万字符（限时价），五句 <300 字符可忽略。
 - 测试：JS 语法通过；源码无 tide、无 Key、无存储。真实生成与 iPhone Safari 播放未验证（需用户填 Key 在真机试）；若浏览器 CORS 拦截，页面会明确报错，届时需后端中转方案另行授权，不擅自改 Supabase。未合并 main、未部署。
+
+## v40.33 接入 DeepSeek TTS（Stella/Tide）
+- 句子优先走新加坡项目 tts-proxy（POST {room,text,voice}，Key 在后端 Secrets，前端无 Key）：speak() 单句与 speakSeq() 整段/对话/听力逐句均先在线 TTS；本地发音人试听（opts.voiceId）仍走本地女声，确保试听真实。
+- 设置面板新增「在线发音」Stella 女声（默认）/Tide 男声可选+试听，duo:ttsVoice 本机保存不同步；美/英本地女声设置保留作回退，文案同步更新。
+- 失败回退：请求失败/超时20s/空音频/播放被拒 → 本地合格女声（speakOne），30s 内只提示一次；暂停中失败则继续时本地朗读，不抢声。单词有道真人录音不变，其失败仍回退本地女声。
+- 缓存：同音色+同文本缓存 blob URL（上限60条淘汰回收），重播/重复点读不重复请求计费；并发同文本共用同一请求。语速用 playbackRate（沿用三档表，preservesPitch）。超950字分段逐段 TTS（proxy 上限1000）。
+- 测试：JS 语法通过（2 script 块）；tts-proxy 实测 stella/tide 均 200 audio/wav（24kHz 16bit mono，约1.7–1.9s）；node 模拟同文本只请求1次、失败回退本地女声+提示，通过。iPhone 真机播放未验证。未合并 main、未部署。
