@@ -165,3 +165,10 @@ C真机待验:iPhone发音与悬浮条位置
 - 根因：iPhone Safari 常只把 Samantha 等女声以 compact voiceURI 暴露给网页（系统优化版不一定进 getVoices），v40.31 isQualifiedFemale 一刀切排除 compact，导致确认女声也被误杀、无音可播；另 lang 为泛 en 或名称本地化时严格匹配也会误杀。
 - 修复：分级判定——优先非 compact 确认女声；该口音没有非 compact 女声时，允许 compact 确认女声兜底（femaleOk 统一用于自动/手动/角色/清理/迁移/makeUtterance，englishVoices 两级展示，compact 仅兜底出现时可设为女声/试听并标注）。性别识别同时看 name+voiceURI，lang 泛化时从 voiceURI 解析 en-US/en-GB。男声/未知仍一律拒绝，无女声仍提示不播放，绝不回退系统默认；英美不串音。
 - 测试：JS 语法通过（2 script 块）；node 模拟 6/6（只有 compact Samantha 可选、有 enhanced 优先 enhanced、只有男声为空、lang=en 靠 URI 判定、英式 compact 不串美式、英式 compact 可用）。iPhone 真机未验证。未合并 main、未部署。
+
+## DeepSeek TTS Stella 试听测试页（独立，不改 index）
+- 新增 tts-test.html（8.4KB），未修改 index.html（仍 v40.32）及任何原有功能，未动 Supabase/数据库/RLS/Edge Functions/Secrets。
+- 接口核实（DeepSeek 官方文档 api-docs.deepseek.com/api/tts）：POST https://api.deepseek.com/v1/tools/tts，voice_id=stella（女声，默认）/tide（男声，本页不提供），format=wav/pcm；无语速参数，慢/正常/快用播放器 playbackRate 0.75/1/1.25 实现。
+- 页面：Key 临时密码输入（不保存、无 localStorage、刷新清除）、A–E 五句一键生成播放、可编辑文本、播放/暂停/继续/停止/重播、请求与播放状态、错误信息（含 CORS 拦截的明确说明）、生成耗时与音频大小显示；同文本重播复用已生成音频不重复请求计费。
+- 费用：官方约 $0.225/1万字符（限时价），五句 <300 字符可忽略。
+- 测试：JS 语法通过；源码无 tide、无 Key、无存储。真实生成与 iPhone Safari 播放未验证（需用户填 Key 在真机试）；若浏览器 CORS 拦截，页面会明确报错，届时需后端中转方案另行授权，不擅自改 Supabase。未合并 main、未部署。
