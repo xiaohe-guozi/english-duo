@@ -825,13 +825,28 @@ details.manage .manage-body{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;
   .course-tabs button{min-height:52px}
   .accent-seg button{min-height:36px;padding:6px 12px}
 }
+/* v39.9 单词页紧凑：顶部入口/词库切换/练习模式压缩，辅助区折叠；iPhone 竖屏优先，触控不低于 40px */
+.vocab-jump{gap:6px;margin:0 0 8px}
+.vocab-jump .chip{min-height:40px;padding:6px 8px;font-size:13.5px}
+.seg-card{padding:10px 12px;margin-bottom:10px}
+.seg-card .seg button{min-height:36px;padding:6px}
+.practice-grid{gap:6px;margin-top:8px}
+.practice-grid button{min-height:44px;padding:8px 2px;font-size:14px}
+.vocab-fold>summary{cursor:pointer;list-style:none;display:flex;align-items:center;gap:8px;min-height:44px;font-weight:800}
+.vocab-fold>summary::-webkit-details-marker{display:none}
+.vocab-fold>summary h2{margin:0;display:inline}
+.vocab-fold>summary .fold-hint{margin-left:auto;color:var(--dim);font-size:12.5px;font-weight:700;white-space:nowrap}
+.vocab-fold:not([open])>summary .fold-hint::after{content:"展开"}
+.vocab-fold[open]>summary .fold-hint::after{content:"收起"}
+.list-count{color:var(--dim);font-size:12.5px;margin:8px 0 0}
+@media(max-width:560px){.vocab-jump .chip{flex:1 1 64px}.practice-grid{gap:6px}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="topbar">
     <div class="logo" aria-hidden="true"><svg viewBox="0 0 48 48" width="46" height="46" role="img" aria-label="学习的小屋"><defs><linearGradient id="logoG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b6e5d"/><stop offset="1" stop-color="#1db489"/></linearGradient></defs><rect width="48" height="48" rx="14" fill="url(#logoG)"/><path d="M10 23 L24 11 L38 23" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="19.5" r="2.3" fill="#ffd166"/><path d="M24 37 C20 34.5 15.5 34 12 34.5 V25.5 C15.5 25 20 25.5 24 28 C28 25.5 32.5 25 36 25.5 V34.5 C32.5 34 28 34.5 24 37 Z" fill="#fff"/><path d="M24 28 V37" stroke="#0e7a5f" stroke-width="1.7" stroke-linecap="round"/></svg></div>
-    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v39.7 发音修复版</div></div>
+    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v39.9 单词页紧凑版</div></div>
     <div class="sync" id="syncBox" data-act="sync-now" title="点此立即同步 / 重试"><b id="syncState">未连接</b><span id="syncRoom"></span></div>
     <button class="theme-btn" data-act="theme-toggle" aria-label="切换主题：深色高级风 / 浅色清爽风" title="切换深色 / 浅色"><svg class="ic-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.2 5.2l1.7 1.7M17.1 17.1l1.7 1.7M18.8 5.2l-1.7 1.7M6.9 17.1l-1.7 1.7"/></svg><svg class="ic-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 14.6A8.4 8.4 0 1 1 9.4 3.8a6.9 6.9 0 0 0 10.8 10.8z"/></svg></button>
   </div>
@@ -3028,7 +3043,8 @@ var speakRateMode=["slow","fast"].indexOf(storeGet("duo:speakRate2"))>=0?storeGe
 var wrongHelpOpen=storeGet("duo:wrongHelp")!=="0"; /* 复习说明卡默认展开，收起后本地记住 */
 var spellOpen=false, spellSel={}, spellQuiz=null, spellLastFinished=""; /* 独立拼写练习（完全可选）：选词/测验状态只存内存，不进同步数据 */
 var WRONG_PAGE_SIZE=20;
-var listLimit = 120;
+var listLimit = 20; /* v39.9 单词本默认显示 20 个，显示更多每次 +20 */
+var dailyOpen=false, importOpen=false; /* v39.9 每日新词/导入辅助区默认折叠（界面状态，不进同步） */
 var vocabSearch = ""; /* 单词本搜索，只存内存 */
 var vocabCat="all"; /* 单词本分类筛选，只存内存 */
 var practice=null; /* 中译英/听音辨词/语境填空练习，只存内存、只练自己的 */
@@ -3932,8 +3948,13 @@ function pickVoice(lang,role){
   }
   if(!picked)picked=manualVoice(lang);
   if(!picked){
-    var vs=cachedVoices, best=null, bestScore=-1000;
+    var vs=cachedVoices, best=null, bestScore=-1000, wantLang=String(lang||"").replace(/_/g,"-").toLowerCase();
     for(var i=0;i<vs.length;i++){
+      /* v39.8 自动选音严格限定当前口音（美式 en-US / 英式 en-GB）：
+         另一口音即使是 enhanced 也不跨口音自动选择；当前口音无可用音时
+         picked 保持 null，交给 utterance.lang 对应的系统默认声音。
+         手动选择/角色绑定在上面已优先，不受此限制影响 */
+      if(voiceLangNorm(vs[i])!==wantLang)continue;
       var sc=voiceScore(vs[i],lang);
       if(sc>bestScore){ bestScore=sc; best=vs[i]; }
     }
@@ -3976,10 +3997,14 @@ function speakTextFor(text,kind){
      .replace(/\bsb\b/gi,"somebody").replace(/\bsth\b/gi,"something")
      .replace(/\s*&\s*/g," and ")
      /* v39.7 金额/百分比展开成词，不再被符号清洗删掉（价格、百分比是听力高频信息） */
-     .replace(/\$\s*(\d+(?:\.\d+)?)/g,"$1 dollars")
-     .replace(/£\s*(\d+(?:\.\d+)?)/g,"$1 pounds")
-     .replace(/¥\s*(\d+(?:\.\d+)?)/g,"$1 yuan")
-     .replace(/(\d+(?:\.\d+)?)\s*%/g,"$1 percent")
+     /* v39.8 金额支持千位分隔符（$1,200 / £1,500.50 / ¥10,000）：朗读前去掉逗号，
+        页面显示文字不变；小数与百分比处理保留 */
+     .replace(/(\$|£|¥)\s*(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)/g,function(m,sym,num){
+       return num.replace(/,/g,"")+" "+(sym==="$"?"dollars":sym==="£"?"pounds":"yuan");
+     })
+     .replace(/(\d{1,3}(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?)\s*%/g,function(m,num){
+       return num.replace(/,/g,"")+" percent";
+     })
      .replace(/%/g," percent ").replace(/\$/g," dollars ");
   SPEAK_FILLERS.forEach(function(f){ t=t.split(f[0]).join(f[1]); });
   t=t.replace(/_{2,}/g,", ")
@@ -4328,14 +4353,14 @@ function roleVoiceDesc(role){
 }
 function voiceAvailNoteHtml(){
   var vs=englishVoices();
-  if(vs.length===1)return '<div class="voice-warn">这台设备只提供 <b>1 个</b>英语发音人（'+esc(vs[0].name)+" · "+esc(String(vs[0].lang||"").replace(/_/g,"-"))+"），没法真正切换男女声或换另一个发音人——选来选去都是这个声音。角色 A/B 会共用它（不变调，靠对话上下文区分）。想多几个音色，可在系统设置里下载更多英语语音后回来选。</div>";
+  if(vs.length===1)return '<div class="voice-warn">这台设备只提供 <b>1 个</b>英语发音人（'+esc(vs[0].name)+" · "+esc(String(vs[0].lang||"").replace(/_/g,"-"))+"），没法真正切换男女声或换另一个发音人——选来选去都是这个声音。A、B 使用同一发音人时声音可能难以区分。想多几个音色，可在系统设置里下载更多英语语音后回来选。</div>";
   if(!vs.length)return '<div class="voice-warn">还没读到这台设备的发音人列表（iPhone Safari 经常要等一下或先点一次试听）。列表出来后这里会显示实际可用的发音人；在此之前句子用系统默认声音朗读。</div>';
   return "";
 }
 function roleNoteHtml(){
   if(!englishVoices().length)return "";
   if(voiceSame(pickVoice(accentLang(),"A"),pickVoice(accentLang(),"B")))
-    return '<p class="muted small" style="margin:8px 0 0">角色 A 与 B 当前是同一个发音人，不变调、靠对话上下文区分。想用两个不同的真人音色，在上面给 A、B 分别选不同的发音人即可。</p>';
+    return '<p class="muted small" style="margin:8px 0 0">A、B 使用同一发音人时声音可能难以区分，建议在上面给 A、B 分别绑定不同发音人。</p>';
   return '<p class="muted small" style="margin:8px 0 0">角色 A 与 B 已绑定不同发音人，对话连播和角色扮演会各用各的声音。</p>';
 }
 function voiceSettingsHtml(where){
@@ -4733,7 +4758,7 @@ function startPractice(mode){
 }
 function practiceCardHtml(p){
   var h='<div class="card" id="practiceCard"><h2>单词练习 · '+NAMES[p]+'</h2>'+
-    '<p class="muted small">五种练法共用同一份词库：优先练今日到期错词，答错进错词本并降掌握级，答对升一级。</p>'+
+    '<p class="muted small">优先练今日到期错词，答错进错词本，答对升一级。</p>'+
     '<div class="practice-grid">'+PRACTICE_MODES.map(function(m){
       var on=(practice&&practice.mode===m[0])||(m[0]==="spell"&&spellOpen);
       return '<button data-act="practice-mode" data-mode="'+m[0]+'" class="'+(on?"on":"")+'">'+m[1]+'</button>';
@@ -5739,7 +5764,7 @@ function render(){
       }
     }catch(e){}
   }
-  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v39.7 发音修复版";
+  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v39.9 单词页紧凑版";
   renderNav(); renderBanner();
   if(tab==="today")appEl.innerHTML=viewToday();
   else if(tab==="vocab")appEl.innerHTML=viewVocab();
@@ -5960,7 +5985,7 @@ function viewVocab(){
       var person=sel==="me"?me:partner();
       return '<button data-act="vocab-view" data-sel="'+sel+'" class="'+(p===person?"on":"")+'">'+(sel==="me"?"我的单词":"小伙伴的单词")+" · "+NAMES[person]+"（"+vocabOf(person).length+"）</button>";
     }).join("")+"</div>"+
-    '<p class="muted small" style="margin:8px 0 0">现在看的是 <b>'+NAMES[p]+"</b> 的单词本，两人可切换互相查看。"+(p!==me?"这是查看模式：只能看，不能改对方的记录。":"")+"</p></div>";
+    (p!==me?'<p class="muted small" style="margin:6px 0 0">查看模式：只能看，不能改对方的记录。</p>':"")+"</div>";
   h+=practiceCardHtml(p);
   h+=spellCardHtml(p);
   /* 背单词（右图式）：大单词+音标，先回想词义再四选一，想不起来看答案；选完进详情再点下一词 */
@@ -5969,7 +5994,7 @@ function viewVocab(){
   h+='<div class="card" id="vocabCard"><div class="row card-head"><h2 class="grow">背单词 · '+NAMES[p]+'</h2>'+
      autoSpeakBtn("vocab")+"</div>";
   h+='<div class="bar" style="margin-top:8px"><i style="width:'+(queueTotal?Math.round(queueDone/queueTotal*100):100)+'%"></i></div>';
-  h+='<p class="num-note">今日进度 '+queueDone+" / "+queueTotal+'：本轮背单词队列已答完 / 队列总数。队列 = 单词本到期复习 + 今日新词（按下面每日目标补足）；刷新或改目标后会按剩余词重新计数，所以它不等于全天累计答题数。</p>';
+  h+='<p class="num-note">本轮队列：到期复习 + 今日新词（不等于全天累计）。</p>';
   if(cur){
     var quiz=ensureVocabQuiz(cur,p), picked=quiz.picked, answered=picked!==null;
     var pickedRight=answered&&picked!=="answer"&&quiz.options[picked]&&quiz.options[picked].correct;
@@ -6026,7 +6051,7 @@ function viewVocab(){
      '<div class="wrong-stats"><span class="badge'+(dueWrongs.length?" amber":"")+'">今日待复习 '+dueWrongs.length+' 个</span>'+
      (overdueCount?'<span class="badge no">含逾期 '+overdueCount+' 个</span>':"")+
      '<span class="badge">共 '+wrongs.length+' 个错词</span></div>'+
-     '<p class="num-note">今日到期复习 '+dueWrongs.length+' 个：按艾宾浩斯排期今天到期或已逾期的错词（不含还没到期的）；「共 '+wrongs.length+' 个」是错词本全部错词。</p>'+
+     '<p class="num-note">今日到期含逾期；「共」为错词本全部。</p>'+
      (wrongs.length&&p===me?'<details class="manage"><summary>管理（清空错词本）</summary><div class="manage-body"><button class="btn sm danger" data-act="clear-wrong">清空错词本…</button><span class="muted small">清空要二次确认（输入「清空」）。</span></div></details>':"");
   var wcurId=wrongQueue[0], wcur=wcurId?state.wrong[p][wcurId]:null;
   if(wcur)migrateWrong(wcur);
@@ -6111,7 +6136,7 @@ function viewVocab(){
   function inBook(p,word){ return vocabOf(p).some(function(x){return x.word.toLowerCase()===word.toLowerCase();}); }
   var inMeCount=dWords.filter(function(w){return inBook(me,w.word);}).length;
   var inPaCount=dWords.filter(function(w){return inBook(partner(),w.word);}).length;
-  h+='<div class="card" id="dailyCard"><h2>每日新词</h2><p class="muted">每日新词推荐：每天自动出 20 个进阶新词（避开两人已学词），这是可选推荐，不代表必须全部完成，也不占用上面的每日新词目标。想背哪个就单独加哪个，不必整批导入；加入后从明天开始排进背单词队列。</p>';
+  h+='<div class="card" id="dailyCard"><details class="vocab-fold"'+(dailyOpen?" open":"")+'><summary><h2>每日新词</h2><span class="muted small">'+dLabel+' '+dWords.length+' 个 · 已加入 '+inMeCount+'</span><span class="fold-hint"></span></summary><p class="muted">每天推荐 20 个进阶新词，可选、不必全完成，不占每日目标；加入后明天排进队列。</p>';
   h+='<div class="daily-date">'+
      '<button class="btn sm line" data-act="daily-prev" aria-label="看前一天的新词">‹ 前一天</button>'+
      '<input type="date" id="dailyDateInput" value="'+dDate+'" max="'+t+'" aria-label="选择要看哪一天的新词">'+
@@ -6135,10 +6160,10 @@ function viewVocab(){
   if(dWords.length<20)h+='<p class="muted small">这一天能出的新词不足 20 个（词池里没学过的快用完了），先把这些加了。</p>';
   h+='<h3>整批导入这一天的 '+dWords.length+' 个</h3>'+
      '<div class="row"><button class="btn sm line" data-act="import-daily" data-date="'+dDate+'" data-sel="me">整批导入给'+NAMES[me]+'</button><button class="btn sm line" data-act="import-daily" data-date="'+dDate+'" data-sel="partner">整批导入给'+NAMES[partner()]+'</button><button class="btn sm ghost" data-act="import-daily" data-date="'+dDate+'" data-sel="both">两人一起整批导入</button></div>';
-  h+="</div>";
+  h+="</details></div>";
   /* import */
-  h+='<div class="card" id="importCard"><h2>导入单词</h2>'+
-     '<p class="muted">先选导入给谁，再选词包或粘贴自己的单词。已有词自动跳过，一次最多 2000 个。</p>'+
+  h+='<div class="card" id="importCard"><details class="vocab-fold"'+(importOpen||importPreview?" open":"")+'><summary><h2>导入单词</h2><span class="muted small">词包 / 粘贴 / 手动添加</span><span class="fold-hint"></span></summary>'+
+     '<p class="muted">先选导入给谁，再选词包或粘贴。已有词自动跳过，一次最多 2000 个。</p>'+
      '<div class="seg" style="margin-top:10px">'+[["me","只导入给我"],["partner","只导入给小伙伴"],["both","两人一起导入"]].map(function(o){
        return '<button data-act="import-target" data-sel="'+o[0]+'" class="'+(importTarget===o[0]?"on":"")+'">'+o[1]+"</button>";
      }).join("")+"</div>";
@@ -6158,7 +6183,7 @@ function viewVocab(){
   }
   h+='<h3>手动添加一个生词（给 '+NAMES[p]+"）</h3>"+
      '<div class="row"><input id="addWord" placeholder="英文单词" style="flex:1;min-width:110px"><input id="addPhon" placeholder="音标 /…/（可空）" style="flex:1;min-width:110px"><input id="addMean" placeholder="中文意思" style="flex:1.4;min-width:130px"><button class="btn sm ghost" data-act="add-word">添加</button></div>';
-  h+="</div>";
+  h+="</details></div>";
   /* list + clear */
   var allList=vocabOf(p).slice().sort(function(x,y){return x.word.localeCompare(y.word);});
   var catCounts={}; VOCAB_CATS.forEach(function(c){ catCounts[c[0]]=c[0]==="all"?allList.length:
@@ -6172,7 +6197,7 @@ function viewVocab(){
      '<div class="chips">'+VOCAB_CATS.map(function(c){
        return '<button class="chip sel-chip'+(vocabCat===c[0]?" on":"")+'" data-act="vocab-cat" data-cat="'+c[0]+'">'+c[1]+" "+catCounts[c[0]]+"</button>";
      }).join("")+"</div>"+
-     '<p class="muted small" style="margin:8px 0 0">分类按词库来源、错次和掌握级推导；掌握级分陌生/模糊/熟悉/掌握/长期掌握，答题自动升降。</p>'+
+     '<p class="muted small" style="margin:6px 0 0">分类按来源、错次和掌握级推导。</p>'+
      '<input id="vocabSearch" placeholder="搜索单词或中文意思" autocomplete="off" value="'+esc(vocabSearch)+'" style="margin-top:10px" aria-label="搜索单词本">'+
      (searchQ?'<p class="muted small" style="margin:6px 0 0">搜索「'+esc(vocabSearch.trim())+'」找到 '+list.length+' 个</p>':"");
   if(list.length){
@@ -6183,13 +6208,14 @@ function viewVocab(){
        '<span class="muted small">清空要二次确认（输入「清空」），建议先导出一份备份。</span></div></details>';
   }
   if(!list.length)h+='<p class="muted">'+(searchQ?"没找到匹配的词，换个关键词试试。":"还没有单词，先导入一个词包吧。")+'</p>';
+  if(list.length)h+='<p class="list-count">已显示 '+Math.min(listLimit,list.length)+' / '+list.length+' 个</p>';
   h+=list.slice(0,listLimit).map(function(w){
     var status=!w.introduced?"新词":(w.due&&w.due<=t?"今天复习":"下次 "+(w.due||"").slice(5));
     return '<div class="wrow"><div class="grow"><span class="w">'+esc(w.word)+'</span> <span class="p">'+esc(w.phonetic||phoneticOf(w.word,""))+'</span> '+masteryBadge(p,w)+'<div class="m">'+esc(w.meaning)+'</div></div>'+
       '<span class="badge">'+status+'</span><button class="iconbtn" data-act="speak" data-text="'+esc(w.word)+'" aria-label="发音">'+SPK+'</button>'+
       (p===me?'<button class="iconbtn" data-act="del-word" data-id="'+esc(w.id)+'" aria-label="删除">🗑</button>':"")+'</div>';
   }).join("");
-  if(list.length>listLimit)h+='<button class="btn line" style="width:100%;margin-top:12px" data-act="list-more">显示更多（已显示 '+listLimit+" / "+list.length+"）</button>";
+  if(list.length>listLimit)h+='<button class="btn line" style="width:100%;margin-top:10px" data-act="list-more">显示更多（已显示 '+Math.min(listLimit,list.length)+' / '+list.length+' 个）</button>';
   h+="</div>";
   return h;
 }
@@ -8300,7 +8326,7 @@ document.addEventListener("change",function(e){
 });
 document.addEventListener("input",function(e){
   if(!e.target||!e.target.id)return;
-  if(e.target.id==="vocabSearch"){ vocabSearch=e.target.value; listLimit=120; render(); return; }
+  if(e.target.id==="vocabSearch"){ vocabSearch=e.target.value; listLimit=20; render(); return; }
   if(e.target.id==="rpInput")rpState.draft=e.target.value;
   if(e.target.id==="aiChatInput")aiDraftChat=e.target.value;
   if(e.target.id==="aiSpeakInput")aiDraftSpeak=e.target.value;
@@ -9411,6 +9437,7 @@ document.addEventListener("click",function(e){
   else if(act==="modal-close"){ closeModal(); }
   /* vocab */
   else if(act==="vocab-jump"){
+    if(el.getAttribute("data-target")==="dailyCard"&&!dailyOpen){ dailyOpen=true; render(); }
     var jt=$(el.getAttribute("data-target"));
     if(jt){ try{ jt.scrollIntoView({behavior:"smooth",block:"start"}); }catch(e){ jt.scrollIntoView(); } }
   }
@@ -9442,11 +9469,11 @@ document.addEventListener("click",function(e){
     if(practice.mode==="listen"&&practice.idx<practice.list.length)speak(practice.list[practice.idx].word,cardAccent);
   }
   else if(act==="practice-close"){ practice=null; render(); }
-  else if(act==="vocab-cat"){ vocabCat=el.getAttribute("data-cat")||"all"; listLimit=120; render(); }
+  else if(act==="vocab-cat"){ vocabCat=el.getAttribute("data-cat")||"all"; listLimit=20; render(); }
   else if(act==="vocab-view"){ stopSpeak();
     vocabView=el.getAttribute("data-sel")==="me"?me:partner();
     importTarget=el.getAttribute("data-sel")==="me"?"me":"partner";
-    listLimit=120; wrongQueue=[]; wrongFlipped=false; wrongPicked=null; wrongGradeMsg=""; wrongMasteredPending=false; wrongRequeuePending=false; wrongPage=1; wrongListMode="due"; cardTab="col";
+    listLimit=20; wrongQueue=[]; wrongFlipped=false; wrongPicked=null; wrongGradeMsg=""; wrongMasteredPending=false; wrongRequeuePending=false; wrongPage=1; wrongListMode="due"; cardTab="col";
     spellOpen=false; spellQuiz=null; spellSel={}; spellLastFinished=""; practice=null; vocabCat="all";
     resetQueue(); render();
   }
@@ -9648,19 +9675,19 @@ document.addEventListener("click",function(e){
     state.settings.dailyNew[vocabView]=n; state.settingsTs[vocabView]=Date.now();
     resetQueue(); saveSoon(); render(); toast(NAMES[vocabView]+" 每天背 "+n+" 个新词，已立刻生效");
   }
-  else if(act==="import-target"){ importTarget=el.getAttribute("data-sel"); render(); }
-  else if(act==="import-pack"){
+  else if(act==="import-target"){ importOpen=true; importTarget=el.getAttribute("data-sel"); render(); }
+  else if(act==="import-pack"){ importOpen=true;
     var pack=WORD_PACKS.filter(function(x){return x.id===el.getAttribute("data-id");})[0]; if(!pack)return;
     var res=importWords(pack.words,targetsFor(importTarget),t);
     resetQueue(); saveSoon(); render();
     toast("已导入给"+targetLabel(importTarget)+"：新增 "+res.added+" 个"+(res.skipped?"，跳过已有 "+res.skipped+" 个":""));
   }
-  else if(act==="daily-prev"){ dailyDate=addDays(dailyDate||t,-1); render(); }
-  else if(act==="daily-next"){
+  else if(act==="daily-prev"){ dailyOpen=true; dailyDate=addDays(dailyDate||t,-1); render(); }
+  else if(act==="daily-next"){ dailyOpen=true;
     var nd=addDays(dailyDate||t,1); dailyDate=nd>t?t:nd; render();
   }
-  else if(act==="daily-today"){ dailyDate=t; render(); }
-  else if(act==="add-daily-one"){
+  else if(act==="daily-today"){ dailyOpen=true; dailyDate=t; render(); }
+  else if(act==="add-daily-one"){ dailyOpen=true;
     var oneDate=el.getAttribute("data-date"), oneWord=(el.getAttribute("data-word")||"").toLowerCase();
     var one=dailyWordsFor(oneDate).filter(function(x){return x.word.toLowerCase()===oneWord;})[0];
     if(!one){ toast("这个词找不到了，刷新一下再试"); return; }
@@ -9670,25 +9697,25 @@ document.addEventListener("click",function(e){
     toast(rOne.added?("✓ "+one.word+" 已加入"+(oneSel==="me"?"我的":targetLabel(oneSel)+"的")+"单词本，明天开始复习")
                     :(one.word+" 已经在单词本里了，不用重复加"));
   }
-  else if(act==="import-daily"){
+  else if(act==="import-daily"){ dailyOpen=true;
     var words=dailyWordsFor(el.getAttribute("data-date"));
     var sel=el.getAttribute("data-sel");
     var r2=importWords(words,targetsFor(sel),addDays(t,1));
     saveSoon(); render();
     toast("每日新词已导入给"+targetLabel(sel)+"：新增 "+r2.added+" 个，明天开始复习"+(r2.skipped?"（已有 "+r2.skipped+" 个跳过）":""));
   }
-  else if(act==="import-preview"){
+  else if(act==="import-preview"){ importOpen=true;
     var parsed=parseImportText($("importText").value);
     if(!parsed.length){ toast("没识别到单词，检查一下格式"); return; }
     importPreview=parsed; render();
   }
-  else if(act==="import-confirm"){
+  else if(act==="import-confirm"){ importOpen=true;
     if(!importPreview)return;
     var r3=importWords(importPreview,targetsFor(importTarget),t);
     importPreview=null; resetQueue(); saveSoon(); render();
     toast("已导入给"+targetLabel(importTarget)+"：新增 "+r3.added+" 个"+(r3.skipped?"，跳过已有 "+r3.skipped+" 个":""));
   }
-  else if(act==="add-word"){
+  else if(act==="add-word"){ importOpen=true;
     var word=($("addWord").value||"").trim(), mean=($("addMean").value||"").trim(), phon=($("addPhon").value||"").trim();
     if(!word){ toast("先填英文单词"); return; }
     if(phon&&phon[0]!=="/")phon="/"+phon+"/";
@@ -9734,7 +9761,7 @@ document.addEventListener("click",function(e){
     vocabOf(vocabView).forEach(function(w){ state.vocabDeleted[w.id]=Math.max(Date.now(),(w.ts||0)+1,(state.vocabDeleted[w.id]||0)+1); });
     state.vocab[vocabView]=[]; closeModal(); resetQueue(); saveSoon(); render(); toast("已清空 "+NAMES[vocabView]+" 的单词本");
   }
-  else if(act==="list-more"){ listLimit+=200; render(); }
+  else if(act==="list-more"){ listLimit+=20; render(); }
   else if(act==="wrong-start"){
     if(!guardOwn(vocabView))return;
     /* 今日队列只含到期/逾期词，逾期越久越靠前（wrongDueList 已排序） */
@@ -10008,7 +10035,7 @@ document.addEventListener("click",function(e){
   else if(act==="exam-module"){ stopSpeak(); courseTrack="exam"; examModule=el.getAttribute("data-m")||"home"; examTopic=""; render(); scrollTopNow(); }
   else if(act==="exam-topic"){ stopSpeak(); examTopic=el.getAttribute("data-id")||""; render(); scrollTopNow(); }
   else if(act==="exam-show"){ var sid=el.getAttribute("data-id"); examShow[sid]=!examShow[sid]; render(); }
-  else if(act==="exam-vocab"){ stopSpeak(); vocabCat=el.getAttribute("data-cat")||"all"; vocabView=me; listLimit=120; tab="vocab"; render(); scrollTopNow(); }
+  else if(act==="exam-vocab"){ stopSpeak(); vocabCat=el.getAttribute("data-cat")||"all"; vocabView=me; listLimit=20; tab="vocab"; render(); scrollTopNow(); }
   else if(act==="rec-pick"){
     var rfield=el.getAttribute("data-field"), rkey2=el.getAttribute("data-key"), roi=+el.getAttribute("data-oi");
     /* v38.2 首次作答定分：已有记录忽略改选，不重复升降掌握级；重做整组才是新一轮 */
