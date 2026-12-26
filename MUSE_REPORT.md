@@ -35,3 +35,7 @@
 2. preserveQueue隔离: 原无条件按vocabView追加,只导伙伴也会动当前队列。改为preserveQueue(targets),目标不含vocabView直接返回;词包/预览/粘贴传targetsFor(importTarget),手动添加传[vocabView]。只伙伴不变,本人/两人保留追加,无新增add为空队列不变。
 3. 报告历史: 恢复v40.9-11,追加v40.12与本节;以后追加不覆盖。
 测试(模拟): 语法通过,preserveQueue目标判断模型;真机未验证。未合并未部署。
+
+## v40.14 第三批AI草稿语音
+新增:1草稿直存/清空取消在途自动保存定时器,旧内容不复活(已有:v2房间隔离/v1不迁移) 2speak/speakSeq启动先停单词音频+cancel合成,单实例 3暂停时句已结束则继续走下一句,不重读上一句(speakSeq/speakOne) 4批改四处加draftStillSame内容版本校验,切题/改内容旧结果不覆盖(已有:aiClaim冻结owner/room/gen)
+测试(模拟):语法通过,守卫源码核查;真机语音时序未验证。未合并未部署。

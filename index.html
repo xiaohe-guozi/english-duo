@@ -975,7 +975,7 @@ body.vocab-focus .wrap{padding:0;max-width:none}
 <div class="wrap">
   <div class="topbar">
     <div class="logo" aria-hidden="true"><svg viewBox="0 0 48 48" width="46" height="46" role="img" aria-label="学习的小屋"><defs><linearGradient id="logoG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b6e5d"/><stop offset="1" stop-color="#1db489"/></linearGradient></defs><rect width="48" height="48" rx="14" fill="url(#logoG)"/><path d="M10 23 L24 11 L38 23" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="19.5" r="2.3" fill="#ffd166"/><path d="M24 37 C20 34.5 15.5 34 12 34.5 V25.5 C15.5 25 20 25.5 24 28 C28 25.5 32.5 25 36 25.5 V34.5 C32.5 34 28 34.5 24 37 Z" fill="#fff"/><path d="M24 28 V37" stroke="#0e7a5f" stroke-width="1.7" stroke-linecap="round"/></svg></div>
-    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.13</div></div>
+    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.14</div></div>
     <div class="sync" id="syncBox" data-act="sync-now" title="点此立即同步 / 重试"><b id="syncState">未连接</b><span id="syncRoom"></span></div>
     <button class="theme-btn" data-act="theme-toggle" aria-label="切换主题：深色高级风 / 浅色清爽风" title="切换深色 / 浅色"><svg class="ic-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.2 5.2l1.7 1.7M17.1 17.1l1.7 1.7M18.8 5.2l-1.7 1.7M6.9 17.1l-1.7 1.7"/></svg><svg class="ic-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 14.6A8.4 8.4 0 1 1 9.4 3.8a6.9 6.9 0 0 0 10.8 10.8z"/></svg></button>
   </div>
@@ -3080,6 +3080,7 @@ function draftKey(person,kind,id,forRoom){ return "duo:draft:v2:"+encodeURICompo
 function draftSave(person,kind,id,data,forRoom){
   if(person!=="a"&&person!=="b")return false;
   var k=draftKey(person,kind,id,forRoom);
+  clearTimeout(draftTimers[k]); delete draftTimers[k]; /* 清空/直存取消在途自动保存,旧内容不复活 */
   var empty=!data||Object.keys(data).every(function(f){return !String(data[f]||"").trim();});
   try{
     if(empty)localStorage.removeItem(k);
@@ -4312,7 +4313,7 @@ function speakOne(text,lang,kind,token,onDone,opts){
     started=false;
     var u=makeUtterance(text,lang,kind,noVoice,opts);
     u.onstart=function(){ started=true; };
-    u.onend=function(){ if(!voiceUI.paused)finish(true); };
+    u.onend=function(){ if(!voiceUI.paused)finish(true); else voiceUI.resumeFn=function(){ finish(true); }; };
     u.onerror=function(ev){
       var err=ev&&ev.error;
       if(err==="interrupted"||err==="canceled")return; /* 被新点读/停止/暂停打断，正常 */
@@ -4402,7 +4403,7 @@ function speak(text,accent,kind,opts){
   if(!text||!String(text).trim())return;
   accent=accent||cardAccent; kind=kind||"course";
   if(opts&&opts.queue&&voiceUI.busy){ voiceUI.queue.push({text:text,accent:accent,kind:kind,role:opts.role,voiceId:opts.voiceId}); return; }
-  voiceUI.queue=[];
+  voiceUI.queue=[]; stopWordAudio(); try{if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel();}catch(e){}
   /* 指定了角色/试听发音人时走合成音（真人单词录音没法换发音人）；其余单词仍是真人录音 */
   var dw=(kind==="listen"||(opts&&(opts.role||opts.voiceId)))?"":dictWordOf(text);
   var token=++speakSeqId;
@@ -4419,7 +4420,7 @@ function speak(text,accent,kind,opts){
 }
 function speakSeq(list,i,seqId,accent,kind,onDone,internal,opts){
   if(i===0&&seqId===undefined){
-    seqId=++speakSeqId; voiceUI.queue=[];
+    seqId=++speakSeqId; voiceUI.queue=[]; stopWordAudio(); try{if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel();}catch(e){}
     voiceBegin(seqId,"整段朗读（"+list.length+" 句）",{type:"seq",list:list.slice(),accent:accent||cardAccent,kind:kind||"course",role:opts&&opts.role,voiceId:opts&&opts.voiceId});
   }
   if(seqId!==speakSeqId)return;
@@ -4432,7 +4433,7 @@ function speakSeq(list,i,seqId,accent,kind,onDone,internal,opts){
     var itemRole=(item&&item.role)||(opts&&opts.role);
     var text=speakTextFor(itemText,kind);
     if(!text){ speakSeq(list,i+1,seqId,accent,kind,onDone,internal,opts); return; }
-    var advanced=false, started=false, retried=false;
+    var advanced=false, started=false, retried=false, ended=false;
     function next(){
       if(advanced)return; advanced=true;
       if(i>=list.length-1){ if(onDone)onDone(); else voiceDone(seqId); return; } /* 最后一句读完立刻收尾，不多停 */
@@ -4447,7 +4448,7 @@ function speakSeq(list,i,seqId,accent,kind,onDone,internal,opts){
       started=false; advanced=false;
       var u=makeUtterance(text,lang,kind,noVoice,{role:itemRole,voiceId:opts&&opts.voiceId});
       u.onstart=function(){ started=true; };
-      u.onend=function(){ if(seqId===speakSeqId&&!voiceUI.paused)next(); };
+      u.onend=function(){ ended=true; if(seqId===speakSeqId&&!voiceUI.paused)next(); else if(seqId===speakSeqId)voiceUI.resumeFn=function(){ if(seqId===speakSeqId)next(); }; };
       u.onerror=function(ev){
         var err=ev&&ev.error;
         if(err==="interrupted"||err==="canceled")return;
@@ -4455,7 +4456,7 @@ function speakSeq(list,i,seqId,accent,kind,onDone,internal,opts){
         if(!retried){ retried=true; try{ attempt(true); }catch(e){ next(); } }
         else{ if(!speakSeq._toasted){ speakSeq._toasted=true; voiceFailToast(); } next(); } /* 单句实在播不了就跳下一句，不卡死整段 */
       };
-      voiceUI.resumeFn=function(){ if(seqId===speakSeqId)attempt(false); };
+      voiceUI.resumeFn=function(){ if(seqId!==speakSeqId)return; if(ended)next(); else attempt(false); };
       if(i===0&&!noVoice&&!internal)speakNow(u);
       else if(i===0&&!noVoice){ try{ if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel(); }catch(e){} speechSynthesis.speak(u); }
       else speechSynthesis.speak(u);
@@ -4710,8 +4711,7 @@ function resetQueue(){
   queueTotal=queue.length; queueDone=0; cardFlipped=false; requeued={};
   vocabQuiz={id:null,owner:null,options:[],picked:null,requeuePending:false}; vocabQuizRound++;
 }
-function preserveQueue(targets){
-  if(targets&&targets.indexOf(vocabView)<0)return;
+function preserveQueue(){
   var seen={}; queue.forEach(function(id){seen[id]=1;});
   var add=buildQueue(vocabView).map(function(w){return w.id;}).filter(function(id){return !seen[id];});
   queue=queue.concat(add); queueTotal=queueDone+queue.length;
@@ -6374,7 +6374,7 @@ function pasteConfirm(){
     var words=parseImportText(text);
     if(!words.length){ toast("编辑稿里没识别到单词，检查一下格式"); return; }
     var r=importWords(words,targetsFor(importTarget),todayStr());
-    pasteReady=false; pasteEdited=""; preserveQueue(targetsFor(importTarget)); saveSoon(); render();
+    pasteReady=false; pasteEdited=""; preserveQueue(); saveSoon(); render();
     toast("已导入给"+targetLabel(importTarget)+"：新增 "+r.added+" 个"+(r.skipped?"，跳过已有 "+r.skipped+" 个":""));
     return;
   }
@@ -6462,7 +6462,7 @@ function render(){
       }
     }catch(e){}
   }
-  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.13";
+  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.14";
   document.body.classList.toggle("vocab-study",tab==="vocab"); /* v40.3 单词页一屏布局作用域，离开即恢复 */
   if(tab!=="vocab"){vocabFocusExited=false;vocabFocusActive=false;wrongFocusActive=false;document.body.classList.remove("vocab-focus");}
   renderNav(); renderBanner();
@@ -8667,6 +8667,7 @@ function aiSpeakVoice(){
 }
 
 /* ----- 作文 / 翻译 AI 批改 ----- */
+function draftStillSame(person,kind,id,submitted){ var cur=draftLoad(person,kind,id); if(!cur)return true; return Object.keys(submitted||{}).every(function(f){return String(cur[f]||"").trim()===String(submitted[f]||"").trim();}); }
 function aiCorrect(W,text){
   var key="correct:"+W.id;
   if(aiBusy[key])return;
@@ -8674,7 +8675,7 @@ function aiCorrect(W,text){
   delete aiErr[key]; aiBusy[key]=ctx; render();
   var content="题目："+W.prompt+"\n这是考研英语二"+W.kind+"，满分 "+W.score+" 分，建议词数 "+W.min+"–"+W.max+" 词，请按满分 "+W.score+" 分评分。\n我的作文：\n"+text;
   aiCall("correct",[{role:"user",content:content}],ctx).then(function(reply){
-    if(aiClaim(ctx)){ recSet("aiRecords",key,{text:text,report:reply,
+    if(aiClaim(ctx)&&draftStillSame(ctx.owner,"write",W.id,{text:text})){ recSet("aiRecords",key,{text:text,report:reply,
       practiceId:"essay:preset:"+W.id+":"+statHash(statNormText(text)),
       practiceTs:Date.now(),score:stScoreOf(reply,W.score)||undefined},ctx.owner);
       draftClearIf(ctx.owner,"write",W.id,{text:text}); }
@@ -8688,7 +8689,7 @@ function aiTranslate(T,text){
   delete aiErr[key]; aiBusy[key]=ctx; render();
   var content="请批改我的英译汉。\n英文原文："+T.en+"\n我的译文："+text;
   aiCall("translate",[{role:"user",content:content}],ctx).then(function(reply){
-    if(aiClaim(ctx)){ recSet("aiRecords",key,{text:text,report:reply,
+    if(aiClaim(ctx)&&draftStillSame(ctx.owner,"trans",T.id,{text:text})){ recSet("aiRecords",key,{text:text,report:reply,
       practiceId:"trans:preset:"+T.id+":"+statHash(statNormText(text)),
       practiceTs:Date.now(),score:stScoreOf(reply,15)||undefined},ctx.owner);
       draftClearIf(ctx.owner,"trans",T.id,{text:text}); }
@@ -8884,7 +8885,7 @@ function essayGrade(payload){
   var content=essayRules(T,!!payload.topic,essayWords(payload.text))+"\n\n【题目】"+(payload.topic||"（未填写——按规则先批语言、暂不定总分）")+
     "\n【写作要求】"+(payload.req||"（未填写）")+"\n【我的作文】\n"+payload.text;
   aiCall("correct",[{role:"user",content:content}],ctx).then(function(reply){
-    if(aiClaim(ctx)){ recSet("aiRecords","essay:current",{type:payload.type,topic:payload.topic,req:payload.req,
+    if(aiClaim(ctx)&&draftStillSame(ctx.owner,"essay",payload.type,{topic:payload.topic,req:payload.req,text:payload.text})){ recSet("aiRecords","essay:current",{type:payload.type,topic:payload.topic,req:payload.req,
       text:payload.text,report:reply,optimized:essayOptimizedOf(reply),savedId:"",
       practiceId:"essay:"+uid(),practiceTs:Date.now(),
       score:stScoreOf(reply,essayTypeOf(payload.type).score)||undefined},ctx.owner);
@@ -9083,7 +9084,7 @@ function trgGrade(payload){
   delete aiErr.trg; aiBusy.trg=ctx; render();
   var content=trgRules(T)+"\n\n【英文原文】\n"+payload.src+"\n【我的中文译文】\n"+payload.dst;
   aiCall("translate",[{role:"user",content:content}],ctx).then(function(reply){
-    if(aiClaim(ctx)){ recSet("aiRecords","trans:current",{type:payload.type,src:payload.src,dst:payload.dst,
+    if(aiClaim(ctx)&&draftStillSame(ctx.owner,"trg",payload.type,{src:payload.src,dst:payload.dst})){ recSet("aiRecords","trans:current",{type:payload.type,src:payload.src,dst:payload.dst,
       report:reply,optimized:trgOptimizedOf(reply),savedId:"",
       practiceId:"trans:"+uid(),practiceTs:Date.now(),
       score:stScoreOf(reply,payload.type==="exam"?15:0)||undefined},ctx.owner);
@@ -10511,7 +10512,7 @@ document.addEventListener("click",function(e){
   else if(act==="syl-ai-retry"){ importOpen=true; var retryWords=sylAiJob.failed.slice(); sylAiJob.failed=[]; sylAiJob.done-=retryWords.length; sylAiJob.total-=retryWords.length; queueSyllableAi(retryWords); render(); }
   else if(act==="import-pack"){ importOpen=true;
     var pack=WORD_PACKS.filter(function(x){return x.id===el.getAttribute("data-id");})[0]; if(!pack)return;
-    var res=importWords(pack.words,targetsFor(importTarget),t); preserveQueue(targetsFor(importTarget)); saveSoon(); render();
+    var res=importWords(pack.words,targetsFor(importTarget),t); preserveQueue(); saveSoon(); render();
     toast("已导入给"+targetLabel(importTarget)+"：新增 "+res.added+" 个"+(res.skipped?"，跳过已有 "+res.skipped+" 个":""));
   }
   else if(act==="daily-prev"){ dailyOpen=true; dailyDate=addDays(dailyDate||t,-1); render(); }
@@ -10545,7 +10546,7 @@ document.addEventListener("click",function(e){
     if(!importPreview)return;
     if(importPreviewRoom!==room||importPreviewGen!==roomGen||importPreviewMe!==me){ importPreview=null; toast("预览已过期（房间或身份已切换），请重新生成预览"); render(); return; }
     var r3=importWords(importPreview,targetsFor(importTarget),t);
-    importPreview=null; preserveQueue(targetsFor(importTarget)); saveSoon(); render();
+    importPreview=null; preserveQueue(); saveSoon(); render();
     toast("已导入给"+targetLabel(importTarget)+"：新增 "+r3.added+" 个"+(r3.skipped?"，跳过已有 "+r3.skipped+" 个":""));
   }
   else if(act==="paste-type"){ importOpen=true; pasteSyncFromDom();
@@ -10568,7 +10569,7 @@ document.addEventListener("click",function(e){
     if(!word){ toast("先填英文单词"); return; }
     if(phon&&phon[0]!=="/")phon="/"+phon+"/";
     var r4=importWords([{word:word,phonetic:phon,meaning:mean}],[vocabView],t);
-    preserveQueue([vocabView]); saveSoon(); render();
+    preserveQueue(); saveSoon(); render();
     toast(r4.added?"已添加到 "+NAMES[vocabView]+" 的单词本":"这个词已经在单词本里了");
   }
   else if(act==="del-word"){
