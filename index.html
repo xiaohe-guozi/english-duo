@@ -202,7 +202,7 @@ input.ob-bad{border-color:var(--bad)!important;outline:2px solid var(--pink)}
 .quiz-opt .pos{display:block;color:#6b6178;font-size:13.5px;margin-bottom:2px}
 .quiz-opt .txt{font-size:18px;line-height:1.45}
 .quiz-opt:not(:disabled):active{border-color:rgba(42,36,51,.25)}
-.quiz-opt.right{background:#dff2e7;border-color:#12b981}
+.quiz-opt.right{font-weight:800;font-size:17px;box-shadow:0 0 0 2px var(--green,#0a7a5c) inset;background:#dff2e7;border-color:#12b981}
 .quiz-opt.wrongpick{background:#ffe9e2;border-color:#f04438}
 .quiz-opt.dim{opacity:.55}
 .quiz-opt:disabled{cursor:default}
@@ -314,7 +314,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--teal);outline:2.5px s
 .quiz-opt{background:var(--bg);border-color:var(--line);color:var(--ink)}
 .quiz-opt .pos{color:var(--dim)}
 .quiz-opt:not(:disabled):active{border-color:var(--teal)}
-.quiz-opt.right{background:var(--mint);border-color:var(--teal)}
+.quiz-opt.right{font-weight:800;font-size:17px;box-shadow:0 0 0 2px var(--green,#0a7a5c) inset;background:var(--mint);border-color:var(--teal)}
 .quiz-opt.wrongpick{background:var(--pink);border-color:var(--bad)}
 .result-line.ok{color:var(--teal-d)}
 .result-line.bad{color:var(--bad)}
@@ -6735,14 +6735,8 @@ function viewVocab(){
           '<div class="vf-foot"><div class="vf-nextrow single">'+
           '<button class="next" data-act="vocab-answer">看答案</button>'+
           '</div></div></div>';
-    }else if(!fquiz.detailShown&&typeof fpicked==="number"){
-      fh+=syllableHtml(cur)+fopts+
-         '<p class="result-line '+((fpickedRight&&!fquiz.regradedWrong)?"ok":"bad")+'">'+
-         (fpickedRight?"✓ 选对了，间隔拉长":"✕ 选错了，正确释义已标绿，该词已进错词本")+"</p></div>"+
-         '<div class="vf-foot"><div class="vf-nextrow single">'+
-         '<button class="next" data-act="vocab-detail">'+(fpickedRight?"看答案":"继续")+'</button>'+
-         '</div></div></div>';
     }else{
+      fh+=fopts;
       fh+=syllableHtml(cur)+'<p class="result-line '+((fpickedRight&&!fquiz.regradedWrong)?"ok":"bad")+'">'+
          (fquiz.regradedWrong?"↩ 已改判记错，已进错词本"+(fquiz.requeuePending?"，本轮还会再出现一次":"，按艾宾浩斯排期复习")
           :fpicked==="grade-known"?"✓ 认识，间隔拉长"
