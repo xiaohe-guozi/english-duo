@@ -159,3 +159,9 @@ C真机待验:iPhone发音与悬浮条位置
 - 根因：pickVoice 无合格音时返回 null 后 makeUtterance 不指定 voice，系统默认可能是男声；重试 attempt(true) 同样绕过；手动槽可存男声/未知。
 - 修复：voiceGender/isQualifiedFemale 统一门（确认女声+非compact+口音匹配+非 novelty）；自动/手动/角色/试听/下拉/指定全部过门；旧男声/未知/compact 槽清理；makeUtterance 无合格女声返回 null，speakOne/speakSeq 明确提示下载增强版女声且不播放；重试 attempt(false) 不绕过；设置只展示合格女声，当前发音人显示名称/口音/音质/手动自动，缺失明确提示。单词有道优先、失败回退合格女声（无则提示）。
 - 测试：语法通过；node 模拟 8/8（美/英女声、只有男声、compact 女声、跨口音、未知、Google US、手动男声清理）。iPhone 真机未验证，不宣称通过。
+
+## v40.32 修女声判定误杀（iPhone Samantha）
+- 现象：用户 iPhone 已下载并选中 Samantha（优化音质），网页美式女声下拉仍显示「没有提供 en-US 发音人」。
+- 根因：iPhone Safari 常只把 Samantha 等女声以 compact voiceURI 暴露给网页（系统优化版不一定进 getVoices），v40.31 isQualifiedFemale 一刀切排除 compact，导致确认女声也被误杀、无音可播；另 lang 为泛 en 或名称本地化时严格匹配也会误杀。
+- 修复：分级判定——优先非 compact 确认女声；该口音没有非 compact 女声时，允许 compact 确认女声兜底（femaleOk 统一用于自动/手动/角色/清理/迁移/makeUtterance，englishVoices 两级展示，compact 仅兜底出现时可设为女声/试听并标注）。性别识别同时看 name+voiceURI，lang 泛化时从 voiceURI 解析 en-US/en-GB。男声/未知仍一律拒绝，无女声仍提示不播放，绝不回退系统默认；英美不串音。
+- 测试：JS 语法通过（2 script 块）；node 模拟 6/6（只有 compact Samantha 可选、有 enhanced 优先 enhanced、只有男声为空、lang=en 靠 URI 判定、英式 compact 不串美式、英式 compact 可用）。iPhone 真机未验证。未合并 main、未部署。
