@@ -136,3 +136,21 @@ C真机待验:iPhone发音与悬浮条位置
 - 新项目 lohybugkqcaucnpoamwj (ap-southeast-1), 前端URL/key已切换
 - 旧1225已备份 hidden_files/room1225-backup-before-sg-migration.json, vocab a3038 b3037 wrong a40 b42
 - ai-proxy新项目实测200; sync-proxy pull 200空, push返回保存失败, 疑新表service_role缺grant, 需用户SQL授权后重推核对, 未部署
+
+## v40.29 全站 Bug 排查（只查不改）
+- 基线：本地 v40.29 index.html（997KB），JS 语法通过（2 个 script 块）。
+- 发音女声：男声入口已删，pickVoice 强制 role=null，角色 A/B 绑定 UI 已隐藏（if(false)），全站句子走 female 槽；compact 手动/自动均拒绝。潜在：roleVoice 旧存储与死代码仍在，不影响播放；自动选音为空时系统默认声音性别不可控，界面已明示。
+- 有道回退：单词 type1英/type2美，onerror/超时3s/play拒绝均回退合成，暂停时不抢声。潜在：对话中单个单词也走有道（角色不换音），与注释略不一致但符合单词真人优先；真机网络下有道加载速度未验证。
+- 折叠面板：默认折叠、原位展开、无 scrollIntoView 跳底（面板路径），切换保持展开；发音人列表默认折叠。
+- 新加坡同步：旧项目 URL/key 无残留，sync/ai 均走新 SB_URL；实测 sync pull 200（1.57MB，约2.8s），数据 vocab 3038/3037、wrong 40/42 与迁移一致；ai-proxy 错房间码 403（函数可达）。潜在：整包 1.57MB 每次轮询全量拉取，弱网仍慢；无 CAS 并发覆盖风险仍在（需后端）。
+- AI：前端四入口均注入规则上下文。注意新 ai-proxy 系统提示词为简化版（部署时粘贴的短版），靠前端注入规则补齐，批改质量真机/实测未验证，建议后续把旧版完整提示词同步到新函数。
+- 专注页：fixed 全屏 100dvh、中间内部滚动、底部安全区、voice-bar 避让；vocabCard/wrongCard id 在专注/普通模板各一份但互斥渲染。真机观感未验证。
+- 词性：normPos 覆盖全部释义显示，云端 1291 条 a. 释义显示层转 adj.，数据未改。
+- 结论：未发现确定性阻断 bug；主要待验为 iPhone 真机发音/专注页、新 ai-proxy 提示词质量、弱网全量同步速度。本次未改代码、未合并、未部署。
+
+## v40.30 自动选音只选女声
+- 问题：v40.28 删男声选项后，自动选音仍按音质评分，可能自动选到男声发音人（用户反馈句子变男声）。
+- 修改：voiceScore 自动评分中已知女声名（Samantha/Ava/Allison/Susan/Zira/Karen/Moira/Tessa/Fiona/Serena/Kate/Aria/Jenny/Libby/Sonia 等，含 female/woman）+90，已知男声名（Daniel/Alex/Ryan/Arthur/Oliver/Brian/Matthew/George/Aaron/Guy/Christopher 等，含 male/man）-320，扣到自动阈值 60 以下不会被自动选中；未知性别不加不扣，排在已知女声之后。手动指定（voiceSlots 女声槽）仍由 manualVoice 优先返回，不受评分影响；compact 拒绝逻辑不变。发音人列表排序共用 voiceScore，女声排前面。
+- 说明：设备 getVoices 不提供性别字段，只能按系统发音人通行命名识别；只有未知性别发音人时仍可能自动选中，属设备限制。自动为空时交系统默认，性别不可控（界面已有提示）。单词有道真人录音不受影响（录音本身性别不可控）。
+- 测试：JS 语法通过（2 script 块）；node 模拟抽取 voiceScore 实测：Samantha/Serena/Ava enhanced 280 自动选中，Daniel/Alex enhanced -130 不选，Google UK English Male -120 / Female 290，Microsoft Aria 355 / Guy -65，Samantha compact 0 不选；男声 enhanced vs 女声普通自动选女声；只有男声时自动为空交系统默认。真机未验证。
+- 版本号 v40.29→v40.30。未合并 main、未部署。
