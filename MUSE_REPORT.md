@@ -154,3 +154,8 @@ C真机待验:iPhone发音与悬浮条位置
 - 说明：设备 getVoices 不提供性别字段，只能按系统发音人通行命名识别；只有未知性别发音人时仍可能自动选中，属设备限制。自动为空时交系统默认，性别不可控（界面已有提示）。单词有道真人录音不受影响（录音本身性别不可控）。
 - 测试：JS 语法通过（2 script 块）；node 模拟抽取 voiceScore 实测：Samantha/Serena/Ava enhanced 280 自动选中，Daniel/Alex enhanced -130 不选，Google UK English Male -120 / Female 290，Microsoft Aria 355 / Guy -65，Samantha compact 0 不选；男声 enhanced vs 女声普通自动选女声；只有男声时自动为空交系统默认。真机未验证。
 - 版本号 v40.29→v40.30。未合并 main、未部署。
+
+## v40.31 全站只确认女声
+- 根因：pickVoice 无合格音时返回 null 后 makeUtterance 不指定 voice，系统默认可能是男声；重试 attempt(true) 同样绕过；手动槽可存男声/未知。
+- 修复：voiceGender/isQualifiedFemale 统一门（确认女声+非compact+口音匹配+非 novelty）；自动/手动/角色/试听/下拉/指定全部过门；旧男声/未知/compact 槽清理；makeUtterance 无合格女声返回 null，speakOne/speakSeq 明确提示下载增强版女声且不播放；重试 attempt(false) 不绕过；设置只展示合格女声，当前发音人显示名称/口音/音质/手动自动，缺失明确提示。单词有道优先、失败回退合格女声（无则提示）。
+- 测试：语法通过；node 模拟 8/8（美/英女声、只有男声、compact 女声、跨口音、未知、Google US、手动男声清理）。iPhone 真机未验证，不宣称通过。
