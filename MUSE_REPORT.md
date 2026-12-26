@@ -118,3 +118,12 @@ C真机待验:iPhone发音与悬浮条位置
 - 单词恢复有道真人录音（type1英/type2美，失败回退合成），界面明示无法控制男女声；句子统一合成，compact 手动/自动均拒绝，缺组合提示不伪造，iPhone 无高质量语音提示下载增强语音。
 - 发音设置默认折叠，按钮下方原位展开（顶栏面板插入 topbar 后，不 scrollIntoView/不跳底），切换保持展开；发音人列表默认折叠。
 - 模拟测试：语法通过；四组合 voice.name/lang/voiceURI/utterance.lang/来源记录见提交说明，compact 槽被拒绝回退；真机 iPhone 未验证。
+
+## v40.27 词性显示+错词释义颜色+发音设置补修
+- 词性 a.→adj.、ad.→adv.：normPos 应用到全部 10 处 esc(meaning) 释义显示（单词本/错词本/每日新词/导入预览/练习/拼写/课程词等）；parseMeaningLines 识别 a./ad. 并规范化 pos（背单词四选一、详情卡、点词弹窗、拼写/中译英共用），glossSegments 同步剥离。只改显示不改存储数据。
+- 错词列表释义换色区分：.wrong-mean 浅色 teal-d/深色 #35c99e 加粗，与下方阶段/排期灰字区分（用户 19:06 要求）。
+- 旧 speakVoiceUS/GB 分别迁移到美/英对应 gender 槽，槽已有新配置不覆盖；列表未加载或找不到发音人时保留旧值待 voiceschanged 重试，迁移成功/已被取代/compact 不可用后才清理旧键；speakVoiceName 同理。
+- Compact 下拉禁用并标明「压缩版不可选」（四组合下拉+角色下拉），发音人列表 compact 的设为男女声按钮禁用标明。
+- currentVoiceDesc(accent,gender) 按四组合描述（美/英×男/女+发音人+手动/自动），下拉选择与试听 toast 传入对应 gender，与实际 pickVoice 一致。
+- 发音设置折叠轻量过渡：voice-box 与 voice-details 展开 0.22s 淡入上移，prefers-reduced-motion 关闭动画；不 scrollIntoView、不跳底逻辑不变。
+- 测试：JS 语法通过；node 模拟 normPos 五例、parseMeaningLines、glossSegments、旧配置迁移（不覆盖新槽、清理旧键、找不到保留）均通过。真机未验证。未合并未部署。
