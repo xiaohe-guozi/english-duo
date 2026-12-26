@@ -127,3 +127,7 @@ C真机待验:iPhone发音与悬浮条位置
 - currentVoiceDesc(accent,gender) 按四组合描述（美/英×男/女+发音人+手动/自动），下拉选择与试听 toast 传入对应 gender，与实际 pickVoice 一致。
 - 发音设置折叠轻量过渡：voice-box 与 voice-details 展开 0.22s 淡入上移，prefers-reduced-motion 关闭动画；不 scrollIntoView、不跳底逻辑不变。
 - 测试：JS 语法通过；node 模拟 normPos 五例、parseMeaningLines、glossSegments、旧配置迁移（不覆盖新槽、清理旧键、找不到保留）均通过。真机未验证。未合并未部署。
+
+## v40.28 发音简化只留女声
+- 删除男声选项/试听/设为男声，界面只留美式女声、英式女声、语速；全站句子强制 female 槽，旧 male 槽清理、旧性别设置清除转女声自动/已指定。
+- 单词有道真人、折叠面板保留。语法检查通过；模拟验证两口音行与无男声入口，真机未验证。
