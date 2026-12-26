@@ -975,7 +975,7 @@ body.vocab-focus .wrap{padding:0;max-width:none}
 <div class="wrap">
   <div class="topbar">
     <div class="logo" aria-hidden="true"><svg viewBox="0 0 48 48" width="46" height="46" role="img" aria-label="学习的小屋"><defs><linearGradient id="logoG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b6e5d"/><stop offset="1" stop-color="#1db489"/></linearGradient></defs><rect width="48" height="48" rx="14" fill="url(#logoG)"/><path d="M10 23 L24 11 L38 23" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="19.5" r="2.3" fill="#ffd166"/><path d="M24 37 C20 34.5 15.5 34 12 34.5 V25.5 C15.5 25 20 25.5 24 28 C28 25.5 32.5 25 36 25.5 V34.5 C32.5 34 28 34.5 24 37 Z" fill="#fff"/><path d="M24 28 V37" stroke="#0e7a5f" stroke-width="1.7" stroke-linecap="round"/></svg></div>
-    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.9</div></div>
+    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.10</div></div>
     <div class="sync" id="syncBox" data-act="sync-now" title="点此立即同步 / 重试"><b id="syncState">未连接</b><span id="syncRoom"></span></div>
     <button class="theme-btn" data-act="theme-toggle" aria-label="切换主题：深色高级风 / 浅色清爽风" title="切换深色 / 浅色"><svg class="ic-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.2 5.2l1.7 1.7M17.1 17.1l1.7 1.7M18.8 5.2l-1.7 1.7M6.9 17.1l-1.7 1.7"/></svg><svg class="ic-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 14.6A8.4 8.4 0 1 1 9.4 3.8a6.9 6.9 0 0 0 10.8 10.8z"/></svg></button>
   </div>
@@ -3101,7 +3101,16 @@ function draftSaveSoon(person,kind,id,data){
 function draftLoad(person,kind,id){
   if(person!=="a"&&person!=="b")return null;
   try{ var raw=localStorage.getItem(draftKey(person,kind,id));
-    if(!raw)return null; var o=JSON.parse(raw);
+    if(!raw){
+      /* v1兼容:仅当当前房间=本机保存的原房间且身份一致时迁移,不删v1,不跨房间 */
+      var savedRoom=storeGet("duo:room")||"";
+      if(room&&room===savedRoom&&person===me){
+        var v1=localStorage.getItem("duo:draft:v1:"+person+":"+kind+":"+id);
+        if(v1){ var o1=JSON.parse(v1); if(o1&&o1.data){ draftSave(person,kind,id,o1.data,room); return o1.data; } }
+      }
+      return null;
+    }
+    var o=JSON.parse(raw);
     return (o&&o.data&&typeof o.data==="object")?o.data:null;
   }catch(e){ return null; }
 }
@@ -3153,7 +3162,7 @@ var quizAns = {};
 var reviewView = null;
 var dataView = null;
 var recSection = "overview"; /* v37.2 记录页当前板块，只存内存 */ /* 我的数据仪表盘当前看谁，只存内存 */
-var importPreview = null, importPreviewRoom="";
+var importPreview = null, importPreviewRoom="", importPreviewGen=-1, importPreviewMe="";
 /* v40.8 粘贴识别文本导入一期：原文/整理稿只存内存（各上限 20000 字符），
    不进 localStorage、不同步；未经用户点确认绝不写库。 */
 var pasteType="words", pasteRaw="", pasteEdited="", pasteReady=false, pasteRawAtPreview="",
@@ -6452,7 +6461,7 @@ function render(){
       }
     }catch(e){}
   }
-  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.9";
+  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.10";
   document.body.classList.toggle("vocab-study",tab==="vocab"); /* v40.3 单词页一屏布局作用域，离开即恢复 */
   if(tab!=="vocab"){vocabFocusExited=false;vocabFocusActive=false;wrongFocusActive=false;document.body.classList.remove("vocab-focus");}
   renderNav(); renderBanner();
@@ -10530,11 +10539,11 @@ document.addEventListener("click",function(e){
   else if(act==="import-preview"){ importOpen=true;
     var parsed=parseImportText($("importText").value);
     if(!parsed.length){ toast("没识别到单词，检查一下格式"); return; }
-    importPreview=parsed; importPreviewRoom=room; render();
+    importPreview=parsed; importPreviewRoom=room; importPreviewGen=roomGen; importPreviewMe=me; render();
   }
   else if(act==="import-confirm"){ importOpen=true;
     if(!importPreview)return;
-    if(importPreviewRoom!==room){ importPreview=null; toast("房间已切换，请重新导入"); render(); return; }
+    if(importPreviewRoom!==room||importPreviewGen!==roomGen||importPreviewMe!==me){ importPreview=null; toast("预览已过期（房间或身份已切换），请重新生成预览"); render(); return; }
     var r3=importWords(importPreview,targetsFor(importTarget),t);
     importPreview=null; resetQueue(); saveSoon(); render();
     toast("已导入给"+targetLabel(importTarget)+"：新增 "+r3.added+" 个"+(r3.skipped?"，跳过已有 "+r3.skipped+" 个":""));
@@ -11240,12 +11249,12 @@ document.addEventListener("change",function(e){
     dailyDate=dv>dt?dt:dv; render();
   }
   if(e.target.id==="importFile"&&e.target.files&&e.target.files[0]){
-    var file=e.target.files[0], reader=new FileReader(), fileRoom=room, fileGen=roomGen;
+    var file=e.target.files[0], reader=new FileReader(), fileRoom=room, fileGen=roomGen, fileMe=me;
     reader.onload=function(){
-      if(fileRoom!==room||fileGen!==roomGen){ toast("房间已切换，文件导入已取消"); return; }
+      if(fileRoom!==room||fileGen!==roomGen||fileMe!==me){ toast("房间或身份已切换，文件导入已取消，请重新选择"); return; }
       var parsed=parseImportText(String(reader.result||""));
       if(!parsed.length){ toast("文件里没识别到单词"); return; }
-      importPreview=parsed; importPreviewRoom=room; render(); toast("已从文件识别到 "+parsed.length+" 个单词，请确认导入");
+      importPreview=parsed; importPreviewRoom=room; importPreviewGen=roomGen; importPreviewMe=me; render(); toast("已从文件识别到 "+parsed.length+" 个单词，请确认导入");
     };
     reader.readAsText(file);
   }
