@@ -975,7 +975,7 @@ body.vocab-focus .wrap{padding:0;max-width:none}
 <div class="wrap">
   <div class="topbar">
     <div class="logo" aria-hidden="true"><svg viewBox="0 0 48 48" width="46" height="46" role="img" aria-label="学习的小屋"><defs><linearGradient id="logoG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b6e5d"/><stop offset="1" stop-color="#1db489"/></linearGradient></defs><rect width="48" height="48" rx="14" fill="url(#logoG)"/><path d="M10 23 L24 11 L38 23" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="19.5" r="2.3" fill="#ffd166"/><path d="M24 37 C20 34.5 15.5 34 12 34.5 V25.5 C15.5 25 20 25.5 24 28 C28 25.5 32.5 25 36 25.5 V34.5 C32.5 34 28 34.5 24 37 Z" fill="#fff"/><path d="M24 28 V37" stroke="#0e7a5f" stroke-width="1.7" stroke-linecap="round"/></svg></div>
-    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.5 音节覆盖版</div></div>
+    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.6 粘贴导入版</div></div>
     <div class="sync" id="syncBox" data-act="sync-now" title="点此立即同步 / 重试"><b id="syncState">未连接</b><span id="syncRoom"></span></div>
     <button class="theme-btn" data-act="theme-toggle" aria-label="切换主题：深色高级风 / 浅色清爽风" title="切换深色 / 浅色"><svg class="ic-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.2 5.2l1.7 1.7M17.1 17.1l1.7 1.7M18.8 5.2l-1.7 1.7M6.9 17.1l-1.7 1.7"/></svg><svg class="ic-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 14.6A8.4 8.4 0 1 1 9.4 3.8a6.9 6.9 0 0 0 10.8 10.8z"/></svg></button>
   </div>
@@ -3149,6 +3149,10 @@ var reviewView = null;
 var dataView = null;
 var recSection = "overview"; /* v37.2 记录页当前板块，只存内存 */ /* 我的数据仪表盘当前看谁，只存内存 */
 var importPreview = null;
+/* v40.6 粘贴识别文本导入一期：原文/整理稿只存内存（各上限 20000 字符），
+   不进 localStorage、不同步；未经用户点确认绝不写库。 */
+var pasteType="words", pasteRaw="", pasteEdited="", pasteReady=false, pasteRawAtPreview="",
+    pasteBusy=false, pasteProgress="", pasteErr="", pasteWarn="", pasteOwner="";
 var advanceLockUntil=0;
 var wrongQueue=[], wrongFlipped=false, wrongRequeued={}, wrongTotal=0, wrongDone=0, quizWrongCounted={};
 var wrongPage=1; /* 错词本列表当前页，只存内存、不进同步数据；切换视角回第 1 页 */
@@ -6179,6 +6183,206 @@ function parseImportText(text){
 }
 function targetsFor(sel){ return sel==="both"?["a","b"]:sel==="partner"?[partner()]:[me]; }
 function targetLabel(sel){ return sel==="both"?"两人":sel==="partner"?NAMES[partner()]:NAMES[me]; }
+/* ===== v40.6 粘贴识别文本导入（一期）=====
+   流程：粘贴原文 ->（可选）AI 结构化整理 -> 编辑预览 -> 用户确认才导入。
+   AI 只分段/分类/提取：提示词禁止改写、补写、纠正拼写；前端用词元多重集校验，
+   整理稿出现原文没有的词元（英文词/数字/汉字）即整批拒绝、保留原文；
+   缺失词元超过 35% 同样拒绝，超过 5% 给出提醒由用户对照原文核对。
+   导入永远使用用户确认的编辑稿，不直接使用 AI 原始返回。 */
+var PASTE_TYPES=[["words","单词表"],["trans","翻译原文"],["essay","作文题目"],
+  ["reading","阅读文章和题目"],["long","长难句"],["grammar","语法题"]];
+function pasteTypeLabel(id){ var t=PASTE_TYPES.filter(function(x){return x[0]===id;})[0]; return t?t[1]:"单词表"; }
+function pasteTokens(text){
+  var m=String(text||"").toLowerCase().match(/[a-z]+(?:['’][a-z]+)?|\d+(?:\.\d+)?|[\u4e00-\u9fff]/g);
+  return m||[];
+}
+function pasteValidate(original,organized){
+  var orig=pasteTokens(original), org=pasteTokens(organized), bag={}, added=[];
+  orig.forEach(function(t){ bag[t]=(bag[t]||0)+1; });
+  org.forEach(function(t){
+    if(bag[t]>0)bag[t]--;
+    else if(added.indexOf(t)<0)added.push(t);
+  });
+  var missing=0; Object.keys(bag).forEach(function(k){ missing+=bag[k]; });
+  var missingRatio=orig.length?missing/orig.length:0;
+  return {ok:added.length===0&&missingRatio<=0.35,added:added.slice(0,8),
+    missing:missing,missingRatio:missingRatio,origCount:orig.length,orgCount:org.length};
+}
+function pasteChunks(text,limit){
+  limit=limit||3200;
+  var lines=String(text||"").split(/\r?\n/), chunks=[], cur="";
+  function pushCur(){ if(cur.trim())chunks.push(cur); cur=""; }
+  lines.forEach(function(line){
+    while(line.length>limit){ /* 超长单行按句号附近切，找不到就硬切 */
+      pushCur();
+      var cut=line.lastIndexOf(". ",limit);
+      if(cut<limit*0.5)cut=limit; else cut+=1;
+      chunks.push(line.slice(0,cut)); line=line.slice(cut);
+    }
+    if(cur&&cur.length+1+line.length>limit)pushCur();
+    cur=cur?cur+"\n"+line:line;
+  });
+  pushCur();
+  return chunks.length?chunks:[""];
+}
+function pasteParseAi(reply){
+  var t=String(reply||"").replace(/```(?:json)?/gi,"").trim();
+  var a=t.indexOf("{"), b=t.lastIndexOf("}");
+  if(a<0||b<=a)return null;
+  try{ var o=JSON.parse(t.slice(a,b+1));
+    return (o&&typeof o.text==="string"&&o.text.trim())?o.text:null;
+  }catch(e){ return null; }
+}
+function pastePrompt(type,chunk){
+  var guide={
+    words:"整理成单词表：一行一个词，保留原文已有的音标、词性、中文意思；原文没有的音标或意思不要补。",
+    trans:"整理成翻译原文：按原文段落分段，保留全部英文句子。",
+    essay:"整理成作文题目：题目与写作要求分行保留，不要补写要求。",
+    reading:"整理成阅读材料：文章按段落分段，题目与 A/B/C/D 选项逐行保留编号。",
+    long:"整理成长难句：每句一行，保留原文已有的中文对照（如有）。",
+    grammar:"整理成语法题：每题一行，选项逐行保留编号，不要给出答案或解析。"
+  }[type]||"按原文结构分段整理。";
+  return "你是文本整理工具。下面是用户从纸质资料识图粘贴的文本，请只做分段、分类、提取整理。\n"+
+    "严格规则：1) 不得改写、纠正拼写、补写或翻译任何内容；2) 不得添加原文没有的标题、标签、编号、音标、释义；"+
+    "3) 原文的每个英文词、数字、汉字都必须原样保留，只允许调整换行、空格和分组顺序；"+
+    "4) 只输出 JSON，不要解释，格式 {\"text\":\"整理后的文本\"}。\n整理目标："+guide+"\n【原文】\n"+chunk;
+}
+function pasteSyncFromDom(){
+  var r=$("pasteRaw"), e=$("pasteEdited");
+  if(r)pasteRaw=r.value;
+  if(e)pasteEdited=e.value;
+}
+function pasteSetPreview(edited,warn){
+  pasteEdited=edited; pasteReady=true; pasteRawAtPreview=pasteRaw;
+  pasteOwner=me; pasteWarn=warn||""; pasteErr="";
+}
+function pasteOrganize(){
+  pasteSyncFromDom();
+  var raw=pasteRaw.trim();
+  if(!raw){ toast("先粘贴识别文本"); return; }
+  if(pasteBusy)return;
+  var owner=me, type=pasteType, chunks=pasteChunks(raw,3200), out=[], warns=[];
+  pasteBusy=true; pasteErr=""; pasteWarn=""; pasteProgress="AI 整理中 0/"+chunks.length; importOpen=true; render();
+  function step(i){
+    if(i>=chunks.length){
+      pasteBusy=false; pasteProgress="";
+      if(owner!==me){ pasteErr="整理期间切换了身份，结果已丢弃，请重新整理"; render(); return; }
+      pasteRaw=raw;
+      pasteSetPreview(out.join("\n"),warns.join("；"));
+      render(); toast("整理完成，请对照原文核对编辑稿，确认后再导入");
+      return;
+    }
+    pasteProgress="AI 整理中 "+i+"/"+chunks.length;
+    var pel=$("pasteProgress"); if(pel)pel.textContent=pasteProgress+"（串行处理，避免触发限流）";
+    aiCall("chat",[{role:"user",content:pastePrompt(type,chunks[i])}]).then(function(reply){
+      var text=pasteParseAi(reply);
+      if(text===null)throw new Error("AI 返回格式无法解析，原文已保留，可重试或改用「用原文预览」");
+      var v=pasteValidate(chunks[i],text);
+      if(v.added.length)throw new Error("AI 整理稿出现原文没有的内容（"+v.added.join("、")+"），已拒绝采用，原文保留");
+      if(!v.ok)throw new Error("AI 整理稿缺失原文内容过多（约 "+Math.round(v.missingRatio*100)+"%），已拒绝采用，原文保留");
+      if(v.missingRatio>0.05)warns.push("第 "+(i+1)+" 段约缺失 "+Math.round(v.missingRatio*100)+"% 词元，请对照原文补齐");
+      out.push(text.trim());
+      setTimeout(function(){ step(i+1); },i+1<chunks.length?3200:0);
+    }).catch(function(e){
+      pasteBusy=false; pasteProgress="";
+      pasteErr=(e&&e.message)||"AI 整理失败，原文已保留";
+      render();
+    });
+  }
+  step(0);
+}
+function pasteHtml(){
+  var words=pasteType==="words"&&pasteReady?parseImportText(pasteEdited):[];
+  var h='<h3 style="margin-top:16px">📋 粘贴识别文本导入</h3>'+
+    '<p class="muted small">拍照或相册里长按文字复制（iOS 实况文本），粘贴到下面。AI 只分段整理、不改写原文；整理稿可编辑，点确认才导入，未经确认不写库。</p>'+
+    '<div class="chips" role="tablist" aria-label="导入类型">'+PASTE_TYPES.map(function(t){
+      return '<button class="chip sel-chip'+(pasteType===t[0]?" on":"")+'" data-act="paste-type" data-id="'+t[0]+'" aria-pressed="'+(pasteType===t[0])+'">'+t[1]+"</button>";
+    }).join("")+"</div>"+
+    '<label class="fl" for="pasteRaw">① 原始粘贴文本（始终保留，可对照）</label>'+
+    '<textarea id="pasteRaw" maxlength="20000" placeholder="把识图复制的文字粘贴到这里…" style="min-height:110px">'+esc(pasteRaw)+"</textarea>"+
+    '<div class="row" style="margin-top:10px">'+
+    '<button class="btn sm grow" data-act="paste-organize" '+(pasteBusy?"disabled":"")+">"+(pasteBusy?"🤖 AI 整理中…":"🤖 AI 结构化整理")+"</button>"+
+    '<button class="btn sm line grow" data-act="paste-raw-preview" '+(pasteBusy?"disabled":"")+'>用原文预览（不用 AI）</button>'+
+    '<button class="btn sm ghost" data-act="paste-clear" '+(pasteBusy?"disabled":"")+'>清空</button></div>';
+  if(pasteProgress)h+='<p class="muted small" id="pasteProgress" style="margin-top:8px">'+esc(pasteProgress)+"（串行处理，避免触发限流）</p>";
+  if(pasteErr)h+='<p class="muted small" style="margin-top:8px;color:var(--coral,#d95f4b)">⚠️ '+esc(pasteErr)+"</p>";
+  if(pasteWarn)h+='<p class="muted small" style="margin-top:8px">⚠️ '+esc(pasteWarn)+"</p>";
+  h+='<label class="fl" for="pasteEdited">② 编辑预览（导入以这里确认的文本为准）</label>'+
+    '<textarea id="pasteEdited" maxlength="20000" placeholder="点「AI 结构化整理」或「用原文预览」后，这里出现可编辑的整理稿…" style="min-height:110px">'+esc(pasteEdited)+"</textarea>";
+  if(pasteReady&&pasteType==="words"){
+    h+='<p style="margin-top:10px"><b>预览：识别到 '+words.length+" 个单词</b>，将导入给 "+targetLabel(importTarget)+"（已有词自动跳过）</p>"+
+      words.slice(0,10).map(function(w){return '<div class="wrow"><div class="grow"><span class="w">'+esc(w.word)+'</span> <span class="p">'+esc(w.phonetic)+'</span><div class="m">'+esc(w.meaning)+"</div></div></div>";}).join("")+
+      (words.length>10?'<p class="muted small">…还有 '+(words.length-10)+" 个</p>":"");
+  }
+  if(pasteReady){
+    var label=pasteType==="words"?("确认导入 "+words.length+" 个给"+targetLabel(importTarget))
+      :pasteType==="trans"?"确认填入翻译批改原文"
+      :pasteType==="essay"?"确认填入作文批改题目"
+      :"复制整理结果（不写入题库）";
+    h+='<div class="row" style="margin-top:12px"><button class="btn grow" data-act="paste-confirm" '+(pasteBusy||(pasteType==="words"&&!words.length)?"disabled":"")+">"+label+"</button>"+
+      (pasteType==="words"||pasteType==="trans"||pasteType==="essay"
+        ?'<button class="btn line" data-act="paste-copy">⧉ 复制整理稿</button>':"")+"</div>";
+    if(pasteType==="reading"||pasteType==="long"||pasteType==="grammar")
+      h+='<p class="muted small" style="margin-top:6px">这类内容目前没有自建题库存储，只提供整理与复制，不会写入题库。</p>';
+  }
+  return h;
+}
+function pasteConfirm(){
+  pasteSyncFromDom();
+  if(!pasteReady||!pasteEdited.trim()){ toast("先生成编辑预览再确认"); return; }
+  if(pasteOwner&&pasteOwner!==me){ toast("身份已切换，请重新生成预览再导入"); return; }
+  if(pasteRaw!==pasteRawAtPreview){ toast("原文已改动，请重新生成预览，避免导入旧稿"); render(); return; }
+  var text=pasteEdited.trim();
+  if(pasteType==="words"){
+    var words=parseImportText(text);
+    if(!words.length){ toast("编辑稿里没识别到单词，检查一下格式"); return; }
+    var r=importWords(words,targetsFor(importTarget),todayStr());
+    pasteReady=false; pasteEdited=""; resetQueue(); saveSoon(); render();
+    toast("已导入给"+targetLabel(importTarget)+"：新增 "+r.added+" 个"+(r.skipped?"，跳过已有 "+r.skipped+" 个":""));
+    return;
+  }
+  if(pasteType==="trans"){
+    trgLoadDraft();
+    if(trgDraft.src.trim()&&trgDraft.src.trim()!==text){
+      showModal('<h2 style="margin-top:0">翻译批改已有原文草稿</h2><p class="muted">填入会覆盖现有草稿。可以选择追加到现有原文后面，或确认替换。取消则什么都不改。</p>'+
+        '<div class="row" style="margin-top:14px"><button class="btn grow" data-act="paste-trans-append">追加到现有原文</button>'+
+        '<button class="btn coral grow" data-act="paste-trans-replace">确认替换</button>'+
+        '<button class="btn line grow" data-act="modal-close">取消</button></div>');
+      return;
+    }
+    pasteFillTrans("replace"); return;
+  }
+  if(pasteType==="essay"){
+    essayLoadDraft();
+    if(essayDraft.topic.trim()&&essayDraft.topic.trim()!==text){
+      showModal('<h2 style="margin-top:0">作文批改已有题目草稿</h2><p class="muted">填入会覆盖现有题目。可以选择追加到现有题目后面，或确认替换。取消则什么都不改。</p>'+
+        '<div class="row" style="margin-top:14px"><button class="btn grow" data-act="paste-essay-append">追加到现有题目</button>'+
+        '<button class="btn coral grow" data-act="paste-essay-replace">确认替换</button>'+
+        '<button class="btn line grow" data-act="modal-close">取消</button></div>');
+      return;
+    }
+    pasteFillEssay("replace"); return;
+  }
+  copyText(text,pasteTypeLabel(pasteType)+"整理结果已复制（未写入题库）");
+}
+function pasteFillTrans(mode){
+  trgLoadDraft();
+  var text=pasteEdited.trim();
+  var next=mode==="append"&&trgDraft.src.trim()?trgDraft.src.trim()+"\n"+text:text;
+  var cut=next.length>2000;
+  trgDraftFor=me; trgDraft.src=next.slice(0,2000); trgDraftPersist();
+  closeModal(); stopSpeak(); tab="course"; courseSub="trans"; courseMode="list"; render(); scrollTopNow();
+  toast(cut?"原文已填入翻译批改（超过 2000 字符已截断，请分段练习）":"原文已填入翻译批改，写完译文点开始批改");
+}
+function pasteFillEssay(mode){
+  essayLoadDraft();
+  var text=pasteEdited.trim();
+  var next=mode==="append"&&essayDraft.topic.trim()?essayDraft.topic.trim()+"\n"+text:text;
+  var cut=next.length>500;
+  essayDraftFor=me; essayDraft.topic=next.slice(0,500); essayDraftPersist();
+  closeModal(); stopSpeak(); tab="course"; courseSub="essay"; courseMode="list"; render(); scrollTopNow();
+  toast(cut?"题目已填入作文批改（超过 500 字符已截断，请精简）":"题目已填入作文批改，写完正文点开始批改");
+}
 
 /* ---------- render ---------- */
 function svgIcon(paths){return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths+'</svg>';}
@@ -6221,7 +6425,7 @@ function render(){
       }
     }catch(e){}
   }
-  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.5 音节覆盖版";
+  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.6 粘贴导入版";
   document.body.classList.toggle("vocab-study",tab==="vocab"); /* v40.3 单词页一屏布局作用域，离开即恢复 */
   if(tab!=="vocab"){vocabFocusExited=false;vocabFocusActive=false;wrongFocusActive=false;document.body.classList.remove("vocab-focus");}
   renderNav(); renderBanner();
@@ -6733,7 +6937,7 @@ function viewVocab(){
      '<div class="row"><button class="btn sm line" data-act="import-daily" data-date="'+dDate+'" data-sel="me">整批导入给'+NAMES[me]+'</button><button class="btn sm line" data-act="import-daily" data-date="'+dDate+'" data-sel="partner">整批导入给'+NAMES[partner()]+'</button><button class="btn sm ghost" data-act="import-daily" data-date="'+dDate+'" data-sel="both">两人一起整批导入</button></div>';
   h+="</details></div>";
   /* import */
-  h+='<div class="card" id="importCard"><details class="vocab-fold"'+(importOpen||importPreview?" open":"")+'><summary><h2>导入单词</h2><span class="muted small">词包 / 粘贴 / 手动添加</span><span class="fold-hint"></span></summary>'+
+  h+='<div class="card" id="importCard"><details class="vocab-fold"'+(importOpen||importPreview||pasteRaw||pasteEdited?" open":"")+'><summary><h2>导入单词</h2><span class="muted small">词包 / 粘贴 / 识图文本 / 手动添加</span><span class="fold-hint"></span></summary>'+
      '<p class="muted">先选导入给谁，再选词包或粘贴。已有词自动跳过，一次最多 2000 个。</p>'+
      sylAiProgressHtml()+
      '<div class="seg" style="margin-top:10px">'+[["me","只导入给我"],["partner","只导入给小伙伴"],["both","两人一起导入"]].map(function(o){
@@ -6753,6 +6957,7 @@ function viewVocab(){
        (importPreview.length>15?'<p class="muted small">…还有 '+(importPreview.length-15)+" 个</p>":"")+
        '<button class="btn" style="width:100%;margin-top:12px" data-act="import-confirm">确认导入 '+importPreview.length+" 个给"+targetLabel(importTarget)+"</button>";
   }
+  h+=pasteHtml();
   h+='<h3>手动添加一个生词（给 '+NAMES[p]+"）</h3>"+
      '<div class="row"><input id="addWord" placeholder="英文单词" style="flex:1;min-width:110px"><input id="addPhon" placeholder="音标 /…/（可空）" style="flex:1;min-width:110px"><input id="addMean" placeholder="中文意思" style="flex:1.4;min-width:130px"><button class="btn sm ghost" data-act="add-word">添加</button></div>';
   h+="</details></div>";
@@ -8906,6 +9111,8 @@ document.addEventListener("input",function(e){
     writeDraft[me+":"+_wid]=e.target.value; draftSaveSoon(me,"write",_wid,{text:e.target.value}); }
   if(e.target.id.indexOf("trans-")===0){ var _tid=e.target.id.slice(6);
     transDraft[me+":"+_tid]=e.target.value; draftSaveSoon(me,"trans",_tid,{text:e.target.value}); }
+  if(e.target.id==="pasteRaw")pasteRaw=e.target.value;
+  if(e.target.id==="pasteEdited")pasteEdited=e.target.value;
   if(e.target.id==="trgSrc"){ trgDraft.src=e.target.value; trgDraftPersist(); }
   if(e.target.id==="trgDst"){ trgDraft.dst=e.target.value; trgDraftPersist(); }
   if(e.target.id==="essayTopic"){ essayDraft.topic=e.target.value; essayDraftPersist(); }
@@ -10301,6 +10508,21 @@ document.addEventListener("click",function(e){
     importPreview=null; resetQueue(); saveSoon(); render();
     toast("已导入给"+targetLabel(importTarget)+"：新增 "+r3.added+" 个"+(r3.skipped?"，跳过已有 "+r3.skipped+" 个":""));
   }
+  else if(act==="paste-type"){ importOpen=true; pasteSyncFromDom();
+    pasteType=el.getAttribute("data-id"); pasteEdited=""; pasteReady=false; pasteErr=""; pasteWarn=""; render(); }
+  else if(act==="paste-organize"){ importOpen=true; pasteOrganize(); }
+  else if(act==="paste-raw-preview"){ importOpen=true; pasteSyncFromDom();
+    if(!pasteRaw.trim()){ toast("先粘贴识别文本"); return; }
+    pasteSetPreview(pasteRaw,""); render(); toast("已用原文生成预览，核对编辑后确认导入"); }
+  else if(act==="paste-clear"){ importOpen=true;
+    pasteRaw=""; pasteEdited=""; pasteReady=false; pasteErr=""; pasteWarn=""; pasteProgress=""; render(); }
+  else if(act==="paste-copy"){ importOpen=true; pasteSyncFromDom();
+    if(pasteEdited.trim())copyText(pasteEdited.trim(),"整理稿已复制"); else toast("还没有整理稿可复制"); }
+  else if(act==="paste-confirm"){ importOpen=true; pasteConfirm(); }
+  else if(act==="paste-trans-append"){ pasteFillTrans("append"); }
+  else if(act==="paste-trans-replace"){ pasteFillTrans("replace"); }
+  else if(act==="paste-essay-append"){ pasteFillEssay("append"); }
+  else if(act==="paste-essay-replace"){ pasteFillEssay("replace"); }
   else if(act==="add-word"){ importOpen=true;
     var word=($("addWord").value||"").trim(), mean=($("addMean").value||"").trim(), phon=($("addPhon").value||"").trim();
     if(!word){ toast("先填英文单词"); return; }
