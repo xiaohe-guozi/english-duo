@@ -5619,7 +5619,7 @@ function syllableFallback(w){
 }
 /* v40.4 音节拆分显示组件：背单词与错词复习共用，只在答案揭晓后渲染，
    紧贴大单词下方立即可见（旧版埋在详情区靠下、需下滑才看得到，易被误以为没显示） */
-function syllableHtml(w){var syl=syllableSplit(w&&w.word);if(!syl)return "";return '<div class="wc-syllable">'+esc(syl).replace(/·/g,'<span class="syl-dot">·</span>')+"</div>";}
+function syllableHtml(w){return "";}
 
 /* v40.5 导入后 AI 补音节拆分：只补映射表与 fallback 都没有可靠拆分的词，
    复用现有 ai-proxy（action=chat），不新建接口、不放 Key、不改后端。
@@ -5773,12 +5773,12 @@ function detailHtml(w,p,hideSyl){
   return h;
 }
 /* 单词卡头部：大单词 + 英/美音切换 + 音标 + 点读（背单词、复习共用） */
-function wordHeadHtml(w){
+function wordHeadHtml(w,split){
   /* 大单词 + 英/美音切换 + 音标 + 点读。word 无效时返回空串，绝不把 false 印到卡上 */
   if(!isValidWordEntry(w))return "";
   var word=w.word.trim();
   var phon=(typeof w.phonetic==="string"&&w.phonetic)||phoneticOf(word,"")||"";
-  return '<div class="wc-word">'+esc(word)+"</div>"+
+  return '<div class="wc-word">'+esc(split?(syllableSplit(word)||word):word).replace(/·/g,'<span class="syl-dot">·</span>')+"</div>"+
     '<div class="wc-phon"><span class="accent-seg">'+
       '<button data-act="card-accent" data-accent="gb" data-word="'+esc(word)+'" class="'+(cardAccent==="gb"?"on":"")+'" aria-label="英式发音">英音</button>'+
       '<button data-act="card-accent" data-accent="us" data-word="'+esc(word)+'" class="'+(cardAccent==="us"?"on":"")+'" aria-label="美式发音">美音</button></span>'+
@@ -6712,7 +6712,7 @@ function viewVocab(){
       '<div class="vf-prog"><span class="vf-count">'+Math.min(queueDone+1,queueTotal||1)+" / "+queueTotal+'</span> <span class="muted small">背单词 · '+NAMES[p]+'</span>'+
       '<div class="bar"><i style="width:'+(queueTotal?Math.round(queueDone/queueTotal*100):100)+'%"></i></div></div>'+
       autoSpeakBtn("vocab")+'</div>'+
-      '<div class="vf-body" data-word="'+esc(cur.word)+'"><div class="vf-wordzone">'+wordHeadHtml(cur)+'</div>';
+      '<div class="vf-body" data-word="'+esc(cur.word)+'"><div class="vf-wordzone">'+wordHeadHtml(cur,fanswered)+'</div>';
     /* 背单词（左侧视频）：四选一释义。未答显示四个选项+看答案；
        选完选项标红/标绿并显示音节，底部「继续」（选对为「看答案」）进详情；
        看答案直接进详情。详情底部记错了（可改判时）+下一词。 */
