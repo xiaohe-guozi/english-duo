@@ -96,6 +96,8 @@ textarea{min-height:96px;resize:vertical}
 .wrow .w{font-weight:800;font-size:16.5px}
 .wrow .p{color:var(--dim);font-size:13px}
 .wrow .m{color:var(--dim);font-size:13.5px}
+.wrow .m.wrong-mean{color:var(--teal-d);font-weight:600}
+:root[data-theme="dark"] .wrow .m.wrong-mean{color:#35c99e}
 .iconbtn{width:40px;height:40px;border-radius:50%;background:var(--bg);display:inline-flex;align-items:center;justify-content:center;flex:none;font-size:16px}
 .line-say{display:flex;gap:10px;align-items:flex-start;width:100%;text-align:left;padding:11px 12px;border-radius:14px;background:var(--bg);margin-top:8px}
 .line-say .who{flex:none;width:26px;height:26px;border-radius:50%;color:#fff;font-weight:800;display:flex;align-items:center;justify-content:center;font-size:13px;margin-top:2px}
@@ -117,7 +119,10 @@ textarea{min-height:96px;resize:vertical}
 .overlay{position:fixed;inset:0;background:rgba(10,30,22,.55);z-index:60;display:flex;align-items:flex-end;justify-content:center}
 .sheet{background:var(--card);border-radius:24px 24px 0 0;padding:24px 20px calc(24px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));width:100%;max-width:560px;max-height:92vh;overflow:auto}
 @media(min-width:640px){.overlay{align-items:center}.sheet{border-radius:24px}}
-.voice-box{border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:10px;background:var(--field)}
+.voice-box{border:1.5px solid var(--line);border-radius:14px;padding:10px 12px;margin-top:10px;background:var(--field);animation:voiceIn .22s ease}
+@keyframes voiceIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+details.voice-details[open] .voice-list{animation:voiceIn .22s ease}
+@media (prefers-reduced-motion:reduce){.voice-box,details.voice-details[open] .voice-list{animation:none}}
 .voice-toggle{display:block;width:100%;text-align:left;margin-top:10px;padding:10px 12px;border:1.5px solid var(--line);border-radius:14px;background:var(--field);color:var(--ink);font-size:13.5px;font-weight:700;cursor:pointer;white-space:normal;overflow-wrap:anywhere}
 /* v39.2 iPhone Safari 体验：例句/词根展开、输入聚焦避键盘、触控目标 */
 .wc-example.open .wc-ex-en,.wc-example.open .wc-ex-zh{display:block;-webkit-line-clamp:unset;overflow:visible}
@@ -975,7 +980,7 @@ body.vocab-focus .wrap{padding:0;max-width:none;height:100dvh;overflow:hidden}bo
 <div class="wrap">
   <div class="topbar">
     <div class="logo" aria-hidden="true"><svg viewBox="0 0 48 48" width="46" height="46" role="img" aria-label="学习的小屋"><defs><linearGradient id="logoG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b6e5d"/><stop offset="1" stop-color="#1db489"/></linearGradient></defs><rect width="48" height="48" rx="14" fill="url(#logoG)"/><path d="M10 23 L24 11 L38 23" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="19.5" r="2.3" fill="#ffd166"/><path d="M24 37 C20 34.5 15.5 34 12 34.5 V25.5 C15.5 25 20 25.5 24 28 C28 25.5 32.5 25 36 25.5 V34.5 C32.5 34 28 34.5 24 37 Z" fill="#fff"/><path d="M24 28 V37" stroke="#0e7a5f" stroke-width="1.7" stroke-linecap="round"/></svg></div>
-    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.26</div></div>
+    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.27</div></div>
     <div class="sync" id="syncBox" data-act="sync-now" title="点此立即同步 / 重试"><b id="syncState">未连接</b><span id="syncRoom"></span></div>
     <button class="theme-btn" data-act="voice-panel" aria-label="发音设置" title="发音设置">♪</button><button class="theme-btn" data-act="theme-toggle" aria-label="切换主题：深色高级风 / 浅色清爽风" title="切换深色 / 浅色"><svg class="ic-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.2 5.2l1.7 1.7M17.1 17.1l1.7 1.7M18.8 5.2l-1.7 1.7M6.9 17.1l-1.7 1.7"/></svg><svg class="ic-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 14.6A8.4 8.4 0 1 1 9.4 3.8a6.9 6.9 0 0 0 10.8 10.8z"/></svg></button>
   </div>
@@ -3054,7 +3059,7 @@ var INTERVALS = [1, 3, 7, 14, 30, 60];
    进入 stage 6 后是隔 30 天到期那一关，再标「认识」即毕业移出错词本 */
 var WRONG_INTERVALS = [1, 2, 4, 7, 15, 30];
 
-function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
+function normPos(t){return String(t||"").replace(/(^|[\s；;])ad\.(?=\s|[\u4e00-\u9fff]|$)/g,"$1adv.").replace(/(^|[\s；;])a\.(?=\s|[\u4e00-\u9fff]|$)/g,"$1adj.");}function esc(s){return String(s==null?"":s).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];});}
 function $(id){return document.getElementById(id);}
 function todayStr(){try{return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Shanghai",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date());}catch(e){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");}}
 function addDays(ds,n){var p=ds.split("-");var d=new Date(Date.UTC(+p[0],+p[1]-1,+p[2]+n));return d.toISOString().slice(0,10);}
@@ -4084,14 +4089,36 @@ function findVoice(id){
 }
 /* 旧版只存了一个发音人：列表加载后按它的语言迁到美式/英式对应槽位，不丢用户选择 */
 function migrateLegacyVoice(){
-  if(!speakVoiceName)return;
-  var v=findVoice(speakVoiceName);
-  if(!v)return; /* 列表还没回来，等 voiceschanged 再迁 */
-  var vl=voiceLangNorm(v);
-  var _acc=vl==="en-gb"?"gb":vl==="en-us"?"us":"";
-  if(_acc&&!voiceSlots[_acc+"-"+speakGender]){ voiceSlots[_acc+"-"+speakGender]=voiceId(v); storeSet("duo:voiceSlots",JSON.stringify(voiceSlots)); }
-  speakVoiceUS="";speakVoiceGB="";storeSet("duo:speakVoiceUS","");storeSet("duo:speakVoiceGB","");
-  speakVoiceName=""; storeSet("duo:speakVoiceName",""); pickCache.key="";
+  /* v40.27 旧配置分别迁移：speakVoiceUS→美式槽、speakVoiceGB→英式槽、speakVoiceName 按其语言入槽；
+     槽位已有新配置不覆盖；发音人列表未加载/找不到时保留旧值等 voiceschanged 再迁，
+     迁移成功（或已被新配置取代/音质不可用）后才清理对应旧键 */
+  if(!speakVoiceUS&&!speakVoiceGB&&!speakVoiceName)return;
+  if(!cachedVoices.length)refreshVoices();
+  if(!cachedVoices.length)return;
+  var changed=false;
+  function mig(id,acc){
+    if(!id)return id;
+    var v=findVoice(id);
+    if(!v)return id;
+    var vl=voiceLangNorm(v), want=acc==="gb"?"en-gb":"en-us";
+    if(vl===want&&voiceQuality(v)!=="compact"&&!voiceSlots[acc+"-"+speakGender]){
+      voiceSlots[acc+"-"+speakGender]=voiceId(v); changed=true;
+    }
+    return "";
+  }
+  var us=mig(speakVoiceUS,"us"); if(us!==speakVoiceUS){speakVoiceUS=us;storeSet("duo:speakVoiceUS",us);}
+  var gb=mig(speakVoiceGB,"gb"); if(gb!==speakVoiceGB){speakVoiceGB=gb;storeSet("duo:speakVoiceGB",gb);}
+  if(speakVoiceName){
+    var nv=findVoice(speakVoiceName);
+    if(nv){
+      var nvl=voiceLangNorm(nv), nacc=nvl==="en-gb"?"gb":nvl==="en-us"?"us":"";
+      if(nacc&&voiceQuality(nv)!=="compact"&&!voiceSlots[nacc+"-"+speakGender]){
+        voiceSlots[nacc+"-"+speakGender]=voiceId(nv); changed=true;
+      }
+      speakVoiceName=""; storeSet("duo:speakVoiceName","");
+    }
+  }
+  if(changed){storeSet("duo:voiceSlots",JSON.stringify(voiceSlots)); pickCache.key="";}
 }
 function englishVoices(accent){
   var lang=accent?accentLang(accent):accentLang();
@@ -4500,7 +4527,7 @@ function voiceListHtml(){
   return vs.map(function(v){
     return '<div class="voice-item"><span class="grow"><span class="vname">'+esc(v.name)+"</span>"+voiceBadges(v)+
       '<br><span class="vmeta">'+esc(voiceTag(v))+"</span></span>"+
-      '<button class="btn sm ghost" data-act="voice-preview" data-voice="'+esc(voiceId(v))+'">▶ 试听</button><button class="btn sm ghost" data-act="voice-assign" data-gender="female" data-voice="'+esc(voiceId(v))+'">设为女声</button><button class="btn sm ghost" data-act="voice-assign" data-gender="male" data-voice="'+esc(voiceId(v))+'">设为男声</button></div>';
+      '<button class="btn sm ghost" data-act="voice-preview" data-voice="'+esc(voiceId(v))+'">▶ 试听</button>'+(voiceQuality(v)==="compact"?'<button class="btn sm ghost" disabled title="压缩版音质，不可设为默认">压缩版不可选</button>':'<button class="btn sm ghost" data-act="voice-assign" data-gender="female" data-voice="'+esc(voiceId(v))+'">设为女声</button><button class="btn sm ghost" data-act="voice-assign" data-gender="male" data-voice="'+esc(voiceId(v))+'">设为男声</button>')+'</div>';
   }).join("");
 }
 function voiceOptionsHtml(accent,gender){
@@ -4508,7 +4535,8 @@ function voiceOptionsHtml(accent,gender){
   var h='<option value=""'+(!selId?" selected":"")+'>自动选择（推荐，挑最清楚的）</option>';
   if(!vs.length)h+='<option value="" disabled>这台设备没有提供 '+(accent==="gb"?"en-GB":"en-US")+' 发音人（列表加载中或系统未安装）</option>';
   vs.forEach(function(v){
-    h+='<option value="'+esc(voiceId(v))+'"'+(selId===voiceId(v)||selId===v.name?" selected":"")+'>'+esc(v.name)+"（"+esc(voiceTag(v))+"）</option>";
+    var compact=voiceQuality(v)==="compact";
+    h+='<option value="'+esc(voiceId(v))+'"'+(selId===voiceId(v)||selId===v.name?" selected":"")+(compact?" disabled":"")+'>'+esc(v.name)+"（"+esc(voiceTag(v))+(compact?" · 压缩版不可选":"")+"）</option>";
   });
   return h;
 }
@@ -4516,15 +4544,17 @@ function roleOptionsHtml(role){
   var selId=roleVoiceId(role);
   var h='<option value=""'+(!selId?" selected":"")+'>跟随当前口音发音人</option>';
   englishVoices().forEach(function(v){
-    h+='<option value="'+esc(voiceId(v))+'"'+(selId===voiceId(v)||selId===v.name?" selected":"")+'>'+esc(v.name)+"（"+esc(voiceTag(v))+"）</option>";
+    var compact=voiceQuality(v)==="compact";
+    h+='<option value="'+esc(voiceId(v))+'"'+(selId===voiceId(v)||selId===v.name?" selected":"")+(compact?" disabled":"")+'>'+esc(v.name)+"（"+esc(voiceTag(v))+(compact?" · 压缩版不可选":"")+"）</option>";
   });
   return h;
 }
-function currentVoiceDesc(accent){
-  var lang=accentLang(accent||cardAccent), v=null;
-  try{ v=pickVoice(lang); }catch(e){}
-  if(v)return v.name+"（"+String(v.lang||"").replace(/_/g,"-")+(manualVoice(lang)?"，手动选择":"，自动选择")+"）";
-  return refreshVoices().length?"系统默认英语发音人（自动选择）":"发音人列表还没加载，点一次「试听」后显示";
+function currentVoiceDesc(accent,gender){
+  var acc=accent||cardAccent, g=gender||speakGender, lang=accentLang(acc), v=null;
+  var combo=(acc==="gb"?"英式":"美式")+(g==="male"?"男声":"女声");
+  try{ v=pickVoice(lang,null,g); }catch(e){}
+  if(v)return combo+" · "+v.name+"（"+String(v.lang||"").replace(/_/g,"-")+(manualVoice(lang,g)?"，手动选择":"，自动选择")+"）";
+  return combo+" · "+(refreshVoices().length?"系统默认英语发音人（自动选择）":"发音人列表还没加载，点一次「试听」后显示");
 }
 function roleVoiceDesc(role){
   var v=null;
@@ -4980,7 +5010,7 @@ function practiceCardHtml(p){
         var cls=!answered?"":correct?" right":(practice.picked===i?" wrongpick":" dim");
         return '<button class="quiz-opt'+cls+'" data-act="practice-pick" data-i="'+i+'" '+(answered?"disabled":"")+'>'+
           '<span class="txt">'+esc(o.word)+(answered&&correct?" ✓":answered&&practice.picked===i?" ✕":"")+'</span>'+
-          (answered?'<span class="pos">'+esc(o.phonetic||"")+" "+esc(o.meaning)+'</span>':"")+"</button>";
+          (answered?'<span class="pos">'+esc(o.phonetic||"")+" "+esc(normPos(o.meaning))+'</span>':"")+"</button>";
       }).join("")+"</div>";
       if(answered){
         var ok=item.options[practice.picked].word.toLowerCase()===item.word.toLowerCase();
@@ -5093,7 +5123,7 @@ function spellCardHtml(p){
            var k=w.word.toLowerCase();
            return '<label class="spell-row"><input type="checkbox" class="spell-check" data-word="'+esc(k)+'"'+(spellSel[k]!==false?" checked":"")+' aria-label="勾选 '+esc(w.word)+'">'+
              '<span class="grow"><span class="w">'+esc(w.word)+'</span> <span class="p">'+esc(w.phonetic||"")+'</span>'+
-             '<div class="m">'+esc(w.meaning||"（未填中文意思）")+'</div></span>'+
+             '<div class="m">'+esc(normPos(w.meaning||"（未填中文意思）"))+'</div></span>'+
              w.srcs.map(function(s){ return '<span class="spell-src">'+esc(s)+'</span>'; }).join("")+'</label>';
          }).join("")+'</div>'+
          '<div class="row" style="margin-top:12px"><button class="btn grow" id="spellStartBtn" data-act="spell-start"'+(selCount?"":" disabled")+'>开始拼写（'+selCount+' 个）</button>'+
@@ -5117,7 +5147,7 @@ function spellQuizHtml(){
     if(wrong.length){
       h+='<div class="spell-list" style="max-height:none">'+wrong.map(function(r){
         return '<div class="spell-row"><span class="grow"><span class="w">'+esc(r.word)+'</span> <span class="p">'+esc(r.phonetic||"")+'</span>'+
-          '<div class="m">'+esc(r.meaning||"")+(r.input?' · 你写的是 '+esc(r.input):" · 没拼出来")+'</div></span></div>';
+          '<div class="m">'+esc(normPos(r.meaning||""))+(r.input?' · 你写的是 '+esc(r.input):" · 没拼出来")+'</div></span></div>';
       }).join("")+'</div>';
     }
     h+='<div class="row" style="margin-top:12px">'+
@@ -5149,7 +5179,7 @@ function spellQuizHtml(){
        '<div class="spell-word-big">'+esc(item.word)+'</div>'+
        '<div class="spell-phon">'+(item.phonetic?'<span>'+esc(item.phonetic)+'</span>':"")+
        '<button class="wc-speak" data-act="speak" data-text="'+esc(item.word)+'" data-accent="'+cardAccent+'" aria-label="听发音">'+SPK+'</button>'+
-       '<span style="font-size:15px">'+esc(item.meaning||"")+'</span></div>'+
+       '<span style="font-size:15px">'+esc(normPos(item.meaning||""))+'</span></div>'+
        (last.ok?"":'<p class="muted" style="margin-top:8px">'+(last.input?'你写的是 <b>'+esc(last.input)+'</b>。':"")+'正确拼写是 <b>'+esc(item.word)+'</b>，已进错词本，记得复习。</p>')+
        '<div class="row" style="margin-top:12px"><button class="btn grow" data-act="spell-next">'+(q.idx+1<q.list.length?"下一词":"看成绩")+'</button>'+
        '<button class="btn line" data-act="spell-exit">退出练习</button></div>';
@@ -5240,18 +5270,18 @@ satisfied:{ex:["Are you satisfied with your new job?","你对新工作满意吗�
 function parseMeaningLines(meaning){
   var raw=String(meaning||"").trim();
   if(!raw)return [{pos:"",text:"（未填中文意思）"}];
-  var lines=[], posRe=/^((?:(?:vt|vi|v|n|adj|adv|prep|conj|pron|num|art|int|aux)\.\s*)+)(.*)$/;
+  var lines=[], posRe=/^((?:(?:vt|vi|adv|adj|ad|a|v|n|prep|conj|pron|num|art|int|aux)\.\s*)+)(.*)$/;
   raw.split(/[；;]/).forEach(function(seg){
     seg=seg.trim(); if(!seg)return;
     var m=seg.match(posRe);
-    if(m)lines.push({pos:m[1].trim(),text:m[2].trim()});
+    if(m)lines.push({pos:normPos(m[1].trim()),text:m[2].trim()});
     else if(lines.length)lines[lines.length-1].text+="，"+seg;
     else lines.push({pos:"",text:seg});
   });
   return lines.length?lines:[{pos:"",text:raw}];
 }
 function glossSegments(meaning){
-  return String(meaning||"").replace(/(?:vt|vi|v|n|adj|adv|prep|conj|pron|num|art|int|aux)\.\s*/g,"")
+  return String(meaning||"").replace(/(?:vt|vi|adv|adj|ad|a|v|n|prep|conj|pron|num|art|int|aux)\.\s*/g,"")
     .split(/[；;，,、]/).map(function(s){return s.replace(/[（(].*?[）)]/g,"").trim();})
     .filter(function(s){return s.length>=2;});
 }
@@ -6354,7 +6384,7 @@ function pasteHtml(){
     '<textarea id="pasteEdited" maxlength="20000" placeholder="点「AI 结构化整理」或「用原文预览」后，这里出现可编辑的整理稿…" style="min-height:110px">'+esc(pasteEdited)+"</textarea>";
   if(pasteReady&&pasteType==="words"){
     h+='<p style="margin-top:10px"><b>预览：识别到 '+words.length+" 个单词</b>，将导入给 "+targetLabel(importTarget)+"（已有词自动跳过）</p>"+
-      words.slice(0,10).map(function(w){return '<div class="wrow"><div class="grow"><span class="w">'+esc(w.word)+'</span> <span class="p">'+esc(w.phonetic)+'</span><div class="m">'+esc(w.meaning)+"</div></div></div>";}).join("")+
+      words.slice(0,10).map(function(w){return '<div class="wrow"><div class="grow"><span class="w">'+esc(w.word)+'</span> <span class="p">'+esc(w.phonetic)+'</span><div class="m">'+esc(normPos(w.meaning))+"</div></div></div>";}).join("")+
       (words.length>10?'<p class="muted small">…还有 '+(words.length-10)+" 个</p>":"");
   }
   if(pasteReady){
@@ -6468,7 +6498,7 @@ function render(){
       }
     }catch(e){}
   }
-  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.26";
+  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.27";
   document.body.classList.toggle("vocab-study",tab==="vocab"); /* v40.3 单词页一屏布局作用域，离开即恢复 */
   if(tab!=="vocab"){vocabFocusExited=false;vocabFocusActive=false;wrongFocusActive=false;document.body.classList.remove("vocab-focus");}
   renderNav(); renderBanner();
@@ -6925,7 +6955,7 @@ function viewVocab(){
       var wrongStart=(wrongPage-1)*WRONG_PAGE_SIZE;
       h+=shownWrongs.slice(wrongStart,wrongStart+WRONG_PAGE_SIZE).map(function(w){
         var when=w.lastWrong?new Date(w.lastWrong).toLocaleString("zh-CN",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}):"";
-        return '<div class="wrow"><div class="grow"><span class="w">'+esc(w.word)+'</span> <span class="p">'+esc(w.phonetic||"")+'</span> '+masteryBadge(p,w)+'<div class="m">'+esc(w.meaning)+'</div>'+
+        return '<div class="wrow"><div class="grow"><span class="w">'+esc(w.word)+'</span> <span class="p">'+esc(w.phonetic||"")+'</span> '+masteryBadge(p,w)+'<div class="m wrong-mean">'+esc(normPos(w.meaning))+'</div>'+
           '<div class="m">'+wrongStageLabel(w)+" · 下次 "+fmtDateShort(w.dueDate)+"（"+wrongDueLabel(w,t)+"）· 错了 "+(w.count||1)+" 次"+(when?" · 最近错于 "+when:"")+'</div></div>'+
           '<button class="iconbtn" data-act="speak" data-text="'+esc(w.word)+'" aria-label="发音">'+SPK+'</button>'+
           (p===me?'<button class="iconbtn" data-act="wrong-del" data-id="'+esc(w.id)+'" aria-label="移出错词本">✕</button>':"")+'</div>';
@@ -6960,7 +6990,7 @@ function viewVocab(){
      '<p class="muted small">已加入我的单词本 '+inMeCount+" / "+dWords.length+" · "+NAMES[partner()]+" 已有 "+inPaCount+" / "+dWords.length+"</p>";
   h+=dWords.map(function(w){
     var inMe=inBook(me,w.word), inPa=inBook(partner(),w.word);
-    return '<div class="daily-word"><div class="row" style="align-items:flex-start"><div class="grow"><span class="w" style="font-weight:800;font-size:16.5px">'+esc(w.word)+'</span> <span class="p" style="color:var(--dim);font-size:13px">'+esc(w.phonetic)+'</span><div class="m" style="color:var(--dim);font-size:13.5px">'+esc(w.meaning)+"</div></div>"+
+    return '<div class="daily-word"><div class="row" style="align-items:flex-start"><div class="grow"><span class="w" style="font-weight:800;font-size:16.5px">'+esc(w.word)+'</span> <span class="p" style="color:var(--dim);font-size:13px">'+esc(w.phonetic)+'</span><div class="m" style="color:var(--dim);font-size:13.5px">'+esc(normPos(w.meaning))+"</div></div>"+
       '<button class="iconbtn" data-act="speak" data-text="'+esc(w.word)+'" aria-label="发音">'+SPK+'</button></div>'+
       '<div class="daily-actions">'+
       (inMe?'<button class="btn sm added" disabled>✓ 已加入我的单词本</button>'
@@ -6991,7 +7021,7 @@ function viewVocab(){
      '<button class="btn sm ghost" data-act="import-preview">预览解析结果</button></div>';
   if(importPreview){
     h+='<p style="margin-top:12px"><b>预览：识别到 '+importPreview.length+" 个单词</b>，将导入给 "+targetLabel(importTarget)+"</p>"+
-       importPreview.slice(0,15).map(function(w){return '<div class="wrow"><div class="grow"><span class="w">'+esc(w.word)+'</span> <span class="p">'+esc(w.phonetic)+'</span><div class="m">'+esc(w.meaning)+"</div></div></div>";}).join("")+
+       importPreview.slice(0,15).map(function(w){return '<div class="wrow"><div class="grow"><span class="w">'+esc(w.word)+'</span> <span class="p">'+esc(w.phonetic)+'</span><div class="m">'+esc(normPos(w.meaning))+"</div></div></div>";}).join("")+
        (importPreview.length>15?'<p class="muted small">…还有 '+(importPreview.length-15)+" 个</p>":"")+
        '<button class="btn" style="width:100%;margin-top:12px" data-act="import-confirm">确认导入 '+importPreview.length+" 个给"+targetLabel(importTarget)+"</button>";
   }
@@ -7026,7 +7056,7 @@ function viewVocab(){
   if(list.length)h+='<p class="list-count">已显示 '+Math.min(listLimit,list.length)+' / '+list.length+' 个</p>';
   h+=list.slice(0,listLimit).map(function(w){
     var status=!w.introduced?"新词":(w.due&&w.due<=t?"今天复习":"下次 "+(w.due||"").slice(5));
-    return '<div class="wrow"><div class="grow"><span class="w">'+esc(w.word)+'</span> <span class="p">'+esc(w.phonetic||phoneticOf(w.word,""))+'</span> '+masteryBadge(p,w)+'<div class="m">'+esc(w.meaning)+'</div></div>'+
+    return '<div class="wrow"><div class="grow"><span class="w">'+esc(w.word)+'</span> <span class="p">'+esc(w.phonetic||phoneticOf(w.word,""))+'</span> '+masteryBadge(p,w)+'<div class="m">'+esc(normPos(w.meaning))+'</div></div>'+
       '<span class="badge">'+status+'</span><button class="iconbtn" data-act="speak" data-text="'+esc(w.word)+'" aria-label="发音">'+SPK+'</button>'+
       (p===me?'<button class="iconbtn" data-act="del-word" data-id="'+esc(w.id)+'" aria-label="删除">🗑</button>':"")+'</div>';
   }).join("");
@@ -7374,7 +7404,7 @@ function courseSectionHtml(les){
           ?'<button data-act="toggle-hide-en" data-key="'+esc(enKey)+'" aria-label="显示英文" style="font-weight:800;font-size:17px;letter-spacing:3px;padding:0;min-height:28px">••• <span class="muted" style="font-size:12.5px;letter-spacing:0;font-weight:600">点这里显示英文</span></button>'
           :'<span class="w" style="font-weight:800;font-size:17px">'+esc(wd.word)+"</span>")+
         ' <span class="p muted">'+esc(wd.phonetic)+"</span>"+
-        (hideMean?'<div class="m muted">（先自己想意思，再点显示）</div>':'<div class="m muted">'+esc(wd.meaning)+"</div>")+
+        (hideMean?'<div class="m muted">（先自己想意思，再点显示）</div>':'<div class="m muted">'+esc(normPos(wd.meaning))+"</div>")+
         (enHidden?"":'<div class="word-extra">'+(wcol.length?"搭配："+wcol.map(function(c){return "<b>"+esc(c[0])+"</b>"+(hideMean?"":"（"+esc(c[1])+"）");}).join(" · ")+"<br>":"")+
         "例句："+esc(wex.en)+(hideMean?"":'<br><span class="muted">'+esc(wex.zh)+"</span>")+"</div>")+"</div>"+
         '<button class="iconbtn" data-act="speak" data-kind="course" data-text="'+esc(wd.word)+'" aria-label="发音">'+SPK+'</button></div>'+
@@ -9134,7 +9164,7 @@ document.addEventListener("change",function(e){
     pickCache.key="";
     render(); refreshVoiceSlot();
     speak("Hello! Let's practice English together.",accent,"course",{gender:_g});
-    toast((accent==="us"?"美式":"英式")+"发音人："+currentVoiceDesc(accent));
+    toast("发音人："+currentVoiceDesc(accent,_g));
   }else if(e.target.classList.contains("role-voice-sel")){
     var role=e.target.getAttribute("data-role")==="B"?"B":"A";
     if(role==="B"){ roleVoiceB=e.target.value||""; storeSet("duo:roleVoiceB",roleVoiceB); }
@@ -10340,7 +10370,7 @@ document.addEventListener("click",function(e){
     refreshVoices(); migrateLegacyVoice();
     var testAccent=el.getAttribute("data-accent")||undefined; var testGender=el.getAttribute("data-gender")||undefined;
     speak("Hello! Let's practice English together. How are you today?",testAccent,"course",{gender:testGender});
-    toast("正在试听"+((testAccent||cardAccent)==="us"?"美式":"英式")+"发音人："+currentVoiceDesc(testAccent));
+    toast("正在试听发音人："+currentVoiceDesc(testAccent,testGender));
   }
   else if(act==="voice-test-role"){
     refreshVoices(); migrateLegacyVoice();
