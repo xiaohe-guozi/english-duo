@@ -129,6 +129,8 @@ textarea,input,select{scroll-margin-bottom:140px;scroll-margin-top:80px}
 .voice-row{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
 .voice-row .vlabel{font-weight:700;font-size:13.5px;color:var(--dim);flex:none;min-width:92px}
 .voice-row select{flex:1;min-width:160px;width:auto}
+/* v39.7 iPhone 竖屏：语音设置纵向排列，标签/下拉框/试听不挤；桌面不变 */
+@media(max-width:640px){.voice-row{flex-direction:column;align-items:stretch}.voice-row .vlabel{min-width:0}.voice-row select{width:100%;min-width:0}.voice-row .btn{align-self:flex-start}}
 .voice-warn{background:var(--pink);color:var(--ink);border:1.5px solid var(--bad);border-radius:12px;padding:9px 12px;margin-top:10px;font-size:13.5px;line-height:1.55}
 details.voice-details{margin-top:10px}
 details.voice-details summary{cursor:pointer;font-weight:700;font-size:14px;padding:6px 0}
@@ -829,7 +831,7 @@ details.manage .manage-body{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;
 <div class="wrap">
   <div class="topbar">
     <div class="logo" aria-hidden="true"><svg viewBox="0 0 48 48" width="46" height="46" role="img" aria-label="学习的小屋"><defs><linearGradient id="logoG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b6e5d"/><stop offset="1" stop-color="#1db489"/></linearGradient></defs><rect width="48" height="48" rx="14" fill="url(#logoG)"/><path d="M10 23 L24 11 L38 23" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="19.5" r="2.3" fill="#ffd166"/><path d="M24 37 C20 34.5 15.5 34 12 34.5 V25.5 C15.5 25 20 25.5 24 28 C28 25.5 32.5 25 36 25.5 V34.5 C32.5 34 28 34.5 24 37 Z" fill="#fff"/><path d="M24 28 V37" stroke="#0e7a5f" stroke-width="1.7" stroke-linecap="round"/></svg></div>
-    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v39.6 内容修正版</div></div>
+    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v39.7 发音修复版</div></div>
     <div class="sync" id="syncBox" data-act="sync-now" title="点此立即同步 / 重试"><b id="syncState">未连接</b><span id="syncRoom"></span></div>
     <button class="theme-btn" data-act="theme-toggle" aria-label="切换主题：深色高级风 / 浅色清爽风" title="切换深色 / 浅色"><svg class="ic-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.2 5.2l1.7 1.7M17.1 17.1l1.7 1.7M18.8 5.2l-1.7 1.7M6.9 17.1l-1.7 1.7"/></svg><svg class="ic-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 14.6A8.4 8.4 0 1 1 9.4 3.8a6.9 6.9 0 0 0 10.8 10.8z"/></svg></button>
   </div>
@@ -2971,7 +2973,7 @@ try{ urlRoom = new URLSearchParams(location.search).get("room") || ""; }catch(e)
 if(urlRoom && urlRoom !== room){ room = urlRoom; }
 var tab = "today";
 var homeMsgOpen = false; /* v38.7 首页留言默认收起（仅界面状态，不进同步数据） */
-var courseVoiceOpen = false; var wcExOpen=false, wcRootOpen=false, wcOpenFor=""; /* v39.2 单词卡例句/词根展开（仅界面状态）；v39.3 展开状态跟随当前单词，切词默认收起 */ /* v39.0 单节课详情页语音设置默认折叠（仅界面状态，不进同步数据；切分区/重渲染保持，刷新恢复默认折叠） */
+var courseVoiceOpen = false; var listenVoiceOpen = false; /* v39.7 听力页语音设置默认折叠（仅界面状态） */ var wcExOpen=false, wcRootOpen=false, wcOpenFor=""; /* v39.2 单词卡例句/词根展开（仅界面状态）；v39.3 展开状态跟随当前单词，切词默认收起 */ /* v39.0 单节课详情页语音设置默认折叠（仅界面状态，不进同步数据；切分区/重渲染保持，刷新恢复默认折叠） */
 var state = null;
 var syncStatus = "未连接", syncWarn = false, lastSyncAt = "", remoteUpdatedAt = "", dirty = false, saving = false, saveTimer = null;
 /* v37.1 保存版本管理：localVersion 每次本地修改 +1；syncedVersion 只在某次推送
@@ -3849,6 +3851,15 @@ function refreshVoices(){
 }
 function accentLang(accent){ return (accent||cardAccent)==="us"?"en-US":"en-GB"; }
 function setSpeakAccent(a){ cardAccent=a==="gb"?"gb":"us"; storeSet("duo:speakAccent",cardAccent); pickCache.key=""; }
+function voiceQuality(v){
+  /* v39.7 iOS 音质等级主要在 voiceURI（如 com.apple.voice.compact/enhanced.en-US.Samantha），
+     名称通常只有人名；质量判断以 URI 为准，名称为辅 */
+  var u=((v&&v.voiceURI)||"").toLowerCase(), n=((v&&v.name)||"").toLowerCase();
+  if(/compact/.test(u)||/compact/.test(n))return "compact";
+  if(/premium|enhanced/.test(u))return "enhanced";
+  if(/premium|enhanced|natural|neural/.test(n))return "enhanced";
+  return "";
+}
 function voiceScore(v,lang){
   var vl=(v.lang||"").replace(/_/g,"-").toLowerCase();
   if(vl.indexOf("en")!==0)return -1000; /* 只用英语发音人，绝不误调中文发音人读英文 */
@@ -3856,14 +3867,17 @@ function voiceScore(v,lang){
   var n=(v.name||"").toLowerCase();
   if(/google/.test(n))s+=60;
   else if(/microsoft/.test(n))s+=55;
-  if(/natural|neural|premium|enhanced/.test(n))s+=35;
+  var q=voiceQuality(v);
+  if(q==="enhanced")s+=60; /* 增强/高级版：URI 标记为准 */
   if(/siri/.test(n))s+=40;
-  if(/samantha|daniel|serena|kate|alex|aria|jenny|libby|sonia|ryan|karen|tessa|fiona|arthur|martha|oliver|moira|veena|rishi|joanna|emma|amy|brian|matthew|george|hazel|susan|catherine|ava|allison|nicky|aaron|gordon|evan|noelle|zoe|matilda|james|emily|stephanie|joelle|nathan/.test(n))s+=45;
+  /* 人名只作弱参考（降权）：同名可能是 compact 也可能是 enhanced，不能靠名字猜质量 */
+  if(/samantha|daniel|serena|kate|alex|aria|jenny|libby|sonia|ryan|karen|tessa|fiona|arthur|martha|oliver|moira|veena|rishi|joanna|emma|amy|brian|matthew|george|hazel|susan|catherine|ava|allison|nicky|aaron|gordon|evan|noelle|zoe|matilda|james|emily|stephanie|joelle|nathan/.test(n))s+=10;
   if(v.localService===false)s+=20; /* 在线高质量音色（Google 等）通常比本机压缩音清楚 */
-  if(/compact|eloquence|espeak|festival/.test(n))s-=140; /* 低质压缩音：宁可换口音也要清楚 */
+  if(q==="compact")s-=220; /* 压缩版低码率：自动选音不强制指定，交给系统默认（见 pickVoice） */
+  if(/eloquence|espeak|festival/.test(n))s-=140;
   if(/albert|bad news|bahh|bells|boing|bubbles|cellos|deranged|good news|hysterical|junior|organ|princess|ralph|trinoids|whisper|zarvox|\bfred\b|kathy|eddy|\bflo\b|grandma|grandpa|\breed\b|rocko|sandy|shelley/.test(n))s-=160;
   if(/david|zira/.test(n))s-=10; /* 旧版微软音色偏闷 */
-  if(v.default)s-=15;
+  /* v39.7 取消 default 惩罚：系统默认英语音是系统调校过的，不应被推开 */
   return s;
 }
 /* 发音人一律以设备 getVoices() 实际返回的列表为准，不写死名单、不按名字猜性别
@@ -3906,7 +3920,9 @@ function roleVoiceId(role){ return role==="A"?roleVoiceA:role==="B"?roleVoiceB:"
    同一设置下发音人保持稳定、不跳来跳去。 */
 var pickCache={key:"",voice:null};
 function pickVoice(lang,role){
-  var key=lang+"|"+(role||"")+"|"+speakVoiceUS+"|"+speakVoiceGB+"|"+roleVoiceA+"|"+roleVoiceB+"|"+cachedVoices.length;
+  /* 缓存键含发音人 URI 构成摘要：列表长度不变但构成变化（如下载增强版替换压缩版）时重新选音 */
+  var uriSig=cachedVoices.map(function(v){return voiceId(v);}).join(",");
+  var key=lang+"|"+(role||"")+"|"+speakVoiceUS+"|"+speakVoiceGB+"|"+roleVoiceA+"|"+roleVoiceB+"|"+uriSig;
   if(pickCache.key===key)return pickCache.voice;
   refreshVoices();
   var picked=null;
@@ -3921,26 +3937,23 @@ function pickVoice(lang,role){
       var sc=voiceScore(vs[i],lang);
       if(sc>bestScore){ bestScore=sc; best=vs[i]; }
     }
-    /* 只用高质量音色：最高分都不到 60（多半只剩 compact 等低质音）就不指定音色，
-       让系统按 lang 选它自己的默认音，通常比低质音清楚 */
-    picked=bestScore>=60?best:null;
+    /* 只用高质量音色：最高分不到 60、或最高分者仍是 compact 压缩版，都不指定音色，
+       让系统按 lang 选它自己的默认音，通常比强制指定压缩音清楚。
+       手动选择/角色绑定在上面已优先返回，不受此限制影响 */
+    picked=(bestScore>=60&&best&&voiceQuality(best)!=="compact")?best:null;
   }
   pickCache={key:key,voice:picked};
   return picked;
 }
 function voiceSame(a,b){ return voiceId(a)===voiceId(b); }
-/* 角色区分：A/B 绑了不同发音人就各用各的（音调不动）；只能用同一个发音人时
-   （含设备只有一个英语发音人），B 角色音调轻微降低来区分，幅度小、保持自然，
-   不假装是另一个真人音色。 */
-function rolePitch(role,lang){
-  if(role!=="B")return 1;
-  return voiceSame(pickVoice(lang,"A"),pickVoice(lang,"B"))?0.9:1;
-}
+/* v39.7 角色 B 不再变调（原 0.9 在 iOS 上发闷、机械）：音调恒为 1.0 保持自然，
+   A/B 区分靠绑定不同发音人；同音色时靠对话上下文区分，不靠变调假装另一个人 */
+function rolePitch(role,lang){ return 1; }
 function speakRateLabel(mode){ return mode==="fast"?"稍快":mode==="normal"?"正常":"慢速"; }
-/* 语速三档（慢速/正常/稍快）：慢速只是略降速（0.82），不靠大幅拉长制造慢速感；
-   正常 0.92 比系统原速稍慢、词与词不黏；听力整体稍快一点练耳朵。全部共用同一设置 */
+/* 语速三档（慢速/正常/稍快）：v39.7 正常档回到系统原生 1.0（原 0.92/听力 0.95 变速损自然度）；
+   慢速保留 0.82/听力 0.85 给跟读，稍快不变。全部共用同一设置 */
 function speakRateFor(text,kind){
-  var table=kind==="listen"?[0.85,0.95,1.08]:[0.82,0.92,1.05];
+  var table=kind==="listen"?[0.85,1.0,1.08]:[0.82,1.0,1.05];
   return table[speakRateMode==="fast"?2:speakRateMode==="normal"?1:0];
 }
 /* 朗读前清洗（所有入口共用）：模板占位符（+ 地点 / ___ / sb. / sth.）、中文、斜杠、
@@ -3961,7 +3974,13 @@ function speakTextFor(text,kind){
      .replace(/\be\.g\./gi,"for example").replace(/\bi\.e\./gi,"that is")
      .replace(/\bsb\./gi,"somebody").replace(/\bsth\./gi,"something")
      .replace(/\bsb\b/gi,"somebody").replace(/\bsth\b/gi,"something")
-     .replace(/\s*&\s*/g," and ");
+     .replace(/\s*&\s*/g," and ")
+     /* v39.7 金额/百分比展开成词，不再被符号清洗删掉（价格、百分比是听力高频信息） */
+     .replace(/\$\s*(\d+(?:\.\d+)?)/g,"$1 dollars")
+     .replace(/£\s*(\d+(?:\.\d+)?)/g,"$1 pounds")
+     .replace(/¥\s*(\d+(?:\.\d+)?)/g,"$1 yuan")
+     .replace(/(\d+(?:\.\d+)?)\s*%/g,"$1 percent")
+     .replace(/%/g," percent ").replace(/\$/g," dollars ");
   SPEAK_FILLERS.forEach(function(f){ t=t.split(f[0]).join(f[1]); });
   t=t.replace(/_{2,}/g,", ")
      .replace(/\.\.\./g,"…").replace(/…/g,". ")
@@ -3969,7 +3988,8 @@ function speakTextFor(text,kind){
      .replace(/\b(is|are)\/(is|are)\b/g,"$1")
      .replace(/\s*\/\s*/g,", ")
      .replace(/[一-鿿㐀-䶿]+/g," ")
-     .replace(/[+*#>✓✗•·|\\^~`@#$%&=<>[\]{}()]/g," ")
+     .replace(/[()]/g,", ") /* 括号转逗号保留停顿，不直接删 */
+     .replace(/[+*#>✓✗•·|\\^~`@#&=<>[\]{}]/g," ")
      .replace(/\s+/g," ")
      .replace(/\s+([,.!?;:])/g,"$1")
      .replace(/([.!?])(\s*[.!?])+/g,"$1")
@@ -4257,6 +4277,7 @@ function speakSeq(list,i,seqId,accent,kind,onDone,internal,opts){
 function voiceTag(v){
   var parts=[String(v.lang||"").replace(/_/g,"-")];
   parts.push(v.localService===false?"在线发音人":v.localService===true?"本地发音人":"已可用");
+  var q=voiceQuality(v); if(q==="enhanced")parts.push("增强版"); else if(q==="compact")parts.push("压缩版");
   if(v.default)parts.push("系统默认");
   return parts.join(" · ");
 }
@@ -4307,14 +4328,14 @@ function roleVoiceDesc(role){
 }
 function voiceAvailNoteHtml(){
   var vs=englishVoices();
-  if(vs.length===1)return '<div class="voice-warn">这台设备只提供 <b>1 个</b>英语发音人（'+esc(vs[0].name)+" · "+esc(String(vs[0].lang||"").replace(/_/g,"-"))+"），没法真正切换男女声或换另一个发音人——选来选去都是这个声音。角色 A/B 会共用它，B 角色音调略低一点来区分。想多几个音色，可在系统设置里下载更多英语语音后回来选。</div>";
+  if(vs.length===1)return '<div class="voice-warn">这台设备只提供 <b>1 个</b>英语发音人（'+esc(vs[0].name)+" · "+esc(String(vs[0].lang||"").replace(/_/g,"-"))+"），没法真正切换男女声或换另一个发音人——选来选去都是这个声音。角色 A/B 会共用它（不变调，靠对话上下文区分）。想多几个音色，可在系统设置里下载更多英语语音后回来选。</div>";
   if(!vs.length)return '<div class="voice-warn">还没读到这台设备的发音人列表（iPhone Safari 经常要等一下或先点一次试听）。列表出来后这里会显示实际可用的发音人；在此之前句子用系统默认声音朗读。</div>';
   return "";
 }
 function roleNoteHtml(){
   if(!englishVoices().length)return "";
   if(voiceSame(pickVoice(accentLang(),"A"),pickVoice(accentLang(),"B")))
-    return '<p class="muted small" style="margin:8px 0 0">角色 A 与 B 当前是同一个发音人，B 角色会用略低的音调区分。想用两个不同的真人音色，在上面给 A、B 分别选不同的发音人即可。</p>';
+    return '<p class="muted small" style="margin:8px 0 0">角色 A 与 B 当前是同一个发音人，不变调、靠对话上下文区分。想用两个不同的真人音色，在上面给 A、B 分别选不同的发音人即可。</p>';
   return '<p class="muted small" style="margin:8px 0 0">角色 A 与 B 已绑定不同发音人，对话连播和角色扮演会各用各的声音。</p>';
 }
 function voiceSettingsHtml(where){
@@ -4346,11 +4367,13 @@ function voiceSettingsHtml(where){
     '<details class="voice-details"><summary>这台设备的英语发音人（<span class="voice-count">'+englishVoices().length+'</span> 个）· 点开逐个试听</summary>'+
     '<div class="voice-list">'+voiceListHtml()+"</div></details>"+
     '<p class="muted small" style="margin:8px 0 0">当前句子发音人：<span class="voice-current">'+esc(currentVoiceDesc())+'</span>。单词是词典真人录音；句子是浏览器语音合成，不是真人录音。设备不提供发音人性别信息，所以这里不标注男女声——选哪个发音人就用哪个，以试听为准。发音人、角色绑定和语速都保存在本机，刷新不丢。</p></div>';
-  /* v39.0 只折叠单节课详情页（where==="course"）的语音设置，听力/口语/考研页保持原样展开。
-     折叠时不渲染面板控件，设置本身仍在原变量与本机存储里，展开时按当前值重新生成全部控件。 */
-  if(where!=="course")return panel;
-  var summary="🔊 语音设置 · "+(cardAccent==="gb"?"英式英语":"美式英语")+" · "+speakRateLabel(speakRateMode)+"语速 · "+(courseVoiceOpen?"收起":"展开");
-  return '<button class="voice-toggle" data-act="voice-toggle" aria-expanded="'+(courseVoiceOpen?"true":"false")+'" aria-label="'+summary+'">'+summary+"</button>"+(courseVoiceOpen?panel:"");
+  /* v39.0 详情页、v39.7 听力页语音设置默认折叠（各自界面状态），口语/考研页保持展开。
+     折叠时不渲染面板控件，设置本身仍在原变量与本机存储里，展开时按当前值重新生成全部控件，
+     保存方式与全站共用机制不变，不新增重复入口 */
+  if(where!=="course"&&where!=="listen")return panel;
+  var voiceOpen=where==="listen"?listenVoiceOpen:courseVoiceOpen;
+  var summary="🔊 语音设置 · "+(cardAccent==="gb"?"英式英语":"美式英语")+" · "+speakRateLabel(speakRateMode)+"语速 · "+(voiceOpen?"收起":"展开");
+  return '<button class="voice-toggle" data-act="voice-toggle" data-where="'+where+'" aria-expanded="'+(voiceOpen?"true":"false")+'" aria-label="'+summary+'">'+summary+"</button>"+(voiceOpen?panel:"");
 }
 function autoSpeakBtn(where){
   var accentBtns=[["us","美音"],["gb","英音"]].map(function(o){
@@ -5716,7 +5739,7 @@ function render(){
       }
     }catch(e){}
   }
-  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v39.6 内容修正版";
+  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v39.7 发音修复版";
   renderNav(); renderBanner();
   if(tab==="today")appEl.innerHTML=viewToday();
   else if(tab==="vocab")appEl.innerHTML=viewVocab();
@@ -9359,7 +9382,7 @@ document.addEventListener("click",function(e){
     saveSoon(); render(); toast("已催 "+NAMES[partner()]+"，她打开页面就能看到");
   }
   else if(act==="msg-toggle"){ homeMsgOpen=!homeMsgOpen; render(); }
-  else if(act==="voice-toggle"){ courseVoiceOpen=!courseVoiceOpen; render(); }
+  else if(act==="voice-toggle"){ if(el.getAttribute("data-where")==="listen")listenVoiceOpen=!listenVoiceOpen; else courseVoiceOpen=!courseVoiceOpen; render(); }
   else if(act==="wc-ex-toggle"){ wcExOpen=!wcExOpen; render(); }
   else if(act==="wc-root-toggle"){ wcRootOpen=!wcRootOpen; render(); }
   else if(act==="send-msg"){
