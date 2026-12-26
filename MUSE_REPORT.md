@@ -112,3 +112,9 @@ C真机待验:iPhone发音与悬浮条位置
 - 未合并main未部署,待确认后上传恢复
 
 ## v40.25 发音人列表默认展开
+
+## v40.26 全站发音专项修复
+- 传入 accent 优先于全局 cardAccent；统一配置源 voiceSlots 四组合（美/英×男/女），下拉/试听/实际朗读同一发音人，旧 speakVoiceUS/GB 迁移入槽后清空；缓存键含 gender+slots。
+- 单词恢复有道真人录音（type1英/type2美，失败回退合成），界面明示无法控制男女声；句子统一合成，compact 手动/自动均拒绝，缺组合提示不伪造，iPhone 无高质量语音提示下载增强语音。
+- 发音设置默认折叠，按钮下方原位展开（顶栏面板插入 topbar 后，不 scrollIntoView/不跳底），切换保持展开；发音人列表默认折叠。
+- 模拟测试：语法通过；四组合 voice.name/lang/voiceURI/utterance.lang/来源记录见提交说明，compact 槽被拒绝回退；真机 iPhone 未验证。
