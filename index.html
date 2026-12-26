@@ -125,18 +125,6 @@ textarea{min-height:96px;resize:vertical}
 .wc-more{min-height:36px;padding:4px 10px;font-size:13px;font-weight:700;color:var(--teal-d)}
 textarea,input,select{scroll-margin-bottom:140px;scroll-margin-top:80px}
 .ai-report,.ai-msg .body{overflow-wrap:anywhere}
-@media(pointer:coarse){
-  .btn.sm{min-height:44px}
-  .chip{min-height:44px}
-  .voice-bar button{min-height:44px;padding:9px 14px}
-  .wc-speak{width:40px;height:40px}
-  .wc-ex-foot .wc-speak{width:36px;height:36px}
-  .wc-tabs button{min-height:40px}
-  .wc-more{min-height:40px}
-  .course-nav .btn{min-height:50px;padding:12px 6px}
-  .course-tabs button{min-height:52px}
-  .accent-seg button{min-height:36px;padding:6px 12px}
-}
 .voice-sel{min-height:40px;padding:8px 10px}
 .voice-row{display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap}
 .voice-row .vlabel{font-weight:700;font-size:13.5px;color:var(--dim);flex:none;min-width:92px}
@@ -806,13 +794,28 @@ details.manage .manage-body{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;
 /* v26 课程中心 */
 .word-extra{margin-top:6px;font-size:13.5px;color:var(--dim);line-height:1.55}
 .word-extra b{color:inherit}
+/* v39.3 触控尺寸置于样式表末尾，避免被后面的紧凑卡/移动端规则覆盖（同优先级后写者胜）；
+   高优先级选择器（#vocabCard .chip 等）单独补齐。仅 pointer:coarse 生效，桌面尺寸不变 */
+@media(pointer:coarse){
+  .btn.sm{min-height:44px}
+  .chip{min-height:44px}
+  #vocabCard .chip,.daily-actions .btn.sm,.ai-tools .chip,.chip.auto-speak{min-height:44px}
+  .voice-bar button{min-height:44px;padding:9px 14px}
+  .wc-speak{width:40px;height:40px}
+  .wc-ex-foot .wc-speak{width:40px;height:40px}
+  .wc-tabs button{min-height:40px}
+  .wc-more{min-height:40px}
+  .course-nav .btn{min-height:50px;padding:12px 6px}
+  .course-tabs button{min-height:52px}
+  .accent-seg button{min-height:36px;padding:6px 12px}
+}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="topbar">
     <div class="logo" aria-hidden="true"><svg viewBox="0 0 48 48" width="46" height="46" role="img" aria-label="学习的小屋"><defs><linearGradient id="logoG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b6e5d"/><stop offset="1" stop-color="#1db489"/></linearGradient></defs><rect width="48" height="48" rx="14" fill="url(#logoG)"/><path d="M10 23 L24 11 L38 23" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="19.5" r="2.3" fill="#ffd166"/><path d="M24 37 C20 34.5 15.5 34 12 34.5 V25.5 C15.5 25 20 25.5 24 28 C28 25.5 32.5 25 36 25.5 V34.5 C32.5 34 28 34.5 24 37 Z" fill="#fff"/><path d="M24 28 V37" stroke="#0e7a5f" stroke-width="1.7" stroke-linecap="round"/></svg></div>
-    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v39.2 iPhone体验版</div></div>
+    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v39.3 触控修正版</div></div>
     <div class="sync" id="syncBox" data-act="sync-now" title="点此立即同步 / 重试"><b id="syncState">未连接</b><span id="syncRoom"></span></div>
     <button class="theme-btn" data-act="theme-toggle" aria-label="切换主题：深色高级风 / 浅色清爽风" title="切换深色 / 浅色"><svg class="ic-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.2 5.2l1.7 1.7M17.1 17.1l1.7 1.7M18.8 5.2l-1.7 1.7M6.9 17.1l-1.7 1.7"/></svg><svg class="ic-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 14.6A8.4 8.4 0 1 1 9.4 3.8a6.9 6.9 0 0 0 10.8 10.8z"/></svg></button>
   </div>
@@ -2954,7 +2957,7 @@ try{ urlRoom = new URLSearchParams(location.search).get("room") || ""; }catch(e)
 if(urlRoom && urlRoom !== room){ room = urlRoom; }
 var tab = "today";
 var homeMsgOpen = false; /* v38.7 首页留言默认收起（仅界面状态，不进同步数据） */
-var courseVoiceOpen = false; var wcExOpen=false, wcRootOpen=false; /* v39.2 单词卡例句/词根展开（仅界面状态） */ /* v39.0 单节课详情页语音设置默认折叠（仅界面状态，不进同步数据；切分区/重渲染保持，刷新恢复默认折叠） */
+var courseVoiceOpen = false; var wcExOpen=false, wcRootOpen=false, wcOpenFor=""; /* v39.2 单词卡例句/词根展开（仅界面状态）；v39.3 展开状态跟随当前单词，切词默认收起 */ /* v39.0 单节课详情页语音设置默认折叠（仅界面状态，不进同步数据；切分区/重渲染保持，刷新恢复默认折叠） */
 var state = null;
 var syncStatus = "未连接", syncWarn = false, lastSyncAt = "", remoteUpdatedAt = "", dirty = false, saving = false, saveTimer = null;
 /* v37.1 保存版本管理：localVersion 每次本地修改 +1；syncedVersion 只在某次推送
@@ -5216,6 +5219,9 @@ function ensureVocabQuiz(cur,p){
 }
 /* 详情区（词性释义+例句+搭配/派生/词根/近义标签）：背单词选完、复习选完共用 */
 function detailHtml(w,p){
+  /* v39.3 展开状态绑定当前单词：换词恢复收起，同词重渲染保留 */
+  var wcKey=p+":"+String((w&&w.word)||"").trim().toLowerCase();
+  if(wcOpenFor!==wcKey){ wcOpenFor=wcKey; wcExOpen=false; wcRootOpen=false; }
   var det=wordDetail(w,p), h="";
   h+='<div class="wc-means">'+det.lines.slice(0,3).map(function(l){
        return '<div class="wc-mean">'+(l.pos?'<span class="pos">'+esc(l.pos)+"</span>":"")+'<span class="wc-gloss">'+esc(l.text)+"</span></div>";
@@ -5696,7 +5702,7 @@ function render(){
       }
     }catch(e){}
   }
-  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v39.2 iPhone体验版";
+  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v39.3 触控修正版";
   renderNav(); renderBanner();
   if(tab==="today")appEl.innerHTML=viewToday();
   else if(tab==="vocab")appEl.innerHTML=viewVocab();
@@ -10330,7 +10336,13 @@ document.addEventListener("change",function(e){
   }
 });
 window.addEventListener("online",function(){ if(dirty)doSave(); else pollRemote(0); });
-document.addEventListener("focusin",function(e){ var t=e.target; if(t&&(t.tagName==="TEXTAREA"||t.tagName==="INPUT")){ setTimeout(function(){ try{t.scrollIntoView({block:"center",behavior:"smooth"});}catch(err){} },320); } });
+/* v39.3 只对需键盘输入的文本框/文本域做聚焦滚动，日期/文件/复选/单选等控件不滚动；
+   延迟执行前确认焦点仍在原输入框，快速切换时不滚错位置 */
+document.addEventListener("focusin",function(e){ var t=e.target; if(!t)return;
+  var textTypes={text:1,search:1,email:1,tel:1,url:1,password:1,number:1};
+  if(t.tagName==="TEXTAREA"||(t.tagName==="INPUT"&&textTypes[String(t.type||"text").toLowerCase()])){
+    setTimeout(function(){ if(document.activeElement!==t)return; try{t.scrollIntoView({block:"center",behavior:"smooth"});}catch(err){} },320);
+  } });
 document.addEventListener("visibilitychange",function(){ if(document.hidden)stopSpeak(); else pollRemote(15000); });
 window.addEventListener("pagehide",function(){ stopSpeak(); });
 
