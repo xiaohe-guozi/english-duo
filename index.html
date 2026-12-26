@@ -980,7 +980,7 @@ body.vocab-focus .wrap{padding:0;max-width:none;height:100dvh;overflow:hidden}bo
 <div class="wrap">
   <div class="topbar">
     <div class="logo" aria-hidden="true"><svg viewBox="0 0 48 48" width="46" height="46" role="img" aria-label="学习的小屋"><defs><linearGradient id="logoG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b6e5d"/><stop offset="1" stop-color="#1db489"/></linearGradient></defs><rect width="48" height="48" rx="14" fill="url(#logoG)"/><path d="M10 23 L24 11 L38 23" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="19.5" r="2.3" fill="#ffd166"/><path d="M24 37 C20 34.5 15.5 34 12 34.5 V25.5 C15.5 25 20 25.5 24 28 C28 25.5 32.5 25 36 25.5 V34.5 C32.5 34 28 34.5 24 37 Z" fill="#fff"/><path d="M24 28 V37" stroke="#0e7a5f" stroke-width="1.7" stroke-linecap="round"/></svg></div>
-    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.28</div></div>
+    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.29</div></div>
     <div class="sync" id="syncBox" data-act="sync-now" title="点此立即同步 / 重试"><b id="syncState">未连接</b><span id="syncRoom"></span></div>
     <button class="theme-btn" data-act="voice-panel" aria-label="发音设置" title="发音设置">♪</button><button class="theme-btn" data-act="theme-toggle" aria-label="切换主题：深色高级风 / 浅色清爽风" title="切换深色 / 浅色"><svg class="ic-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.2 5.2l1.7 1.7M17.1 17.1l1.7 1.7M18.8 5.2l-1.7 1.7M6.9 17.1l-1.7 1.7"/></svg><svg class="ic-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 14.6A8.4 8.4 0 1 1 9.4 3.8a6.9 6.9 0 0 0 10.8 10.8z"/></svg></button>
   </div>
@@ -3051,8 +3051,8 @@ const COURSE_EXTRA = [
 
 
 /* ===== 学习的小屋：Supabase 双人同步 ===== */
-var SB_URL = "https://pkmefaublkjnhhjnauxo.supabase.co";
-var SB_KEY = "sb_publishable_u-CZ2lbh2UyYSaqsnpFmBQ_Z9ZsVII2";
+var SB_URL = "https://lohybugkqcaucnpoamwj.supabase.co";
+var SB_KEY = "sb_publishable_0Wn4jFDDIq1rjBUUoj62ZQ_TMQAJl1s";
 var NAMES = { a: "小何", b: "果子" };
 var INTERVALS = [1, 3, 7, 14, 30, 60];
 /* 错词本艾宾浩斯间隔：stage 0 = 新错词（当天可练），标「认识」后依次隔 1→2→4→7→15→30 天，
@@ -4089,7 +4089,7 @@ function findVoice(id){
 }
 /* 旧版只存了一个发音人：列表加载后按它的语言迁到美式/英式对应槽位，不丢用户选择 */
 function migrateLegacyVoice(){
-  /* v40.28 旧配置分别迁移：speakVoiceUS→美式槽、speakVoiceGB→英式槽、speakVoiceName 按其语言入槽；
+  /* v40.29 旧配置分别迁移：speakVoiceUS→美式槽、speakVoiceGB→英式槽、speakVoiceName 按其语言入槽；
      槽位已有新配置不覆盖；发音人列表未加载/找不到时保留旧值等 voiceschanged 再迁，
      迁移成功（或已被新配置取代/音质不可用）后才清理对应旧键 */
   if(!speakVoiceUS&&!speakVoiceGB&&!speakVoiceName)return;
@@ -6498,7 +6498,7 @@ function render(){
       }
     }catch(e){}
   }
-  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.28";
+  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.29";
   document.body.classList.toggle("vocab-study",tab==="vocab"); /* v40.3 单词页一屏布局作用域，离开即恢复 */
   if(tab!=="vocab"){vocabFocusExited=false;vocabFocusActive=false;wrongFocusActive=false;document.body.classList.remove("vocab-focus");}
   renderNav(); renderBanner();

@@ -131,3 +131,8 @@ C真机待验:iPhone发音与悬浮条位置
 ## v40.28 发音简化只留女声
 - 删除男声选项/试听/设为男声，界面只留美式女声、英式女声、语速；全站句子强制 female 槽，旧 male 槽清理、旧性别设置清除转女声自动/已指定。
 - 单词有道真人、折叠面板保留。语法检查通过；模拟验证两口音行与无男声入口，真机未验证。
+
+## v40.29 Supabase迁移新加坡(待数据push)
+- 新项目 lohybugkqcaucnpoamwj (ap-southeast-1), 前端URL/key已切换
+- 旧1225已备份 hidden_files/room1225-backup-before-sg-migration.json, vocab a3038 b3037 wrong a40 b42
+- ai-proxy新项目实测200; sync-proxy pull 200空, push返回保存失败, 疑新表service_role缺grant, 需用户SQL授权后重推核对, 未部署
