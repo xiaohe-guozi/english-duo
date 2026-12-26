@@ -72,3 +72,25 @@
 ## v40.22 同步速度优化
 - 防抖700→300ms,轮询45→10s(间隔15→10s),后台切前台立即pollRemote(0),online立即同步保留
 - 保留pull-merge-push-pull/版本/并发/roomGen/缓存重试;语法通过,模拟检查,真机未验证
+
+## iPhone Safari 发音专项诊断（v40.22，只诊断未改代码）
+
+### 调用链（源码确认）
+- AI老师：aiMsgHtml 8424行按钮 data-act=speak data-kind=course，无 data-role（v40.21已移除）→事件代理 speak(text,cardAccent,course) → dictWordOf 对整句为空（多词）→ splitSpeakChunks(>150分句) → speakOne/speakSeq → makeUtterance → pickVoice(lang,undefined)
+- 课程句子：同 speak/course，区别仅 data-role=A/B 时 pickVoice 角色绑定优先、且 speak 禁用真人录音
+- 单词：dictWordOf 命中→有道真人录音，失败才合成；故单词清楚≠句子清楚
+
+### 根因排序
+1. **手动发音人可能是 compact 且绕过音质筛选（最可能，源码确认机制）**：pickVoice 4113行角色/手动优先直接返回，manualVoice 4103行只查 lang 不查 voiceQuality；自动路径才有 compact -220、<60分不指定。makeUtterance 4207行不再复检。若用户曾在设置选过某发音人（localStorage duo:speakVoiceUS/GB 3184行持久化），iPhone 上该 voiceURI 可能对应 compact 压缩版，吐字不清且不触发 onerror（能播只是音质差），看门狗/onerror 回退永不触发。电脑端同一设置对应 Google/Microsoft 在线音故正常。
+2. **自动选择为空→系统默认未必增强版（源码确认）**：iPhone 未下载增强语音时，en-US 候选多为 compact，pickVoice 返回 null，utterance 只设 lang=en-US 交系统默认；iOS 默认可能仍是 compact Samantha。代码假设“系统默认比强制 compact 清楚”在未下载增强包时不成立。
+3. **getVoices 时序（源码确认有缓解、真机待验）**：refreshVoices 4040行、voiceschanged 4618行+400/1200/3000ms 主动刷、pickCache 含 URI 摘要。首次点击若列表未回，pickVoice=null 走系统默认；后续列表回来 pickCache key 变会重选。不能解释持续异常，除非列表始终只回 compact。
+4. **失效/同名 voiceURI（潜在）**：findVoice 按 voiceURI 或 name 匹配；系统升级/下载增强版后旧 URI 失效→manualVoice=null 回自动（安全）；但同名匹配可能把旧选择匹配到同名 compact 变体。需真机看设置页“当前发音人/压缩版”标签。
+5. **参数与文本（基本排除）**：rate 正常1.0/慢0.82、pitch恒1、lang en-US/GB、volume1；speakTextFor 清洗中文/符号/括号转逗号，englishOf 8362行提取英文句截600字。清洗可能造成停顿但不致吐字不清；AI文本无特殊处理。
+
+### 源码确认 vs 真机待验
+- 确认：手动/角色绕过音质门、自动空走系统默认、整句合成非真人、onerror不覆盖音质差、设置持久化。
+- 待验：该 iPhone 实际 getVoices 列表、当前手动选择是否为 compact、是否下载增强语音、系统默认音色。需用户截图语音设置页（发音人列表含“压缩版/增强版/系统默认”标签）。
+
+### 最小修复建议（未实施）
+- pickVoice：手动/角色返回前加 voiceQuality!=="compact" 门，compact 时回退自动/系统默认并提示去系统下载增强语音；或设置页禁用/警告 compact 选项。
+- 不建议改自动评分大策略；只需把已有音质门同样 applies 到手动路径。无需换服务。
