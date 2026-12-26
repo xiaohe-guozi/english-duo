@@ -942,7 +942,7 @@ body.vocab-focus .wrap{padding:0;max-width:none}
 .vf-head .chip{min-height:40px;flex:none;padding:6px 10px}
 .vf-head .muted{display:none} /* 专注顶栏只留自动发音开关，口音在单词下方英/美切换，语速设置在原处保留 */
 .vf-head>button.chip~button.chip{display:none}
-.vf-body{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:6px 18px 18px;scrollbar-width:none}
+.vf-body{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:6px 18px 18px;scrollbar-width:none}.vf-body::-webkit-scrollbar{display:none}
 .vf-wordzone{padding-top:clamp(10px,4dvh,36px);text-align:center}
 .vf .wc-word{min-height:1.14em;font-size:clamp(34px,10.5vw,46px);font-weight:800;overflow-wrap:anywhere;line-height:1.14}
 .vf .wc-phon{justify-content:center;min-height:44px;margin-top:8px}
@@ -6695,10 +6695,10 @@ function wrongFocusHtml(p,wcur,t){
     '<p class="muted small" style="text-align:center;margin:6px 0 0">'+wrongStageLabel(wcur)+" · "+wrongDueLabel(wcur,t)+(wPractice?" · 本轮再练":"")+'</p>';
   if(!wrongPicked){
     fh+='<div class="blur-bars" aria-hidden="true"><i></i><i></i></div>'+
-        '<p class="vf-hint">先在心里回想词义<br></p>'+
+        '<p class="vf-hint">先在心里回想词义<br>瞬间想起选「认识」，想一会儿才想起选「模糊」，想不起来选「忘记了」</p>'+
         '<p class="muted small" style="text-align:center;margin-top:12px">'+(wPractice?"这是本轮再练，选什么都不会改变刚才的排期，也不会重复计错。"
           :wcur.stage>=6?"认识 → 毕业移出错词本；模糊 → 保持 30 天关，明天再练；忘记了 → 回到起点，今天稍后再练。"
-          :"</p></div>'+
+          :"认识 → 隔 "+wrongGapFor(wcur,p)+" 天再练（按掌握级微调）；模糊 → 保持"+wrongStageLabel(wcur)+"，明天再练；忘记了 → 回到起点，今天稍后再练。")+'</p></div>'+
         '<div class="vf-foot"><div class="vf-grades">'+
         '<button class="g-known" data-act="wrong-grade" data-g="known">认识</button>'+
         '<button class="g-fuzzy" data-act="wrong-grade" data-g="fuzzy">模糊</button>'+
@@ -6891,7 +6891,7 @@ function viewVocab(){
            '<button class="wrongb" data-act="wrong-grade" data-g="unknown">忘记了<span class="bar2"></span></button></div></div>'+
          '<p class="muted small" style="text-align:center">'+(wPractice?"这是本轮再练，选什么都不会改变刚才的排期，也不会重复计错。"
            :wcur.stage>=6?"认识 → 毕业移出错词本；模糊 → 保持 30 天关，明天再练；忘记了 → 回到起点，今天稍后再练。"
-           :"</p>";
+           :"认识 → 隔 "+wrongGapFor(wcur,p)+" 天再练（按掌握级微调）；模糊 → 保持"+wrongStageLabel(wcur)+"，明天再练；忘记了 → 回到起点，今天稍后再练。")+"</p>";
     }
     h+='<button class="btn sm line" style="width:100%;margin-top:8px" data-act="wrong-stop">先停一下，稍后再复习</button>';
   }else if(dueWrongs.length){
@@ -11336,5 +11336,3 @@ setInterval(studyTick,10000);
 </script>
 </body>
 </html>
-
-<style>.vf-body::-webkit-scrollbar{display:none}</style>
