@@ -729,6 +729,20 @@ details.manage .manage-body{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;
 .ai-tip b{color:var(--teal-d)}
 .task .joint{margin-left:auto;flex:none;text-align:right;font-size:12px;color:var(--dim)}
 .task .joint .done{color:var(--teal-d);font-weight:800}
+/* v39.5 首页今日任务：标题行/细进度条/紧凑任务行/整合打卡区（仅首页任务卡作用域） */
+.task-card .task-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.task-card .task-head h2{margin:0}
+.task-card .task-meta{margin-left:auto;color:var(--dim);font-size:13px;font-weight:700;white-space:nowrap}
+.task-card .task-progress{height:6px;border-radius:99px;background:var(--bg);border:1px solid var(--line);overflow:hidden;margin-top:10px}
+.task-card .task-progress i{display:block;height:100%;background:linear-gradient(90deg,var(--teal),#35b58c);border-radius:99px;transition:width .3s}
+.task-card .task-note{margin:8px 0 2px;line-height:1.55}
+.task-card .task{gap:10px;padding:10px 11px;margin-top:8px;align-items:flex-start}
+.task-card .task .main{flex:1;min-width:0}
+.task-card .task .how{line-height:1.45;margin-top:2px;overflow-wrap:anywhere}
+.task-card .task .joint{line-height:1.5;padding-top:1px}
+.task-card .checkin-zone{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.task-card .checkin-zone h3{margin:0 0 10px}
+@media(max-width:420px){.task-card .task{gap:8px;padding:10px}.task-card .task .joint{font-size:11.5px}.task-card .duo{gap:8px}.task-card .person{padding:12px 8px}}
 .mastery{display:inline-block;padding:1px 8px;border-radius:999px;font-size:12px;font-weight:700;background:var(--bg);border:1px solid var(--line);color:var(--dim);white-space:nowrap}
 .mastery.m3,.mastery.m4{background:var(--mint);color:var(--teal-d);border-color:transparent}
 .mastery.m0{background:var(--pink);color:var(--bad);border-color:transparent}
@@ -815,7 +829,7 @@ details.manage .manage-body{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;
 <div class="wrap">
   <div class="topbar">
     <div class="logo" aria-hidden="true"><svg viewBox="0 0 48 48" width="46" height="46" role="img" aria-label="学习的小屋"><defs><linearGradient id="logoG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b6e5d"/><stop offset="1" stop-color="#1db489"/></linearGradient></defs><rect width="48" height="48" rx="14" fill="url(#logoG)"/><path d="M10 23 L24 11 L38 23" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="19.5" r="2.3" fill="#ffd166"/><path d="M24 37 C20 34.5 15.5 34 12 34.5 V25.5 C15.5 25 20 25.5 24 28 C28 25.5 32.5 25 36 25.5 V34.5 C32.5 34 28 34.5 24 37 Z" fill="#fff"/><path d="M24 28 V37" stroke="#0e7a5f" stroke-width="1.7" stroke-linecap="round"/></svg></div>
-    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v39.3 触控修正版</div></div>
+    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v39.5 首页打卡版</div></div>
     <div class="sync" id="syncBox" data-act="sync-now" title="点此立即同步 / 重试"><b id="syncState">未连接</b><span id="syncRoom"></span></div>
     <button class="theme-btn" data-act="theme-toggle" aria-label="切换主题：深色高级风 / 浅色清爽风" title="切换深色 / 浅色"><svg class="ic-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.2 5.2l1.7 1.7M17.1 17.1l1.7 1.7M18.8 5.2l-1.7 1.7M6.9 17.1l-1.7 1.7"/></svg><svg class="ic-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 14.6A8.4 8.4 0 1 1 9.4 3.8a6.9 6.9 0 0 0 10.8 10.8z"/></svg></button>
   </div>
@@ -2217,7 +2231,7 @@ const WEEK_LESSONS = [
     grammarTitle: "提建议的三种说法：Why don't you…? / You should… / If I were you…",
     grammarPoints: [
       "Why don't you + 动词原形? 是最口语的建议：Why don't you rest?",
-      "If I were you, I'd + 动词：虚拟语气固定句，雅思口语加分。注意 were 不是 was。",
+      "If I were you, I'd + 动词：与事实相反的假设句型，雅思口语加分。这类假设中 be 动词通常用 were。",
       "advice 是不可数名词：some advice / a piece of advice（不能说 an advice）。",
       "道歉+原因：I'm sorry I'm late. The bus was slow. 先道歉再解释，顺序别反。",
     ],
@@ -2229,7 +2243,7 @@ const WEEK_LESSONS = [
     speakingAdvanced: "进阶版：每人出一个真实烦恼，对方用三种建议句式各给一条建议（should / Why don't you / If I were you），并讨论哪条最可行。",
     quiz: [
       ["Why don't you ___ a rest?", ["take", "takes", "taking"], 0, "Why don't you 后接动词原形。"],
-      ["If I ___ you, I'd ask for help.", ["am", "was", "were"], 2, "虚拟语气固定用 were。"],
+      ["If I ___ you, I'd ask for help.", ["am", "was", "were"], 2, "与事实相反的假设中，be 动词通常用 were。"],
       ["advice 的正确用法：", ["an advice", "some advice", "advices"], 1, "advice 不可数。"],
       ["it's not a big deal 的意思是：", ["这不是一笔大生意", "没什么大不了", "这很贵"], 1, "口语里安慰人的说法。"],
     ],
@@ -2463,7 +2477,7 @@ function getLesson(weekIdx, dayInWeek) {
 }
 
 /* 课程扩充内容：与 18 节课一一对应（第一周7节 + 第2–12周各1节）。
-   每节补：16 个核心单词（单个词为主）+ 8 个句型模板（各2例句）+ 8 轮对话续篇 + 3 个常见错误。
+   每节补：16 个核心单词（单个词为主）+ 8 个句型模板（各2例句）+ 8 句对话续篇（约 4 组 A/B 问答） + 3 个常见错误。
    难度对齐两人水平：日常交流进阶，不堆基础词、不堆短语。 */
 const COURSE_EXTRA = [
 { words:"accent|/ˈæksənt/|n. 口音;native|/ˈneɪtɪv/|adj. 本地的；母语的;fluent|/ˈfluːənt/|adj. 流利的;outgoing|/ˈaʊtɡəʊɪŋ/|adj. 外向的;humorous|/ˈhjuːmərəs/|adj. 幽默的;honest|/ˈɒnɪst/|adj. 诚实的;polite|/pəˈlaɪt/|adj. 礼貌的;creative|/kriˈeɪtɪv/|adj. 有创造力的;ambitious|/æmˈbɪʃəs/|adj. 有抱负的;identity|/aɪˈdentəti/|n. 身份;nickname|/ˈnɪkneɪm/|n. 昵称；绰号;curious|/ˈkjʊəriəs/|adj. 好奇的;stranger|/ˈstreɪndʒə(r)/|n. 陌生人;neighbour|/ˈneɪbə(r)/|n. 邻居;colleague|/ˈkɒliːɡ/|n. 同事;pronunciation|/prəˌnʌnsiˈeɪʃn/|n. 发音",
@@ -5702,7 +5716,7 @@ function render(){
       }
     }catch(e){}
   }
-  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v39.3 触控修正版";
+  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v39.5 首页打卡版";
   renderNav(); renderBanner();
   if(tab==="today")appEl.innerHTML=viewToday();
   else if(tab==="vocab")appEl.innerHTML=viewVocab();
@@ -5826,6 +5840,25 @@ function viewToday(){
      '<div class="lbl">'+(jointDone(t)?"今天两个人都打卡了，连击 +1，继续保持！":(my&&my.done?"你已打卡，就等 "+NAMES[partner()]+" 了，催一下吧":"两个人同一天都打卡，连击才 +1"))+"</div>"+
      '<div class="grace-note">🛡️ 本周免断卡：'+(grace.used?("已用（"+fmtDateShort(grace.used)+" 只有一人打卡，自动抵了一次，连击没断）")
         :"还没用（某天只有一人打卡时自动抵一次保连击，每周 1 次）")+"</div></div>";
+  /* v39.5 今日任务打卡紧跟连续打卡横幅，打开首页先看到打卡入口；
+     其后依次今日总览→今日学习重点→今日课程，后续区块顺序不变 */
+  h+='<div class="card task-card"><div class="task-head"><h2>今日任务</h2><span class="task-meta">已完成 '+myTasks+" / "+DAILY_TASKS.length+' · 共 60 分钟</span></div>'+
+     '<div class="task-progress" role="progressbar" aria-label="我的今日任务进度" aria-valuemin="0" aria-valuemax="'+DAILY_TASKS.length+'" aria-valuenow="'+myTasks+'"><i style="width:'+Math.round(myTasks/DAILY_TASKS.length*100)+'%"></i></div>'+
+     '<p class="muted task-note">今日课程提供具体学习内容，六项任务用于记录每日学习情况，完成对应学习后请确认任务状态。各自勾自己的，双方都勾才算共同完成（现在共同完成 '+jointTaskCount(t)+" / "+DAILY_TASKS.length+' 项）；勾完至少 2 项（保底：单词 + 听力）就能打卡，6 项全勾是满分日。</p>';
+  DAILY_TASKS.forEach(function(task){
+    var on=my&&my.tasks&&my.tasks[task.key];
+    var paOn=pa&&pa.tasks&&pa.tasks[task.key];
+    h+='<button class="task'+(on?" on":"")+'" data-act="toggle-task" data-key="'+task.key+'"><span class="box">'+(on?"✓":"")+"</span><span class=\"main\"><b>"+task.label+'</b><span class="how">'+esc(task.how)+'</span></span><span class="joint">'+task.minutes+' 分钟<br>'+NAMES[partner()]+" "+(paOn?"✓":"未勾")+(on&&paOn?'<br><span class="done">共同完成 ✓</span>':"")+"</span></button>";
+  });
+  /* v39.5 双方打卡状态与完成入口整合进同一张任务卡，紧跟六项任务 */
+  h+='<div class="checkin-zone"><h3>双方打卡状态</h3><div class="duo">'+personCard("a",t)+personCard("b",t)+"</div>";
+  if(my&&my.done){
+    h+='<p style="margin:14px 0 0"><span class="badge">✓ 已打卡</span> <span class="muted small">'+(my.confirmed?NAMES[partner()]+" 已确认":"等 "+NAMES[partner()]+" 确认后更稳")+"</span></p>";
+  }else{
+    h+='<button class="btn" style="width:100%;margin-top:14px" data-act="checkin" '+(myTasks<2?"disabled":"")+">完成今日打卡（已勾 "+myTasks+" / "+DAILY_TASKS.length+"）</button>";
+    if(myTasks<2)h+='<p class="muted small" style="text-align:center">先勾至少 2 项（保底：单词 + 听力）</p>';
+  }
+  h+="</div></div>";
   h+=homeOverviewHtml();
   /* v39.1 今日学习重点只保留待复习（个人进度与任务完成数已在今日总览展示，不重复） */
   var dueN=dueReviewCount(me);
@@ -5833,26 +5866,10 @@ function viewToday(){
   h+='<div class="card"><h2>🎯 今日学习重点</h2>'+
      '<p class="muted" style="margin:4px 0 0">'+(dueN>0?'今日有到期复习，先清复习再学新词（数量见上方今日总览）。':'今天没有到期复习，可以直接学新词或进今日课程。')+'</p>'+
      '<button class="btn ghost" style="width:100%;margin-top:10px" data-act="tab" data-tab="vocab">去背单词 / 复习</button></div>';
-  /* v38.7 今日课程入口（双方打卡状态移到任务区之后） */
+  /* v38.7 今日课程入口 */
   h+='<div class="card"><h2>今天 · '+t.slice(5).replace("-","月")+"日 · 今日课程</h2>"+
      '<p class="muted">第 '+(pos.week+1)+" 周第 "+pos.day+" 天 · 今日课程「"+esc(lesson.title)+"」</p>"+
      '<button class="btn" style="width:100%" data-act="course-open" data-w="'+pos.week+'" data-d="'+pos.day+'">进入今日课程（目标/单词/句型/语法/对话/听力/口语/小测/总结/清单）</button></div>';
-  h+='<div class="card"><h2>今日任务 · 两人同一份（共 60 分钟）</h2><p class="muted">今日课程提供具体学习内容，六项任务用于记录每日学习情况。完成对应学习后，请确认任务状态。</p><p class="muted">各自勾自己的，双方都勾才算共同完成（现在共同完成 '+jointTaskCount(t)+" / "+DAILY_TASKS.length+' 项）。勾完至少 2 项（保底：单词 + 听力）就能打卡，6 项全勾是满分日。</p>';
-  DAILY_TASKS.forEach(function(task){
-    var on=my&&my.tasks&&my.tasks[task.key];
-    var paOn=pa&&pa.tasks&&pa.tasks[task.key];
-    h+='<button class="task'+(on?" on":"")+'" data-act="toggle-task" data-key="'+task.key+'"><span class="box">'+(on?"✓":"")+"</span><span><b>"+task.label+'</b><span class="how">'+esc(task.how)+'</span></span><span class="joint">'+task.minutes+' 分钟<br>'+NAMES[partner()]+" "+(paOn?"✓":"未勾")+(on&&paOn?'<br><span class="done">共同完成 ✓</span>':"")+"</span></button>";
-  });
-  h+="</div>";
-  /* v38.7 双方打卡状态 + 完成今日打卡入口 */
-  h+='<div class="card"><h2>双方打卡状态</h2><div class="duo">'+personCard("a",t)+personCard("b",t)+"</div>";
-  if(my&&my.done){
-    h+='<p style="margin:14px 0 0"><span class="badge">✓ 已打卡</span> <span class="muted small">'+(my.confirmed?NAMES[partner()]+" 已确认":"等 "+NAMES[partner()]+" 确认后更稳")+"</span></p>";
-  }else{
-    h+='<button class="btn" style="width:100%;margin-top:14px" data-act="checkin" '+(myTasks<2?"disabled":"")+">完成今日打卡（已勾 "+myTasks+" / "+DAILY_TASKS.length+"）</button>";
-    if(myTasks<2)h+='<p class="muted small" style="text-align:center">先勾至少 2 项（保底：单词 + 听力）</p>';
-  }
-  h+="</div>";
   /* partner actions + messages */
   h+='<div class="card"><h2>和伙伴互动</h2>';
   if(pa&&pa.done&&!pa.confirmed){
@@ -6400,7 +6417,7 @@ function viewCourseList(){
       h+='<button class="lesson-row" data-act="course-open" data-w="'+f.week+'" data-d="'+f.day+'">'+
         '<span class="grow"><b>'+(themeOf(f.week,f.day)?("主题 · "+esc(themeOf(f.week,f.day))+"（"+esc(les.title)+"）"):esc(les.title))+"</b> "+status+
         '<span class="lesson-goal">'+esc(les.goal)+"</span>"+
-        '<span class="lesson-meta">'+esc(les.meta.level)+" · "+esc(les.meta.mins)+" · 单词 "+les.words.length+" · 句型 "+les.patterns.length+" · 对话 "+les.dialogue.length+" 轮</span>"+
+        '<span class="lesson-meta">'+esc(les.meta.level)+" · "+esc(les.meta.mins)+" · 单词 "+les.words.length+" · 句型 "+les.patterns.length+" · 对话 "+les.dialogue.length+" 句（约 "+Math.ceil(les.dialogue.length/2)+" 组 A/B 问答）</span>"+
         '<span class="lesson-meta">'+NAMES[me]+" 清单 "+checkCount(key,me)+"/"+CHECK_ITEMS.length+"（"+myPct+"%）· "+NAMES[partner()]+" 清单 "+checkCount(key,partner())+"/"+CHECK_ITEMS.length+"（"+paPct+"%）</span></span>"+
         '<span class="lesson-arrow">›</span></button>';
     });
@@ -6419,7 +6436,7 @@ function viewCourseDetail(){
   h+='<div class="card" style="margin-top:12px"><p class="muted small" style="margin:0">第 '+(courseWeek+1)+" 周"+(courseWeek===0?(" · 第 "+courseDay+" 天"):" · 本周完整课")+" · "+esc(WEEKS[courseWeek].theme)+"</p>"+
      '<h2 style="font-size:21px;margin:4px 0">'+(themeOf(courseWeek,courseDay)?("主题 · "+esc(themeOf(courseWeek,courseDay))):esc(les.title))+"</h2>"+
      (themeOf(courseWeek,courseDay)?'<p class="muted" style="margin:0">本节课：'+esc(les.title)+"</p>":"")+
-     '<div class="chips" style="margin-top:6px"><span class="chip meta-chip">'+esc(les.meta.level)+'</span><span class="chip meta-chip">⏱ '+esc(les.meta.mins)+'</span><span class="chip meta-chip">单词 '+les.words.length+'</span><span class="chip meta-chip">对话 '+les.dialogue.length+' 轮</span></div>'+
+     '<div class="chips" style="margin-top:6px"><span class="chip meta-chip">'+esc(les.meta.level)+'</span><span class="chip meta-chip">⏱ '+esc(les.meta.mins)+'</span><span class="chip meta-chip">单词 '+les.words.length+'</span><span class="chip meta-chip">对话 '+les.dialogue.length+' 句（约 '+Math.ceil(les.dialogue.length/2)+' 组问答）</span></div>'+
      progBar(checkPct(key,me),NAMES[me]+" 本节进度 "+checkCount(key,me)+"/"+CHECK_ITEMS.length)+
      progBar(checkPct(key,partner()),NAMES[partner()]+" 本节进度 "+checkCount(key,partner())+"/"+CHECK_ITEMS.length)+
      voiceSettingsHtml("course")+
@@ -6454,7 +6471,7 @@ function courseSectionHtml(les){
       "<h3>完成标准（达到才算学完）</h3>"+
       ["核心单词 "+les.words.length+" 个逐个点读过，不认识的已加入单词本",
        "8 个句型模板能看着中文说出英文，例句跟读顺口",
-       "双人对话 "+les.dialogue.length+" 轮：分角色读一遍、交换角色再读一遍",
+       "双人对话 "+les.dialogue.length+" 句（约 "+Math.ceil(les.dialogue.length/2)+" 组 A/B 问答）：分角色读一遍、交换角色再读一遍",
        "听力 "+les.listening.length+" 题先听后答，至少答对 "+Math.ceil(les.listening.length*0.66)+" 题",
        "课后小测 "+les.quiz.length+" 题至少答对 "+Math.ceil(les.quiz.length*0.75)+" 题，错题进错词本并看过解析",
        "双人口语任务按步骤聊满建议时长，尽量不切中文"].map(function(x){
@@ -6468,7 +6485,7 @@ function courseSectionHtml(les){
     h+="<h3>本节内容一览</h3><div class=\"stat3\">"+
       '<div><div class="n">'+les.words.length+'</div><div class="t">核心单词</div></div>'+
       '<div><div class="n">'+les.patterns.length+'</div><div class="t">句型模板</div></div>'+
-      '<div><div class="n">'+les.dialogue.length+'</div><div class="t">对话轮次</div></div>'+
+      '<div><div class="n">'+les.dialogue.length+'</div><div class="t">对话句数</div></div>'+
       '<div><div class="n">'+les.listening.length+'</div><div class="t">听力题</div></div>'+
       '<div><div class="n">'+les.quiz.length+'</div><div class="t">小测题</div></div>'+
       '<div><div class="n">'+checkCount(key,me)+"/"+CHECK_ITEMS.length+'</div><div class="t">我的打勾</div></div></div>';
@@ -6519,7 +6536,7 @@ function courseSectionHtml(les){
   }
   else if(s==="dialogue"){
     var nameA=roleSwap?NAMES.b:NAMES.a, nameB=roleSwap?NAMES.a:NAMES.b;
-    h+="<h2>双人对话（"+les.dialogue.length+" 轮）</h2>"+
+    h+="<h2>双人对话（"+les.dialogue.length+" 句，约 "+Math.ceil(les.dialogue.length/2)+" 组 A/B 问答）</h2>"+
       '<p class="muted">A 角色 = <b>'+nameA+"</b>，B 角色 = <b>"+nameB+"</b>。先逐句点读跟读，再分角色读一遍，然后交换角色再读一遍。隐藏中文可以自测听力。点任意英文单词查释义并单独发音，点喇叭听整句。连播每句之间会停顿一下，A/B 角色的发音人可在上方语音设置里分别绑定。</p>"+
       '<div class="row"><button class="btn sm" data-act="play-dialogue">▶ 连播整段</button>'+
       '<button class="btn sm line" data-act="stop-speak">⏹ 停止</button>'+
@@ -6711,7 +6728,7 @@ function centerHead(){
       '<div class="row" style="margin-top:8px"><button class="btn ghost grow" data-act="exam-vocab" data-cat="daily">日常词汇（单词本）</button>'+
       '<button class="btn ghost grow" data-act="course-sub" data-sub="">课程目录</button></div>';
   }else{
-    h+='<p class="muted">考研英语二专项，与日常英语分开管理。以下练习均为 <b>AI 原创</b>，不是历年真题；从基础语法逐步过渡到阅读、翻译与作文。</p>'+
+    h+='<p class="muted">考研英语二专项，与日常英语分开管理。基础语法、长难句、阅读、翻译和作文的预设材料均为 <b>AI 原创辅助练习</b>，不是历年真题，不能代替历年真题训练；备考后期请配合真题限时练习。从基础语法逐步过渡到阅读、翻译与作文。</p>'+
       '<div class="chips">'+[["home","专项总览"],["vocab","核心词汇"],["grammar","基础语法"],["long","长难句"],["reading","阅读理解"],["trans","英译汉"],["write","作文批改"]].map(function(m){
         return '<button class="chip sel-chip'+(examModule===m[0]?" on":"")+'" data-act="exam-module" data-m="'+m[0]+'">'+m[1]+"</button>";
       }).join("")+"</div>";
@@ -7103,7 +7120,7 @@ var EXAM_GRAMMAR=[
   examples:[["The students in the library are reading English novels quietly.","图书馆里的学生们正在安静地读英文小说。（主干 students are reading novels）"],["My father gave me a useful book yesterday.","我父亲昨天给了我一本有用的书。（双宾语 me / a book）"]],
   quiz:[{q:"The boy standing by the door is my brother. 主语是？",options:["the door","standing","The boy","my brother"],answer:2,explain:"standing by the door 是定语修饰 The boy，主干 The boy is my brother。"},
         {q:"She found the task difficult. difficult 作什么成分？",options:["宾语","宾语补足语","状语","定语"],answer:1,explain:"found + 宾语 the task + 宾补 difficult。"}]},
- {id:"g-patterns",title:"五种基本句型",points:["① 主+谓（Birds fly.）② 主+谓+宾（I love English.）③ 主+系+表（She is happy.）","④ 主+谓+间宾+直宾（He gave me a book.）⑤ 主+谓+宾+宾补（We call him Tom.）","所有长难句都是五种句型加修饰/从句，先归类再翻译。"],
+ {id:"g-patterns",title:"五种基本句型",points:["① 主+谓（Birds fly.）② 主+谓+宾（I love English.）③ 主+系+表（She is happy.）","④ 主+谓+间宾+直宾（He gave me a book.）⑤ 主+谓+宾+宾补（We call him Tom.）","多数长难句可以先按五种基本句型找主干，再看修饰成分和从句；遇到省略、倒装等特殊结构时，再单独分析，不要硬套句型。"],
   examples:[["The sun rises in the east.","太阳从东方升起。（主+谓）"],["Learning English makes me confident.","学英语让我自信。（主+谓+宾+宾补）"]],
   quiz:[{q:"The news made everyone excited. 属于哪种句型？",options:["主+谓","主+系+表","主+谓+宾+宾补","主+谓+间宾+直宾"],answer:2,explain:"made + everyone（宾）+ excited（宾补）。"},
         {q:"下列哪句是主+系+表？",options:["She looks tired.","She looks at me.","She looks for keys.","She looks after children."],answer:0,explain:"look 在此为系动词，tired 作表语。"}]},
@@ -7115,7 +7132,7 @@ var EXAM_GRAMMAR=[
   examples:[["English is spoken in many countries.","许多国家讲英语。"],["The problem will be solved soon.","这个问题很快会得到解决。"]],
   quiz:[{q:"The bridge ___ in 2010.",options:["built","was built","builds","has build"],answer:1,explain:"桥是被建，过去被动 was built。"},
         {q:"It is said that he is honest. 译为？",options:["他说他诚实","据说他很诚实","他被说诚实","有人让他诚实"],answer:1,explain:"It is said that... 固定译「据说……」。"}]},
- {id:"g-nonfinite",title:"非谓语动词",points:["to do 表目的/将来；doing 表主动/进行；done 表被动/完成。","作状语时逻辑主语须与主句主语一致，否则用独立主格或改从句。","考研高频：with + 名词 + doing/done 复合结构。"],
+ {id:"g-nonfinite",title:"非谓语动词",points:["常见对应：to do 常表目的或尚未发生的事；doing 常表主动/进行，也可作动名词；done 常表被动/完成。具体含义要看它在句中作什么成分，不能只靠形式判断。","作状语时，逻辑主语通常应与主句主语一致；considering、given 等少数固定用法是例外。写作中优先保持一致，不一致时可改成从句或独立主格结构。","考研高频：with + 名词 + doing/done 复合结构。"],
   examples:[["To improve his English, he reads aloud every morning.","为了提高英语，他每天早上朗读。（目的状语）"],["The book written by Lu Xun is famous.","鲁迅写的这本书很有名。（done 作定语，被动）"]],
   quiz:[{q:"___ more time, we could do it better.",options:["Given","Giving","Give","To give"],answer:0,explain:"we 与 give 是被动关系，用过去分词 Given。"},
         {q:"He sat there, ___ a newspaper.",options:["read","reading","to reading","reads"],answer:1,explain:"伴随状语，主动进行用 reading。"}]},
@@ -7131,10 +7148,10 @@ var EXAM_GRAMMAR=[
   examples:[["Although it was raining, we went out.","尽管下雨，我们还是出去了。"],["I will call you as soon as I arrive.","我一到就给你打电话。"]],
   quiz:[{q:"___ he is young, he knows a lot.",options:["Because","Although","If","When"],answer:1,explain:"让步关系用 Although，且后文不用 but。"},
         {q:"He ran so fast ___ nobody could catch him.",options:["that","because","although","unless"],answer:0,explain:"so...that 结果状语从句。"}]},
- {id:"g-special",title:"特殊句式",points:["强调句 It is/was + 被强调部分 + that/who...，去掉后句子仍完整。","倒装：Never/Hardly/Only 开头部分倒装；虚拟语气 if 从句用过去式/would。","省略与替代：so do I / neither do I；do so 替代动作。"],
+ {id:"g-special",title:"特殊句式",points:["强调句 It is/was + 被强调部分 + that/who...，去掉后句子仍完整。","倒装：Never/Hardly/Only 开头常用部分倒装。虚拟语气：与现在事实相反时，if 从句常用过去式（be 动词多用 were），主句用 would/could/might + 动词原形；与过去事实相反时，if 从句用 had done，主句用 would have done。真实条件句不用这套形式。","省略与替代：so do I / neither do I；do so 替代动作。"],
   examples:[["It was yesterday that he called me.","他是昨天给我打的电话。（强调时间）"],["Never have I seen such a beautiful place.","我从未见过这么美的地方。（否定词开头倒装）"]],
   quiz:[{q:"It was in the park ___ we met.",options:["where","that","which","when"],answer:1,explain:"强调句型 It was...that...。"},
-        {q:"If I ___ you, I would study harder.",options:["am","was","were","be"],answer:2,explain:"与现在事实相反的虚拟语气，be 动词用 were。"}]}
+        {q:"If I ___ you, I would study harder.",options:["am","was","were","be"],answer:2,explain:"与现在事实相反的假设，be 动词通常用 were（考试中优先选 were）。"}]}
 ];
 var EXAM_LONG=[
  {id:"long-1",en:"The habit of reading English aloud every morning, which many successful learners consider essential, gradually builds both confidence and a natural sense of rhythm.",
@@ -7206,7 +7223,7 @@ function viewExam(){
   if(m==="home"){
     var wrongs=examWrongList(me), paWrongs=examWrongList(partner());
     h+='<div class="card"><h2>考研英语专项总览</h2>'+
-      '<p class="muted">顺序建议：核心词汇（关联现有词库）→ 基础语法 10 讲 → 长难句 → 阅读 → 翻译 → 作文。每天考研专项约 5 分钟即可，不必和日常英语同日堆满。</p>'+
+      '<p class="muted">顺序建议：核心词汇（关联现有词库）→ 基础语法 10 讲 → 长难句 → 阅读 → 翻译 → 作文。每天考研专项约 5 分钟即可，不必和日常英语同日堆满。这里的预设材料是辅助练习（AI 原创，非真题），不能代替历年真题训练。</p>'+
       [["vocab","核心词汇","直接用现有单词本的「考研核心」分类，不重复建词"],
        ["grammar","基础语法","10 个知识点：讲解+例句+练习+错题记录"],
        ["long","长难句","主干拆解+逐层分析+小测"],
@@ -7233,7 +7250,7 @@ function viewExam(){
   }
   else if(m==="grammar"){
     if(!examTopic){
-      h+='<div class="card"><h2>基础语法 · 10 个知识点</h2><p class="muted">从词性到特殊句式，每讲含讲解、例句和 2 道练习，错题自动记录。</p>'+
+      h+='<div class="card"><h2>基础语法 · 10 个知识点</h2><p class="muted">从词性到特殊句式，每讲含讲解、例句和 2 道练习，错题自动记录。讲解与练习为辅助材料，非真题。</p>'+
         EXAM_GRAMMAR.map(function(g,i){
           var s=recScore("examRecords",g.id,g.quiz,me), ps=recScore("examRecords",g.id,g.quiz,partner());
           return '<button class="lesson-row" data-act="exam-topic" data-id="'+g.id+'"><span class="grow"><b>'+(i+1)+". "+esc(g.title)+'</b>'+
@@ -7248,7 +7265,7 @@ function viewExam(){
     }
   }
   else if(m==="long"){
-    h+='<div class="card"><h2>长难句分析</h2><p class="muted">先自己找主干，再展开分析核对，最后做小测。AI 原创例句。</p>'+
+    h+='<div class="card"><h2>长难句分析</h2><p class="muted">先自己找主干，再展开分析核对，最后做小测。AI 原创例句，属辅助练习，非真题。</p>'+
       EXAM_LONG.map(function(L,i){
         var show=examShow[L.id];
         return '<div class="qcard"><p style="margin:0;font-size:16px"><b>'+(i+1)+".</b> "+esc(L.en)+
@@ -7261,7 +7278,7 @@ function viewExam(){
   }
   else if(m==="reading"){
     var R=EXAM_READING, showZh=examShow[R.id+"-zh"], showVocab=examShow[R.id+"-vocab"];
-    h+='<div class="card"><h2>阅读理解</h2><p><b>'+esc(R.title)+'</b></p>'+
+    h+='<div class="card"><h2>阅读理解</h2><p><b>'+esc(R.title)+'</b></p><p class="muted">预设短文与题目为 AI 原创辅助练习，不是历年真题，不能代替真题阅读训练。</p>'+
       '<div class="row"><button class="btn sm ghost" data-act="exam-show" data-id="'+R.id+'-zh">'+(showZh?"隐藏逐句翻译":"显示逐句翻译")+"</button>"+
       '<button class="btn sm ghost" data-act="exam-show" data-id="'+R.id+'-vocab">'+(showVocab?"隐藏生词":"显示生词解释")+"</button></div>";
     R.paras.forEach(function(pa){
@@ -7275,7 +7292,7 @@ function viewExam(){
       '<p class="muted small">错题复盘：答错的题会进入「专项总览」的我的考研错题，并看选项分析定位误选原因。</p></div>';
   }
   else if(m==="trans"){
-    h+='<div class="card"><h2>英译汉训练</h2><p class="muted">先独立翻译再看参考译文；系统按关键词覆盖提示漏译位置，语法点与自查清单逐项核对。AI 原创练习句。</p>'+
+    h+='<div class="card"><h2>英译汉训练</h2><p class="muted">先独立翻译再看参考译文；系统按关键词覆盖提示漏译位置，语法点与自查清单逐项核对。AI 原创练习句，属辅助练习，非真题，不能代替真题翻译训练。</p>'+
       EXAM_TRANS.map(function(T,i){
         var rec=recGet("examRecords",T.id), show=examShow[T.id];
         var aiKeyT="translate:"+T.id;
@@ -7307,14 +7324,14 @@ function viewExam(){
    AI 批改结果存 aiRecords[人]["correct:"+题目ID]，均按人独立、沿用现有同步。 */
 function examWriteHtml(){
   var h='<div class="card"><h2>📝 考研预设作文题目</h2>'+
-    '<p class="muted">原有预设题（AI 原创，非真题）：按题写完后可用本地规则评分兜底（不联网、不用 AI），也可让 AI 批改这篇；想自选题目/类型，用下面新版 AI 作文批改页。两人同一套题目，稿件和评分各存各的。</p>';
+    '<p class="muted">原有预设题（AI 原创辅助练习，非真题，不能代替历年真题训练）：按题写完后可用本地规则评分兜底（不联网、不用 AI），也可让 AI 批改这篇。本地评分主要检查字数、段落、连接词、句式标记和书写规范，不是正式考研作文评分，不能代表实际考试得分；想自选题目/类型，用下面新版 AI 作文批改页。两人同一套题目，稿件和评分各存各的。</p>';
   EXAM_WRITE.forEach(function(W){
     var rec=recGet("examRecords",W.id), pa=recGet("examRecords",W.id,partner());
     var aiKey="correct:"+W.id;
     var _ld=draftLoad(me,"write",W.id); var draft=_ld?_ld.text:(writeDraft[me+":"+W.id]!==undefined?writeDraft[me+":"+W.id]:(rec?rec.text:""));
     function statusOf(r){
       if(!r||!r.text)return "还没提交";
-      return "已提交"+(r.score!==undefined?" · 本地评分 "+r.score+" / "+W.score:"")+
+      return "已提交"+(r.score!==undefined?" · 本地规则评分 "+r.score+" / "+W.score:"")+
         (r.ts?" · "+new Date(r.ts).toLocaleString("zh-CN",{month:"numeric",day:"numeric",hour:"2-digit",minute:"2-digit"}):"");
     }
     h+='<div class="qcard"><p style="margin:0"><span class="badge">'+esc(W.kind)+'</span> '+
@@ -7361,7 +7378,7 @@ function scoreWriting(W,text){
   if(connHit.length<4)tips.push("每段开头加连接词");
   if(clause.length<3)tips.push("把两个短句用 because/which 合并");
   if(paras.length<3)tips.push("按三段重新分段");
-  var report="得分 "+final+" / "+W.score+"（规则辅助评分 · 本地规则版，依据如下）\n"+
+  var report="得分 "+final+" / "+W.score+"（本地规则评分 · 仅查字数/段落/连接词/句式标记/书写规范，不是正式考研作文评分，不能代表实际考试得分）\n"+
     parts.map(function(p){return "• "+p;}).join("\n")+
     (tips.length?"\n优化建议："+tips.join("；")+"。":"\n优化建议：框架已稳，重点检查时态与主谓一致。");
   return {score:final,report:report};
@@ -9847,7 +9864,7 @@ document.addEventListener("click",function(e){
   else if(act==="play-dialogue"){
     var plesson=currentCourseLesson();
     speakSeq(plesson.dialogue.map(function(d){return {text:d.en,role:d.who};}),0);
-    toast("连播整段对话（"+plesson.dialogue.length+" 轮，句间有停顿），点「停止」可中断");
+    toast("连播整段对话（"+plesson.dialogue.length+" 句，约 "+Math.ceil(plesson.dialogue.length/2)+" 组 A/B 问答，句间有停顿），点「停止」可中断");
   }
   else if(act==="rec-prev"||act==="rec-next"){
     var recLes=currentCourseLesson();
