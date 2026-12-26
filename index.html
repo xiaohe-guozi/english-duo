@@ -975,9 +975,9 @@ body.vocab-focus .wrap{padding:0;max-width:none;height:100dvh;overflow:hidden}bo
 <div class="wrap">
   <div class="topbar">
     <div class="logo" aria-hidden="true"><svg viewBox="0 0 48 48" width="46" height="46" role="img" aria-label="学习的小屋"><defs><linearGradient id="logoG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b6e5d"/><stop offset="1" stop-color="#1db489"/></linearGradient></defs><rect width="48" height="48" rx="14" fill="url(#logoG)"/><path d="M10 23 L24 11 L38 23" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="19.5" r="2.3" fill="#ffd166"/><path d="M24 37 C20 34.5 15.5 34 12 34.5 V25.5 C15.5 25 20 25.5 24 28 C28 25.5 32.5 25 36 25.5 V34.5 C32.5 34 28 34.5 24 37 Z" fill="#fff"/><path d="M24 28 V37" stroke="#0e7a5f" stroke-width="1.7" stroke-linecap="round"/></svg></div>
-    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.23</div></div>
+    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.24</div></div>
     <div class="sync" id="syncBox" data-act="sync-now" title="点此立即同步 / 重试"><b id="syncState">未连接</b><span id="syncRoom"></span></div>
-    <button class="theme-btn" data-act="theme-toggle" aria-label="切换主题：深色高级风 / 浅色清爽风" title="切换深色 / 浅色"><svg class="ic-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.2 5.2l1.7 1.7M17.1 17.1l1.7 1.7M18.8 5.2l-1.7 1.7M6.9 17.1l-1.7 1.7"/></svg><svg class="ic-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 14.6A8.4 8.4 0 1 1 9.4 3.8a6.9 6.9 0 0 0 10.8 10.8z"/></svg></button>
+    <button class="theme-btn" data-act="voice-panel" aria-label="发音设置" title="发音设置">♪</button><button class="theme-btn" data-act="theme-toggle" aria-label="切换主题：深色高级风 / 浅色清爽风" title="切换深色 / 浅色"><svg class="ic-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.2 5.2l1.7 1.7M17.1 17.1l1.7 1.7M18.8 5.2l-1.7 1.7M6.9 17.1l-1.7 1.7"/></svg><svg class="ic-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 14.6A8.4 8.4 0 1 1 9.4 3.8a6.9 6.9 0 0 0 10.8 10.8z"/></svg></button>
   </div>
   <div id="banner"></div>
   <main id="app"></main>
@@ -3183,8 +3183,8 @@ var cardAccent=storeGet("duo:speakAccent")==="gb"?"gb":"us"; /* 全站发音口�
 var speakVoiceName=storeGet("duo:speakVoiceName")||""; /* 旧版单发音人选择，仅用于迁移到下面的美/英分开设置 */
 var speakVoiceUS=storeGet("duo:speakVoiceUS")||""; /* 美式发音人（voiceURI），空=自动选择，本地保存、刷新保留 */
 var speakVoiceGB=storeGet("duo:speakVoiceGB")||""; /* 英式发音人（voiceURI），空=自动选择，本地保存、刷新保留 */
-var roleVoiceA=storeGet("duo:roleVoiceA")||""; /* 角色 A 发音人（对话 A / 角色扮演中你），空=跟随当前口音设置 */
-var roleVoiceB=storeGet("duo:roleVoiceB")||""; /* 角色 B 发音人（对话 B / 角色扮演对方），空=跟随当前口音设置 */
+var speakGender=storeGet("duo:speakGender")==="male"?"male":"female";var voiceSlots={};try{voiceSlots=JSON.parse(storeGet("duo:voiceSlots")||"{}")}catch(e){voiceSlots={}} function slotKey(){return cardAccent+"-"+speakGender} var roleVoiceA=""; /* 角色 A 发音人（对话 A / 角色扮演中你），空=跟随当前口音设置 */
+var roleVoiceB=""; /* 角色 B 发音人（对话 B / 角色扮演对方），空=跟随当前口音设置 */
 var autoSpeak=storeGet("duo:autoSpeak")==="1"; /* 自动发音开关：背单词卡与错词复习卡共用，本地保存、默认关，不进同步数据 */
 var autoSpeakReady=false; /* 本次打开页面后须先有用户点击（开开关/切词/开始复习）才自动朗读，避开浏览器自动播放限制 */
 var speakRateMode=["slow","fast"].indexOf(storeGet("duo:speakRate2"))>=0?storeGet("duo:speakRate2"):"normal"; /* 发音语速三档 slow慢/normal正常（默认，合成 0.9）/fast快：换新键让旧版存的「慢」不再沿用，默认回到正常档；本地保存、不进同步数据 */
@@ -4101,7 +4101,7 @@ function englishVoices(accent){
     .sort(function(a,b){ return voiceScore(b,lang)-voiceScore(a,lang); });
 }
 function manualVoice(lang){
-  var id=lang.toLowerCase()==="en-gb"?speakVoiceGB:speakVoiceUS;
+  var acc=lang.toLowerCase()==="en-gb"?"gb":"us"; var id=voiceSlots[acc+"-"+speakGender]||"";
   var v=findVoice(id);
   return (v&&voiceQuality(v)!=="compact"&&voiceLangNorm(v)===lang.toLowerCase())?v:null;
 }
@@ -4110,7 +4110,7 @@ function roleVoiceId(role){ return role==="A"?roleVoiceA:role==="B"?roleVoiceB:"
    （基础分>=60 才算清晰，compact 等低质音不凑数）。结果缓存，
    同一设置下发音人保持稳定、不跳来跳去。 */
 var pickCache={key:"",voice:null};
-function pickVoice(lang,role){
+function pickVoice(lang,role){ role=null;
   /* 缓存键含发音人 URI 构成摘要：列表长度不变但构成变化（如下载增强版替换压缩版）时重新选音 */
   var uriSig=cachedVoices.map(function(v){return voiceId(v);}).join(",");
   var key=lang+"|"+(role||"")+"|"+speakVoiceUS+"|"+speakVoiceGB+"|"+roleVoiceA+"|"+roleVoiceB+"|"+uriSig;
@@ -4407,11 +4407,11 @@ function splitSpeakChunks(text,kind){
 }
 function speak(text,accent,kind,opts){
   if(!text||!String(text).trim())return;
-  accent=accent||cardAccent; kind=kind||"course";
+  accent=(opts&&opts.voiceId)?(accent||cardAccent):cardAccent; kind=kind||"course";
   if(opts&&opts.queue&&voiceUI.busy){ voiceUI.queue.push({text:text,accent:accent,kind:kind,role:opts.role,voiceId:opts.voiceId}); return; }
   voiceUI.queue=[]; stopWordAudio(); try{if(speechSynthesis.speaking||speechSynthesis.pending)speechSynthesis.cancel();}catch(e){}
   /* 指定了角色/试听发音人时走合成音（真人单词录音没法换发音人）；其余单词仍是真人录音 */
-  var dw=(kind==="listen"||(opts&&(opts.role||opts.voiceId)))?"":dictWordOf(text);
+  var dw=""; /* v40.24 单词统一中央引擎，不再有道绕过 */
   var token=++speakSeqId;
   voiceBegin(token,String(text).trim().slice(0,42),{type:"one",text:text,accent:accent,kind:kind,role:opts&&opts.role,voiceId:opts&&opts.voiceId});
   if(dw){ speakWordAudio(dw,accent,kind,token); return; }
@@ -4502,7 +4502,7 @@ function voiceListHtml(){
   return vs.map(function(v){
     return '<div class="voice-item"><span class="grow"><span class="vname">'+esc(v.name)+"</span>"+voiceBadges(v)+
       '<br><span class="vmeta">'+esc(voiceTag(v))+"</span></span>"+
-      '<button class="btn sm ghost" data-act="voice-preview" data-voice="'+esc(voiceId(v))+'" aria-label="试听发音人 '+esc(v.name)+'">▶ 试听</button></div>';
+      '<button class="btn sm ghost" data-act="voice-preview" data-voice="'+esc(voiceId(v))+'">▶ 试听</button><button class="btn sm ghost" data-act="voice-assign" data-gender="female" data-voice="'+esc(voiceId(v))+'">设为女声</button><button class="btn sm ghost" data-act="voice-assign" data-gender="male" data-voice="'+esc(voiceId(v))+'">设为男声</button></div>';
   }).join("");
 }
 function voiceOptionsHtml(accent){
@@ -4560,7 +4560,7 @@ function voiceSettingsHtml(where){
       '<button class="btn sm ghost" data-act="voice-test" data-accent="'+o[0]+'" aria-label="试听'+o[1]+'">▶ 试听</button></div>';
   }).join("");
   var roleRows="";
-  if(where==="course"||where==="roleplay"||where==="listen"){
+  if(false){
     var labels=where==="roleplay"?[["A","你 · 角色 A"],["B","对方 · 角色 B"]]:[["A","对话角色 A"],["B","对话角色 B"]];
     roleRows=labels.map(function(o){
       return '<div class="voice-row"><span class="vlabel">'+o[1]+'</span>'+
@@ -4568,12 +4568,12 @@ function voiceSettingsHtml(where){
         '<button class="btn sm ghost" data-act="voice-test-role" data-role="'+o[0]+'" aria-label="试听'+o[1]+'的发音人">▶ 试听</button></div>';
     }).join("")+'<div class="role-voice-note">'+roleNoteHtml()+"</div>";
   }
-  var panel='<div class="voice-box"><div class="row"><span class="muted small" style="font-weight:700">🔊 语音设置（全站共用）</span>'+accentBtns+rateBtns+"</div>"+
-    accentRows+roleRows+
+  var genderBtns=[["female","女声"],["male","男声"]].map(function(o){var on=speakGender===o[0];return '<button class="chip sel-chip'+(on?" on":"")+'" data-act="speak-gender-set" data-gender="'+o[0]+'">'+o[1]+'</button>'}).join(""); var slotId=voiceSlots[slotKey()]||""; var missing=slotId&&!findVoice(slotId)?'<div class="voice-warn">当前设备缺少已绑定的'+(cardAccent==="us"?"美式":"英式")+(speakGender==="male"?"男声":"女声")+'发音人，请在下方重新指定；不会假装切换。</div>':(!slotId?'<div class="voice-warn">尚未指定'+(cardAccent==="us"?"美式":"英式")+(speakGender==="male"?"男声":"女声")+'发音人，当前用自动选择；试听后可指定。</div>':""); var panel='<div class="voice-box"><div class="row"><span class="muted small" style="font-weight:700">发音设置（全站统一）</span>'+genderBtns+accentBtns+rateBtns+"</div>"+missing+
+    
     '<div class="voice-avail-note">'+voiceAvailNoteHtml()+"</div>"+
     '<details class="voice-details"><summary>这台设备的英语发音人（<span class="voice-count">'+englishVoices().length+'</span> 个）· 点开逐个试听</summary>'+
     '<div class="voice-list">'+voiceListHtml()+"</div></details>"+
-    '<p class="muted small" style="margin:8px 0 0">当前句子发音人：<span class="voice-current">'+esc(currentVoiceDesc())+'</span>。单词是词典真人录音；句子是浏览器语音合成，不是真人录音。设备不提供发音人性别信息，所以这里不标注男女声——选哪个发音人就用哪个，以试听为准。发音人、角色绑定和语速都保存在本机，刷新不丢。</p></div>';
+    '<p class="muted small" style="margin:8px 0 0">当前句子发音人：<span class="voice-current">'+esc(currentVoiceDesc())+'</span>。全站统一中央发音引擎，单词与句子同声音。男女声由你试听指定，不猜性别。本机保存不同步。</p></div>';
   /* v39.0 详情页、v39.7 听力页语音设置默认折叠（各自界面状态），口语/考研页保持展开。
      折叠时不渲染面板控件，设置本身仍在原变量与本机存储里，展开时按当前值重新生成全部控件，
      保存方式与全站共用机制不变，不新增重复入口 */
@@ -6469,7 +6469,7 @@ function render(){
       }
     }catch(e){}
   }
-  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.23";
+  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.24";
   document.body.classList.toggle("vocab-study",tab==="vocab"); /* v40.3 单词页一屏布局作用域，离开即恢复 */
   if(tab!=="vocab"){vocabFocusExited=false;vocabFocusActive=false;wrongFocusActive=false;document.body.classList.remove("vocab-focus");}
   renderNav(); renderBanner();
@@ -10334,6 +10334,10 @@ document.addEventListener("click",function(e){
     speak("Let's practice English together.",undefined,"course");
     toast("已切换为"+(cardAccent==="us"?"美式英语":"英式英语")+"，单词、课程、听力、口语全站共用");
   }
+  else if(act==="voice-panel"){ var m=$("modal"); m.innerHTML='<div class="modal-bg" data-act="voice-close"><div class="card" style="max-width:560px;margin:8vh auto;max-height:84dvh;overflow:auto" onclick="event.stopPropagation()">'+voiceSettingsHtml("panel")+'<button class="btn" style="width:100%" data-act="voice-close">完成</button></div></div>'; }
+  else if(act==="voice-close"){ $("modal").innerHTML=""; }
+  else if(act==="speak-gender-set"){ speakGender=el.getAttribute("data-gender")==="male"?"male":"female"; storeSet("duo:speakGender",speakGender); pickCache.key=""; render(); if($("modal").innerHTML)$("modal").querySelector(".card").innerHTML=voiceSettingsHtml("panel")+'<button class="btn" style="width:100%" data-act="voice-close">完成</button>'; speak("Hello, let's practice English."); }
+  else if(act==="voice-assign"){ var av=findVoice(el.getAttribute("data-voice")); if(!av){toast("发音人不可用");return;} if(voiceQuality(av)==="compact"){toast("这是压缩版音质，不设为默认");return;} var acc2=voiceLangNorm(av)==="en-gb"?"gb":"us"; voiceSlots[acc2+"-"+el.getAttribute("data-gender")]=voiceId(av); storeSet("duo:voiceSlots",JSON.stringify(voiceSlots)); pickCache.key=""; toast("已指定"+(acc2==="us"?"美式":"英式")+(el.getAttribute("data-gender")==="male"?"男声":"女声")+"："+av.name); render(); }
   else if(act==="voice-test"){
     refreshVoices(); migrateLegacyVoice();
     var testAccent=el.getAttribute("data-accent")||undefined;
