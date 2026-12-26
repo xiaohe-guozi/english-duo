@@ -4900,7 +4900,7 @@ function startPractice(mode){
 }
 function practiceCardHtml(p){
   var h='<div class="card" id="practiceCard"><h2>单词练习 · '+NAMES[p]+'</h2>'+
-    '<p class="muted small">优先练今日到期错词，答错进错词本，答对升一级。</p>'+
+    '<p class="muted small"></p>'+
     '<button class="chip" data-act="vocab-jump" data-target="wrongCard" style="display:block;width:100%;margin:8px 0;text-align:center">↓ 错词复习 · 今日待复习 '+wrongDueList(p).length+' 个</button>'+
     '<div class="practice-grid">'+PRACTICE_MODES.map(function(m){
       var on=(practice&&practice.mode===m[0])||(m[0]==="spell"&&spellOpen);
@@ -5032,7 +5032,7 @@ function reviewHelpHtml(){
 function spellCardHtml(p){
   var words=todayWords(p), h='<div class="card spell-card" id="spellCard">';
   h+='<div class="spell-head"><div class="spell-badge" aria-hidden="true">Aa</div><div class="grow"><h2>拼写练习</h2>'+
-     '<p class="muted small">可选，不强制。背完、复习完来拼一遍：看中文和音标拼英文，拼错进错词本。</p></div></div>';
+     '<p class="muted small">看中文和音标拼英文，拼错进错词本。</p></div></div>';
   if(spellQuiz&&spellQuiz.owner===p){
     h+=spellQuizHtml();
   }else if(spellOpen){
@@ -5053,7 +5053,7 @@ function spellCardHtml(p){
          }).join("")+'</div>'+
          '<div class="row" style="margin-top:12px"><button class="btn grow" id="spellStartBtn" data-act="spell-start"'+(selCount?"":" disabled")+'>开始拼写（'+selCount+' 个）</button>'+
          '<button class="btn line" data-act="spell-close">收起</button></div>'+
-         '<p class="muted small" style="margin-top:8px">顺序会打乱，英文遮住，只看中文和音标拼。大小写不敏感，中途随时可退出。</p>';
+         '<p class="muted small" style="margin-top:8px"></p>';
     }
   }else{
     h+='<div class="row" style="margin-top:12px"><span class="badge'+(words.length?" amber":"")+'">今天可拼 '+words.length+' 个词</span>'+
@@ -6295,7 +6295,7 @@ function pasteOrganize(){
 function pasteHtml(){
   var words=pasteType==="words"&&pasteReady?parseImportText(pasteEdited):[];
   var h='<h3 style="margin-top:16px">📋 粘贴识别文本导入</h3>'+
-    '<p class="muted small">拍照或相册里长按文字复制（iOS 实况文本），粘贴到下面。AI 只分段整理、不改写原文；整理稿可编辑，点确认才导入，未经确认不写库。</p>'+
+    '<p class="muted small">粘贴文本，AI 只整理不改写；整理稿可编辑，点确认才导入，未经确认不写库。</p>'+
     '<div class="chips" role="tablist" aria-label="导入类型">'+PASTE_TYPES.map(function(t){
       return '<button class="chip sel-chip'+(pasteType===t[0]?" on":"")+'" data-act="paste-type" data-id="'+t[0]+'" aria-pressed="'+(pasteType===t[0])+'">'+t[1]+"</button>";
     }).join("")+"</div>"+
@@ -6324,7 +6324,7 @@ function pasteHtml(){
       (pasteType==="words"||pasteType==="trans"||pasteType==="essay"
         ?'<button class="btn line" data-act="paste-copy">⧉ 复制整理稿</button>':"")+"</div>";
     if(pasteType==="reading"||pasteType==="long"||pasteType==="grammar")
-      h+='<p class="muted small" style="margin-top:6px">这类内容目前没有自建题库存储，只提供整理与复制，不会写入题库。</p>';
+      h+='<p class="muted small" style="margin-top:6px">只整理复制，不写题库。</p>';
   }
   return h;
 }
@@ -6558,7 +6558,7 @@ function viewToday(){
      其后依次今日总览→今日学习重点→今日课程，后续区块顺序不变 */
   h+='<div class="card task-card"><div class="task-head"><h2>今日任务</h2><span class="task-meta">已完成 '+myTasks+" / "+DAILY_TASKS.length+' · 共 60 分钟</span></div>'+
      '<div class="task-progress" role="progressbar" aria-label="我的今日任务进度" aria-valuemin="0" aria-valuemax="'+DAILY_TASKS.length+'" aria-valuenow="'+myTasks+'"><i style="width:'+Math.round(myTasks/DAILY_TASKS.length*100)+'%"></i></div>'+
-     '<p class="muted task-note">今日课程提供具体学习内容，六项任务用于记录每日学习情况，完成对应学习后请确认任务状态。各自勾自己的，双方都勾才算共同完成（现在共同完成 '+jointTaskCount(t)+" / "+DAILY_TASKS.length+' 项）；勾完至少 2 项（保底：单词 + 听力）就能打卡，6 项全勾是满分日。</p>';
+     '<p class="muted task-note">状态。各自勾自己的，双方都勾才算共同完成（现在共同完成 '+jointTaskCount(t)+" / "+DAILY_TASKS.length+' 项）；勾完至少 2 项（保底：单词 + 听力）就能打卡，6 项全勾是满分日。</p>';
   DAILY_TASKS.forEach(function(task){
     var on=my&&my.tasks&&my.tasks[task.key];
     var paOn=pa&&pa.tasks&&pa.tasks[task.key];
@@ -6622,7 +6622,7 @@ function viewToday(){
   h+="</div>";
   /* 28 days */
   var graceSet=graceDays();
-  h+='<div class="card"><h2>最近 28 天</h2><p class="muted">漏打卡 3 天内可点日期补卡（补卡保记录，但不恢复连击）。标「免断」的是免断卡自动抵掉的单人缺卡日。</p><div class="grid28">';
+  h+='<div class="card"><h2>最近 28 天</h2><p class="muted">漏打卡 3 天内可补卡。标「免断」的是免断卡自动抵掉的单人缺卡日。</p><div class="grid28">';
   for(var i=27;i>=0;i--){
     var d=addDays(t,-i), ca=checkinOf(d,"a"), cb=checkinOf(d,"b");
     var canMakeup=i>0&&i<=3&&!(checkinOf(d,me)&&checkinOf(d,me).done);
@@ -6630,7 +6630,7 @@ function viewToday(){
   }
   h+='</div><div class="legend"><span>● <span style="color:var(--teal)">'+NAMES.a+'</span></span><span>● <span style="color:var(--coral)">'+NAMES.b+"</span></span><span>两个点都亮 = 双人打卡成功</span></div></div>";
   /* v38.7 AI 快捷入口移到首页末尾并缩小占用，不比今日课程突出 */
-  h+='<div class="card ai-compact"><h2>🤖 AI 快捷入口</h2><p class="muted">不懂直接问 AI 老师；作文、英译汉可交 AI 逐句批改。记录只存你自己那份。</p>'+
+  h+='<div class="card ai-compact"><h2>🤖 AI 快捷入口</h2><p class="muted"></p>'+
      '<div class="row"><button class="btn ghost" data-act="ai-open">问 AI 老师</button>'+
      '<button class="btn ghost" data-act="essay-open">✍️ 作文批改</button>'+
      '<button class="btn ghost" data-act="trg-open">🌐 翻译批改</button></div></div>';
@@ -6691,7 +6691,7 @@ function viewVocab(){
       var person=sel==="me"?me:partner();
       return '<button data-act="vocab-view" data-sel="'+sel+'" class="'+(p===person?"on":"")+'">'+(sel==="me"?"我的单词":"小伙伴的单词")+" · "+NAMES[person]+"（"+vocabOf(person).length+"）</button>";
     }).join("")+"</div>"+
-    (p!==me?'<p class="muted small" style="margin:6px 0 0">查看模式：只能看，不能改对方的记录。</p>':"")+"</div>";
+    (p!==me?'<p class="muted small" style="margin:6px 0 0">只能看，不能改。</p>':"")+"</div>";
   var practiceHtml= practiceCardHtml(p), spellHtml=spellCardHtml(p); /* v40.3 背单词卡优先一屏，练习/拼写移到其后，功能不变 */
   /* 背单词（右图式）：大单词+音标，先回想词义再四选一，想不起来看答案；选完进详情再点下一词 */
   while(queue.length&&!wordById(p,queue[0])){ queue.shift(); if(queueTotal>queueDone)queueTotal--; }
@@ -6799,7 +6799,7 @@ function viewVocab(){
          '</div><div class="wc-actions wc-actions-fixed '+(canRegradeVocab?"two":"single")+'">'+
          (canRegradeVocab?'<button class="wrongb" data-act="vocab-regrade">记错了<span class="bar2"></span></button>':"")+
          '<button class="next" data-act="vocab-next">'+(queue.length>1||quiz.requeuePending?"下一词":"完成今天的单词")+'<span class="bar2"></span></button></div></div><div class="wc-fixed-spacer" aria-hidden="true"></div>'+
-         '<p class="muted small" style="text-align:center;margin-top:8px">选对间隔拉长；选错 / 看答案会进错词本，本轮还会再出现一次。还剩 '+queue.length+" 个（含本轮重现）</p>";
+         '<p class="muted small" style="text-align:center;margin-top:8px">还剩 '+queue.length+" 个（含本轮重现）</p>";
     }
   }else{
     h+='<p style="text-align:center;padding:18px 0 6px;font-size:17px"><b>'+(queueTotal?"🎉 今天的单词背完了！":"今天没有要背的单词")+"</b></p>"+
@@ -6859,7 +6859,7 @@ function viewVocab(){
     h+='<button class="btn sm line" style="width:100%;margin-top:8px" data-act="wrong-stop">先停一下，稍后再复习</button>';
   }else if(dueWrongs.length){
     h+='<button class="btn coral" style="width:100%;margin-top:12px" data-act="wrong-start">开始今日错词复习（'+dueWrongs.length+' 个到期'+(overdueCount?"，逾期优先":"")+'）</button>'+
-       '<p class="muted small" style="text-align:center">不用一次练完：练过的会自动排到下次日期，中途停下明天接着练剩下的。</p>';
+       '<p class="muted small" style="text-align:center"></p>';
   }else if(wrongs.length){
     var nextDue=wrongs[0].dueDate, nextCount=wrongs.filter(function(w){return w.dueDate===nextDue;}).length;
     h+='<p style="text-align:center;padding:14px 0 4px"><b>🎉 今天到期的错词都练完了</b></p>'+
@@ -6912,7 +6912,7 @@ function viewVocab(){
   function inBook(p,word){ return vocabOf(p).some(function(x){return x.word.toLowerCase()===word.toLowerCase();}); }
   var inMeCount=dWords.filter(function(w){return inBook(me,w.word);}).length;
   var inPaCount=dWords.filter(function(w){return inBook(partner(),w.word);}).length;
-  h+='<div class="card" id="dailyCard"><details class="vocab-fold"'+(dailyOpen?" open":"")+'><summary><h2>每日新词</h2><span class="muted small">'+dLabel+' '+dWords.length+' 个 · 已加入 '+inMeCount+'</span><span class="fold-hint"></span></summary><p class="muted">每天推荐 20 个进阶新词，可选、不必全完成，不占每日目标；加入后明天排进队列。</p>';
+  h+='<div class="card" id="dailyCard"><details class="vocab-fold"'+(dailyOpen?" open":"")+'><summary><h2>每日新词</h2><span class="muted small">'+dLabel+' '+dWords.length+' 个 · 已加入 '+inMeCount+'</span><span class="fold-hint"></span></summary><p class="muted">每天 20 个，可选加入。</p>';
   h+='<div class="daily-date">'+
      '<button class="btn sm line" data-act="daily-prev" aria-label="看前一天的新词">‹ 前一天</button>'+
      '<input type="date" id="dailyDateInput" value="'+dDate+'" max="'+t+'" aria-label="选择要看哪一天的新词">'+
