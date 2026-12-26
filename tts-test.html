@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>DeepSeek TTS Stella 女声试听测试</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:#f4f6f5;color:#17211c}
+.wrap{max-width:680px;margin:0 auto;padding:20px 16px 48px}h1{font-size:22px;margin:8px 0 4px}.sub{color:#66736b;font-size:13px;line-height:1.6}
+.card{background:#fff;border:1px solid #e2e8e4;border-radius:16px;padding:16px;margin-top:14px}
+label{font-size:13px;font-weight:700;display:block;margin-bottom:6px}
+input[type=password],textarea{width:100%;border:1px solid #ccd6cf;border-radius:10px;padding:11px;font-size:16px;font-family:inherit}
+textarea{min-height:84px;resize:vertical}.hint{font-size:12px;color:#7a877e;margin-top:6px;line-height:1.5}
+.row{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+button{border:1px solid #ccd6cf;background:#fff;border-radius:999px;padding:10px 16px;font-size:15px;cursor:pointer;font-family:inherit}
+button.primary{background:#0d7a55;border-color:#0d7a55;color:#fff;font-weight:700}
+button.on{background:#17211c;color:#fff;border-color:#17211c}
+button:disabled{opacity:.45;cursor:default}
+.preset{display:block;width:100%;text-align:left;border-radius:12px;margin-top:8px;line-height:1.45}
+.preset b{color:#0d7a55;margin-right:6px}
+#status{font-size:14px;line-height:1.6;white-space:pre-wrap;word-break:break-word}
+#status.err{color:#b3261e}.meta{font-size:12px;color:#7a877e;margin-top:8px;line-height:1.6}
+audio{width:100%;margin-top:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>DeepSeek TTS 试听测试</h1>
+<div class="sub">音色：Stella（女声，唯一选项）· 接口：POST api.deepseek.com/v1/tools/tts · 格式：WAV<br>独立测试页，不影响「学习的小屋」现有功能。</div>
+
+<div class="card">
+<label for="key">DeepSeek API Key（临时输入）</label>
+<input id="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-...">
+<div class="hint">只在本页内存中使用，不保存、不上传到任何服务器（除 DeepSeek 官方接口鉴权外）。刷新页面即清除。不要把 Key 发到聊天或截图里。</div>
+</div>
+
+<div class="card">
+<label>测试句（点一句直接生成并播放）</label>
+<div id="presets"></div>
+</div>
+
+<div class="card">
+<label for="text">英文文本（可改）</label>
+<textarea id="text" lang="en">Hello! Welcome to our English learning website.</textarea>
+<div class="row">
+<button class="primary" id="play">▶ Stella 女声播放</button>
+<button id="pause" disabled>暂停</button>
+<button id="resume" disabled>继续</button>
+<button id="stop" disabled>停止</button>
+<button id="replay" disabled>重播</button>
+</div>
+<div class="row" id="rates">
+<button data-rate="0.75">慢速</button>
+<button data-rate="1" class="on">正常</button>
+<button data-rate="1.25">快速</button>
+</div>
+<div class="hint">接口本身不支持语速，慢/快用播放器 playbackRate 实现（音调可能略有变化）。同一段文本重播直接用已生成的音频，不重复请求、不重复计费；改了文本再点播放会重新生成。</div>
+<audio id="audio" controls playsinline preload="auto"></audio>
+</div>
+
+<div class="card">
+<label>状态</label>
+<div id="status">待机：填入 Key，选一句或点播放。</div>
+<div class="meta" id="meta"></div>
+</div>
+
+<div class="card meta" style="font-size:12px">
+费用：按 DeepSeek 官方 TTS 计费（约 $0.225 / 1 万字符，限时价，以官网为准），五句全测一遍不到 300 字符，费用可忽略。<br>
+iPhone 注意：必须由你点按触发播放；若生成成功但没声音，检查静音开关，并点音频条上的播放键。
+</div>
+</div>
+
+<script>
+var PRESETS=[
+"A. Hello! Welcome to our English learning website.",
+"B. Learning English requires patience and practice.",
+"C. Although the task was difficult, she never gave up.",
+"D. The development of science and technology has changed our lives.",
+"E. We should make full use of our time and improve ourselves."
+];
+var $=function(id){return document.getElementById(id)};
+var audio=$("audio"),statusEl=$("status"),metaEl=$("meta");
+var rate=1,cacheText="",cacheUrl="",busy=false,genSeq=0;
+
+PRESETS.forEach(function(p){
+  var b=document.createElement("button");
+  b.className="preset";
+  b.innerHTML="<b>"+p.slice(0,2)+"</b>"+p.slice(3);
+  b.onclick=function(){$("text").value=p.slice(3);generateAndPlay();};
+  $("presets").appendChild(b);
+});
+
+function setStatus(msg,isErr){statusEl.textContent=msg;statusEl.className=isErr?"err":"";}
+function syncButtons(){
+  var has=!!cacheUrl;
+  $("pause").disabled=busy||!has||audio.paused;
+  $("resume").disabled=busy||!has||!audio.paused||audio.ended;
+  $("stop").disabled=busy||!has;
+  $("replay").disabled=busy||!has;
+  $("play").disabled=busy;
+}
+audio.addEventListener("play",function(){setStatus("播放中（Stella 女声，"+rate+"x）");syncButtons();});
+audio.addEventListener("pause",function(){if(!audio.ended)setStatus("已暂停");syncButtons();});
+audio.addEventListener("ended",function(){setStatus("播放结束，可点重播（不重复请求）");syncButtons();});
+audio.addEventListener("error",function(){setStatus("音频播放出错："+(audio.error?audio.error.message:"未知错误"),true);syncButtons();});
+
+$("rates").addEventListener("click",function(e){
+  var b=e.target.closest("button[data-rate]");if(!b)return;
+  rate=parseFloat(b.getAttribute("data-rate"));
+  audio.playbackRate=rate;
+  Array.prototype.forEach.call($("rates").children,function(x){x.classList.toggle("on",x===b);});
+  setStatus("语速："+(rate<1?"慢速":rate>1?"快速":"正常")+"（"+rate+"x，播放器变速）");
+});
+
+async function generateAndPlay(){
+  var text=$("text").value.trim();
+  var key=$("key").value.trim();
+  if(!text){setStatus("先输入英文文本。",true);return;}
+  if(text===cacheText&&cacheUrl){audio.currentTime=0;audio.playbackRate=rate;await audio.play();return;}
+  if(!key){setStatus("先填入 DeepSeek API Key（临时输入，不保存）。",true);$("key").focus();return;}
+  var seq=++genSeq,t0=performance.now();
+  busy=true;syncButtons();
+  setStatus("请求中：向 DeepSeek TTS 生成 Stella 女声…");
+  metaEl.textContent="";
+  try{
+    var r=await fetch("https://api.deepseek.com/v1/tools/tts",{
+      method:"POST",
+      headers:{"Content-Type":"application/json","Authorization":"Bearer "+key},
+      body:JSON.stringify({text:text,voice_id:"stella",format:"wav"})
+    });
+    if(seq!==genSeq)return;
+    if(!r.ok){
+      var detail="";
+      try{var j=await r.json();detail=(j.error&&(j.error.message||j.error))||JSON.stringify(j);}catch(e){try{detail=await r.text();}catch(e2){}}
+      throw new Error("接口返回 "+r.status+(detail?"："+String(detail).slice(0,300):""));
+    }
+    var blob=await r.blob();
+    if(seq!==genSeq)return;
+    if(!blob.size)throw new Error("接口返回空音频");
+    if(cacheUrl)URL.revokeObjectURL(cacheUrl);
+    cacheUrl=URL.createObjectURL(blob);cacheText=text;
+    audio.src=cacheUrl;audio.playbackRate=rate;
+    var ms=Math.round(performance.now()-t0);
+    metaEl.textContent="生成耗时 "+ms+" ms · 音频 "+Math.round(blob.size/1024)+" KB · 类型 "+(blob.type||"audio/wav")+" · 文本 "+text.length+" 字符";
+    setStatus("生成成功，开始播放…");
+    busy=false;syncButtons();
+    await audio.play();
+  }catch(err){
+    if(seq!==genSeq)return;
+    busy=false;syncButtons();
+    var msg=String(err&&err.message||err);
+    if(/Failed to fetch|Load failed|NetworkError/i.test(msg))
+      msg="请求被浏览器拦截或网络失败（可能是跨域 CORS 或网络问题）。这不代表 Key 错误；若反复出现，需改走后端中转，不能在本页硬绕。原始错误："+msg;
+    else if(/NotAllowedError|play\(\)/.test(msg))
+      msg="音频已生成，但浏览器拦截了自动播放，点音频条上的播放键即可。";
+    setStatus("出错："+msg,true);
+  }
+}
+$("play").onclick=generateAndPlay;
+$("pause").onclick=function(){audio.pause();};
+$("resume").onclick=function(){audio.playbackRate=rate;audio.play();};
+$("stop").onclick=function(){audio.pause();audio.currentTime=0;setStatus("已停止，可点重播");syncButtons();};
+$("replay").onclick=function(){audio.currentTime=0;audio.playbackRate=rate;audio.play();};
+syncButtons();
+</script>
+</body>
+</html>
