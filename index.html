@@ -975,7 +975,7 @@ body.vocab-focus .wrap{padding:0;max-width:none}
 <div class="wrap">
   <div class="topbar">
     <div class="logo" aria-hidden="true"><svg viewBox="0 0 48 48" width="46" height="46" role="img" aria-label="学习的小屋"><defs><linearGradient id="logoG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b6e5d"/><stop offset="1" stop-color="#1db489"/></linearGradient></defs><rect width="48" height="48" rx="14" fill="url(#logoG)"/><path d="M10 23 L24 11 L38 23" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="19.5" r="2.3" fill="#ffd166"/><path d="M24 37 C20 34.5 15.5 34 12 34.5 V25.5 C15.5 25 20 25.5 24 28 C28 25.5 32.5 25 36 25.5 V34.5 C32.5 34 28 34.5 24 37 Z" fill="#fff"/><path d="M24 28 V37" stroke="#0e7a5f" stroke-width="1.7" stroke-linecap="round"/></svg></div>
-    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.8</div></div>
+    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.9</div></div>
     <div class="sync" id="syncBox" data-act="sync-now" title="点此立即同步 / 重试"><b id="syncState">未连接</b><span id="syncRoom"></span></div>
     <button class="theme-btn" data-act="theme-toggle" aria-label="切换主题：深色高级风 / 浅色清爽风" title="切换深色 / 浅色"><svg class="ic-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.2 5.2l1.7 1.7M17.1 17.1l1.7 1.7M18.8 5.2l-1.7 1.7M6.9 17.1l-1.7 1.7"/></svg><svg class="ic-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 14.6A8.4 8.4 0 1 1 9.4 3.8a6.9 6.9 0 0 0 10.8 10.8z"/></svg></button>
   </div>
@@ -3071,15 +3071,15 @@ function scrollTopNow(){ var appEl=$("app"); if(appEl)appEl.style.minHeight="";
 /* 本地存储在部分内嵌浏览器（Muse / 微信）里会抛错，必须兜底，否则点「进入」会静默中断 */
 var memStore = {};
 function storeGet(k){ try{ return localStorage.getItem(k); }catch(e){ return memStore[k]||null; } }
-function storeSet(k,v){ memStore[k]=v; try{ localStorage.setItem(k,v); }catch(e){} }
+function storeSet(k,v){ memStore[k]=v; try{ localStorage.setItem(k,v); return true; }catch(e){ return false; } }
 /* v38.1 作文/翻译草稿：只存本机 localStorage 独立键，不进云端同步状态，
    避免与合并/墓碑机制互相影响；按 人+类型+题目 分键，两人不串、不同题不覆盖。
    草稿是未提交内容，本机恢复即可；已提交内容走原有 aiRecords/examRecords 云同步。 */
 var draftTimers={}, draftFailNoted={};
-function draftKey(person,kind,id){ return "duo:draft:v1:"+person+":"+kind+":"+id; }
-function draftSave(person,kind,id,data){
+function draftKey(person,kind,id,forRoom){ return "duo:draft:v2:"+encodeURIComponent(forRoom||room||"")+":"+person+":"+kind+":"+id; }
+function draftSave(person,kind,id,data,forRoom){
   if(person!=="a"&&person!=="b")return false;
-  var k=draftKey(person,kind,id);
+  var k=draftKey(person,kind,id,forRoom);
   var empty=!data||Object.keys(data).every(function(f){return !String(data[f]||"").trim();});
   try{
     if(empty)localStorage.removeItem(k);
@@ -3093,9 +3093,10 @@ function draftSave(person,kind,id,data){
   }
 }
 function draftSaveSoon(person,kind,id,data){
-  var k=draftKey(person,kind,id), snap=JSON.parse(JSON.stringify(data||{}));
+  var forRoom=room, k=draftKey(person,kind,id,forRoom), snap=JSON.parse(JSON.stringify(data||{}));
   clearTimeout(draftTimers[k]);
-  draftTimers[k]=setTimeout(function(){ draftSave(person,kind,id,snap); },400);
+  /* 冻结发起房间：切房后只写回旧房间的隔离键，绝不写进新房间 */
+  draftTimers[k]=setTimeout(function(){ draftSave(person,kind,id,snap,forRoom); },400);
 }
 function draftLoad(person,kind,id){
   if(person!=="a"&&person!=="b")return null;
@@ -3114,7 +3115,7 @@ var me = storeGet("duo:me") || "";
 var room = storeGet("duo:room") || "";
 var urlRoom = "";
 try{ urlRoom = new URLSearchParams(location.search).get("room") || ""; }catch(e){}
-if(urlRoom && urlRoom !== room){ room = urlRoom; }
+var urlRoomMismatch=!!(urlRoom && urlRoom !== room); /* URL新房间不沿用旧身份自动进入，必须重新选身份确认 */
 var tab = "today";
 var homeMsgOpen = false; /* v38.7 首页留言默认收起（仅界面状态，不进同步数据） */
 var courseVoiceOpen = false; var listenVoiceOpen = false; /* v39.7 听力页语音设置默认折叠（仅界面状态） */ var wcExOpen=false, wcRootOpen=false, wcOpenFor=""; /* v39.2 单词卡例句/词根展开（仅界面状态）；v39.3 展开状态跟随当前单词，切词默认收起 */ /* v39.0 单节课详情页语音设置默认折叠（仅界面状态，不进同步数据；切分区/重渲染保持，刷新恢复默认折叠） */
@@ -3124,6 +3125,10 @@ var syncStatus = "未连接", syncWarn = false, lastSyncAt = "", remoteUpdatedAt
    成功、且该推送实际包含的版本确定后才推进。dirty 恒等于 localVersion>syncedVersion
    （进入房间时先记一笔待同步，因为本机缓存可能含上次没传上去的修改）。 */
 var localVersion = 0, syncedVersion = 0, saveQueued = false;
+var roomGen=0, savingGen=-1, pollingGen=-1;
+function roomCtx(){ return {gen:roomGen,room:room,me:me}; }
+function ctxValid(c){ return !!c&&c.gen===roomGen&&c.room===room; }
+function staleCtxError(){ var e=new Error("stale room context"); e.staleCtx=true; return e; }
 function markDirty(){ localVersion++; dirty = localVersion > syncedVersion; }
 var lastSyncError = "";
 function describeSyncError(e){
@@ -3148,11 +3153,11 @@ var quizAns = {};
 var reviewView = null;
 var dataView = null;
 var recSection = "overview"; /* v37.2 记录页当前板块，只存内存 */ /* 我的数据仪表盘当前看谁，只存内存 */
-var importPreview = null;
+var importPreview = null, importPreviewRoom="";
 /* v40.8 粘贴识别文本导入一期：原文/整理稿只存内存（各上限 20000 字符），
    不进 localStorage、不同步；未经用户点确认绝不写库。 */
 var pasteType="words", pasteRaw="", pasteEdited="", pasteReady=false, pasteRawAtPreview="",
-    pasteBusy=false, pasteProgress="", pasteErr="", pasteWarn="", pasteOwner="";
+    pasteBusy=false, pasteProgress="", pasteErr="", pasteWarn="", pasteOwner="", pasteOwnerRoom="";
 var advanceLockUntil=0;
 var wrongQueue=[], wrongFlipped=false, wrongRequeued={}, wrongTotal=0, wrongDone=0, quizWrongCounted={};
 var wrongPage=1; /* 错词本列表当前页，只存内存、不进同步数据；切换视角回第 1 页 */
@@ -3599,8 +3604,9 @@ function normalize(s){
   });
   return s;
 }
-function cacheSave(){ try{ storeSet("duo:state:"+room, JSON.stringify(state)); }catch(e){} }
-function cacheLoad(){ try{ var raw=storeGet("duo:state:"+room); if(raw) return normalize(JSON.parse(raw)); }catch(e){} return null; }
+var cacheFailNoted=false;
+function cacheSave(forRoom,snapshot){ try{ var ok=storeSet("duo:state:"+(forRoom||room), JSON.stringify(snapshot||state)); if(ok===false&&!cacheFailNoted){cacheFailNoted=true; try{toast("⚠️ 本机缓存保存失败，关页前请等同步完成");}catch(_){}} }catch(e){} }
+function cacheLoad(forRoom){ try{ var raw=storeGet("duo:state:"+(forRoom||room)); if(raw) return normalize(JSON.parse(raw)); }catch(e){} return null; }
 
 /* ---------- merge (two people editing at once) ---------- */
 function mergeCheckin(x,y){
@@ -3778,8 +3784,9 @@ function mergeStates(remote, local){
    由它校验房间码后在后端读写数据。房间码和使用方式不变，合并逻辑、离线兜底、
    同步状态提示不变。pull 返回 {data, updated_at}；push 传 {room,op:"push",data}。 */
 var syncPolling=false, lastPullAt=0;
-function syncCall(op,data){
-  var payload={room:room,op:op};
+function syncCall(op,data,ctx){
+  ctx=ctx||roomCtx();
+  var payload={room:ctx.room,op:op};
   if(op==="push")payload.data=data;
   var ctl=(typeof AbortController!=="undefined")?new AbortController():null;
   /* 服务器在爱尔兰且数据量大，给请求设超时，避免一直挂着没反应 */
@@ -3795,7 +3802,7 @@ function syncCall(op,data){
         if(!res.ok){
           var e=new Error((body&&body.error)||("http "+res.status));
           e.status=res.status;
-          if(res.status===403)setSync("房间码不对",true);
+          if(res.status===403&&ctxValid(ctx))setSync("房间码不对",true);
           throw e;
         }
         return body||{};
@@ -3832,8 +3839,10 @@ function mergedDiffersFromRemote(remote){
   var merged=mergeStates(cloneJson(remote),cloneJson(state));
   return {merged:merged,differs:canonStr(merged)!==canonStr(normalize(cloneJson(remote)))};
 }
-function pullRemote(){
-  return syncCall("pull").then(function(body){
+function pullRemote(ctx){
+  ctx=ctx||roomCtx();
+  return syncCall("pull",null,ctx).then(function(body){
+    if(!ctxValid(ctx))throw staleCtxError();
     lastPullAt=Date.now();
     remoteUpdatedAt=body.updated_at||"";
     var d=body.data;
@@ -3842,13 +3851,16 @@ function pullRemote(){
     return null;
   });
 }
-function pushRemote(){
+function pushRemote(ctx){
+  ctx=ctx||roomCtx();
+  if(!ctxValid(ctx))return Promise.reject(staleCtxError());
   /* push 只返回 {ok:true}、不带 updated_at，保留上次 pull 的时间戳；
      下次轮询看到新时间戳会合并一次，内容相同则不重渲染（见 pollRemote）。
      v37.1：调用瞬间 body 即序列化，记下此刻 localVersion 为本次实际上传版本；
      成功后才把 syncedVersion 推进到它，保存期间的新修改版本更高、不会被误报已同步。 */
   var uploadVersion=localVersion;
-  return syncCall("push",state).then(function(){
+  return syncCall("push",state,ctx).then(function(){
+    if(!ctxValid(ctx))throw staleCtxError();
     if(uploadVersion>syncedVersion)syncedVersion=uploadVersion;
     dirty=localVersion>syncedVersion;
     return uploadVersion;
@@ -3878,14 +3890,19 @@ function saveSoon(){
    轮询同理：合并结果与云端不一致就回推（见 pollRemote），被覆盖的数据
    最迟在下一次轮询被本地持有方补回云端。合并规则沿用 mergeStates 的
    逐数据项规则（时间戳最后操作胜、删除墓碑优先、两人数据按人分开）。 */
-function syncAttempt(attempt){
-  return pullRemote().then(function(remote){
+function syncAttempt(attempt,ctx){
+  ctx=ctx||roomCtx();
+  return pullRemote(ctx).then(function(remote){
+    if(!ctxValid(ctx))throw staleCtxError();
     if(remote) state=mergeStates(remote,state);
     initSharedDefaults(); /* pull 已确认云端后才初始化缺失的共同设置 */
-    return pushRemote();
+    if(!ctxValid(ctx))throw staleCtxError();
+    return pushRemote(ctx);
   }).then(function(){
+    if(!ctxValid(ctx))throw staleCtxError();
     var vAtVerify=localVersion;
-    return pullRemote().then(function(verify){
+    return pullRemote(ctx).then(function(verify){
+      if(!ctxValid(ctx))throw staleCtxError();
       if(!verify) throw new Error("push 后回读云端为空");
       var chk=mergedDiffersFromRemote(verify);
       if(!chk.differs){
@@ -3894,18 +3911,20 @@ function syncAttempt(attempt){
         return true;
       }
       state=chk.merged; cacheSave();
-      if(attempt<2) return syncAttempt(attempt+1);
+      if(attempt<2) return syncAttempt(attempt+1,ctx);
       return false; /* 3 轮仍冲突：保持待同步，由 doSave 安排重试 */
     });
   });
 }
-function doSave(){
-  if(!room||!state) return Promise.resolve(false);
+function doSave(ctx){
+  ctx=ctx||roomCtx();
+  if(!room||!state||!ctxValid(ctx)) return Promise.resolve(false);
   if(saving){ saveQueued=true; return Promise.resolve(false); } /* 保存进行中：记队列，结束后由下面续传，不并发推送 */
   if(syncPolling){ saveQueued=true; clearTimeout(saveTimer); saveTimer=setTimeout(doSave,900); return Promise.resolve(false); }
-  saving=true; saveQueued=false;
+  saving=true; savingGen=ctx.gen; saveQueued=false;
   if(syncStatus!=="房间码不对") setSync("同步中…",false);
-  return syncAttempt(0).then(function(ok){
+  return syncAttempt(0,ctx).then(function(ok){
+    if(!ctxValid(ctx))return false;
     saving=false; cacheSave();
     if(ok&&localVersion<=syncedVersion&&!saveQueued){
       clearTimeout(saveTimer); markSynced(); render(); return true;
@@ -3920,6 +3939,7 @@ function doSave(){
     clearTimeout(saveTimer); saveTimer=setTimeout(doSave,8000);
     return false;
   }).catch(function(e){
+    if((e&&e.staleCtx)||!ctxValid(ctx))return false; /* 旧房间响应丢弃，不碰新房间状态 */
     /* 失败保留本地数据与待同步标记，不回滚；online/手动同步/轮询/定时会再触发 doSave 重试 */
     saving=false;
     if(localVersion<=syncedVersion)markDirty(); /* 确保恢复网络后一定续传 */
@@ -3932,12 +3952,14 @@ function doSave(){
 /* 轮询也走中转 pull（全量数据），所以节流：默认距上次拉取至少 45 秒才再拉，
    切回页面时至少间隔 15 秒；页面隐藏时不拉。手动「立即同步」不受节流影响。 */
 function pollRemote(minGap){
+  var ctx=roomCtx();
   if(!room||!state||saving||syncPolling) return;
   if(typeof document!=="undefined"&&document.hidden) return;
   var gap=(typeof minGap==="number")?minGap:45000;
   if(Date.now()-lastPullAt<gap){ if(dirty)doSave(); return; }
-  syncPolling=true;
-  pullRemote().then(function(remote){
+  syncPolling=true; pollingGen=ctx.gen;
+  pullRemote(ctx).then(function(remote){
+    if(!ctxValid(ctx))return;
     syncPolling=false;
     if(!remote){
       /* 云端为空但本地有数据/待同步：推上去（doSave 内会初始化缺失设置） */
@@ -3960,12 +3982,17 @@ function pollRemote(minGap){
     if(changed)render();
     if(syncWarn||syncStatus!=="房间码不对")markSynced();
   }).catch(function(e){
+    if((e&&e.staleCtx)||!ctxValid(ctx))return;
     syncPolling=false; noteSyncError(e);
     if(e&&e.status===403) renderBanner(); else setSync("离线待同步",true);
   });
 }
 function joinRoom(newRoom,newMe){
-  room=newRoom; me=newMe;
+  var roomChanged=newRoom!==room;
+  if(roomChanged&&state&&room)cacheSave(room,state); /* 切房前落盘旧房间 */
+  clearTimeout(saveTimer);
+  if(roomChanged){ roomGen++; saving=false; syncPolling=false; saveQueued=false; localVersion=0; syncedVersion=0; dirty=false; lastPullAt=0; importPreview=null; pasteBusy=false; pasteReady=false; pasteOwner=""; pasteOwnerRoom=""; if(typeof aiBusy!=="undefined")aiBusy={}; }
+  room=newRoom; me=newMe; urlRoom=newRoom; urlRoomMismatch=false;
   /* v37.5 切换身份时清掉上一身份的 AI 错误/重试载荷/草稿，
      避免新身份点到旧身份的重试、把旧内容存进自己名下；
      在途请求不受影响，返回时按其冻结的发起身份归属。 */
@@ -3981,7 +4008,9 @@ function joinRoom(newRoom,newMe){
   /* 先本地进入（不被云端拉取堵在门口），渲染成功再关弹窗；同步在后台进行 */
   render(); closeModal(); resetQueue(); setSync("同步中…",false);
   toast("已进入房间 "+room+"，正在和云端同步…");
-  doSave().then(function(ok){
+  var joinCtx=roomCtx();
+  doSave(joinCtx).then(function(ok){
+    if(!ctxValid(joinCtx))return;
     resetQueue(); render();
     if(ok)toast("已进入房间 "+room+"，和伙伴输同一个房间码就能同步");
     else toast(syncStatus==="房间码不对"?"已进入房间，但房间码不对、同步被拒绝，看页面上方提示":"已进入房间（本机模式），同步没连上，点页面上方「重新同步」");
@@ -6251,19 +6280,19 @@ function pasteSyncFromDom(){
 }
 function pasteSetPreview(edited,warn){
   pasteEdited=edited; pasteReady=true; pasteRawAtPreview=pasteRaw;
-  pasteOwner=me; pasteWarn=warn||""; pasteErr="";
+  pasteOwner=me; pasteOwnerRoom=room; pasteWarn=warn||""; pasteErr="";
 }
 function pasteOrganize(){
   pasteSyncFromDom();
   var raw=pasteRaw.trim();
   if(!raw){ toast("先粘贴识别文本"); return; }
   if(pasteBusy)return;
-  var owner=me, type=pasteType, chunks=pasteChunks(raw,3200), out=[], warns=[];
+  var owner=me, ownerRoom=room, ownerGen=roomGen, type=pasteType, chunks=pasteChunks(raw,3200), out=[], warns=[];
   pasteBusy=true; pasteErr=""; pasteWarn=""; pasteProgress="AI 整理中 0/"+chunks.length; importOpen=true; render();
   function step(i){
     if(i>=chunks.length){
       pasteBusy=false; pasteProgress="";
-      if(owner!==me){ pasteErr="整理期间切换了身份，结果已丢弃，请重新整理"; render(); return; }
+      if(owner!==me||ownerRoom!==room||ownerGen!==roomGen){ pasteErr="整理期间切换了身份或房间，结果已丢弃，请重新整理"; render(); return; }
       pasteRaw=raw;
       pasteSetPreview(out.join("\n"),warns.join("；"));
       render(); toast("整理完成，请对照原文核对编辑稿，确认后再导入");
@@ -6271,7 +6300,8 @@ function pasteOrganize(){
     }
     pasteProgress="AI 整理中 "+i+"/"+chunks.length;
     var pel=$("pasteProgress"); if(pel)pel.textContent=pasteProgress+"（串行处理，避免触发限流）";
-    aiCall("chat",[{role:"user",content:pastePrompt(type,chunks[i])}]).then(function(reply){
+    aiCall("chat",[{role:"user",content:pastePrompt(type,chunks[i])}],{room:ownerRoom,gen:ownerGen,me:owner}).then(function(reply){
+      if(ownerRoom!==room||ownerGen!==roomGen)throw new Error("整理期间切换了房间，结果已丢弃");
       var text=pasteParseAi(reply);
       if(text===null)throw new Error("AI 返回格式无法解析，原文已保留，可重试或改用「用原文预览」");
       var v=pasteValidate(chunks[i],text);
@@ -6327,7 +6357,7 @@ function pasteHtml(){
 function pasteConfirm(){
   pasteSyncFromDom();
   if(!pasteReady||!pasteEdited.trim()){ toast("先生成编辑预览再确认"); return; }
-  if(pasteOwner&&pasteOwner!==me){ toast("身份已切换，请重新生成预览再导入"); return; }
+  if((pasteOwner&&pasteOwner!==me)||(pasteOwnerRoom&&pasteOwnerRoom!==room)){ toast("身份或房间已切换，请重新生成预览再导入"); return; }
   if(pasteRaw!==pasteRawAtPreview){ toast("原文已改动，请重新生成预览，避免导入旧稿"); render(); return; }
   var text=pasteEdited.trim();
   if(pasteType==="words"){
@@ -6422,7 +6452,7 @@ function render(){
       }
     }catch(e){}
   }
-  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.8";
+  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.9";
   document.body.classList.toggle("vocab-study",tab==="vocab"); /* v40.3 单词页一屏布局作用域，离开即恢复 */
   if(tab!=="vocab"){vocabFocusExited=false;vocabFocusActive=false;wrongFocusActive=false;document.body.classList.remove("vocab-focus");}
   renderNav(); renderBanner();
@@ -8214,7 +8244,7 @@ var aiBusy={}, aiErr={}, aiDraftChat="", aiDraftSpeak="";
    清忙时只清自己那份，防旧回调误清新请求。 */
 var aiReqSeq=0, aiReqDone={};
 function aiNewCtx(key,busyKey){
-  var ctx={id:"ai"+(++aiReqSeq)+"-"+Date.now().toString(36),owner:me,key:key,busyKey:busyKey||key,
+  var ctx={id:"ai"+(++aiReqSeq)+"-"+Date.now().toString(36),owner:me,room:room,gen:roomGen,key:key,busyKey:busyKey||key,
     tomb0:(state.aiDeleted&&state.aiDeleted[me+":"+key])||0};
   return Object.freeze?Object.freeze(ctx):ctx;
 }
@@ -8222,12 +8252,13 @@ function aiClaim(ctx){
   if(!ctx||aiReqDone[ctx.id])return false;
   aiReqDone[ctx.id]=1;
   if(ctx.owner!=="a"&&ctx.owner!=="b")return false;
+  if(ctx.room!==room||ctx.gen!==roomGen)return false; /* 跨房间迟到结果丢弃 */
   var tomb=(state.aiDeleted&&state.aiDeleted[ctx.owner+":"+ctx.key])||0;
   if(tomb>ctx.tomb0)return false; /* 请求期间被删除：迟到结果丢弃，不复活 */
   return true;
 }
 function aiDoneBusy(ctx){ if(ctx&&aiBusy[ctx.busyKey]===ctx)delete aiBusy[ctx.busyKey]; }
-function aiCall(action,messages){
+function aiCall(action,messages,ctx){ var callRoom=(ctx&&ctx.room)||room;
   return new Promise(function(resolve,reject){
     var ctl=(typeof AbortController!=="undefined")?new AbortController():null;
     var timedOut=false;
@@ -8235,7 +8266,7 @@ function aiCall(action,messages){
     fetch(SB_URL+"/functions/v1/ai-proxy",{
       method:"POST",
       headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json"},
-      body:JSON.stringify({room:room,action:action,messages:messages}),
+      body:JSON.stringify({room:callRoom,action:action,messages:messages}),
       signal:ctl?ctl.signal:undefined
     }).then(function(res){
       return res.json().catch(function(){ return null; }).then(function(data){
@@ -8339,6 +8370,7 @@ function aiResultHtml(key,currentText){
     (stale?" · 之后你改过稿子，下面批改对应的是上一稿":"")+"</span><br>"+fmtAi(rec.report)+"</div>";
 }
 function aiFail(key,e,ctx){
+  if(ctx&&(ctx.room!==room||ctx.gen!==roomGen)){ aiReqDone[ctx.id]=1; aiDoneBusy(ctx); return; }
   if(ctx){ aiReqDone[ctx.id]=1; aiDoneBusy(ctx);
     if(ctx.owner!==me){ render(); return; } /* 旧身份的失败不报错给当前身份，也不留重试入口 */
   }else delete aiBusy[key];
@@ -8416,7 +8448,7 @@ function aiChatRequest(log){
   var ctx=aiNewCtx("chat");
   delete aiErr.chat; aiBusy.chat=ctx;
   render(); aiScrollLast();
-  aiCall("chat",aiTeacherMsgs(log)).then(function(reply){
+  aiCall("chat",aiTeacherMsgs(log),ctx).then(function(reply){
     if(aiClaim(ctx)){
       var log2=aiLogOf("chat",ctx.owner).slice();
       log2.push({role:"assistant",content:reply,ts:Date.now()});
@@ -8528,7 +8560,7 @@ function aiSpeakMsgs(scen,key,owner){
 function aiSpeakRequest(scen,key){
   var ctx=aiNewCtx(key); aiBusy[key]=ctx;
   aiSpeakRetryKind[key]="chat";
-  aiCall("speak",aiSpeakMsgs(scen,key,ctx.owner)).then(function(reply){
+  aiCall("speak",aiSpeakMsgs(scen,key,ctx.owner),ctx).then(function(reply){
     if(aiClaim(ctx)){
       var log2=aiLogOf(key,ctx.owner).slice();
       log2.push({role:"assistant",content:reply,ts:Date.now()});
@@ -8576,7 +8608,7 @@ function aiEndSpeak(){
   render();
   var hist=log.slice(-16).map(function(m){ return {role:m.role,content:m.content}; });
   var ask="【结束练习】学生结束了这次「"+scen.title+"」场景练习（学生扮演"+scen.you+"，AI 扮演"+scen.ai+"；对话目标："+scen.goal+"）。请根据上面的对话记录，用中文写一份练习总结，Markdown 排版、不要用表格，包含五部分：\n## 完成情况\n是否达到对话目标，聊了几轮、完成了哪些事。\n## 表现好的地方\n具体引用学生说对或说得自然的句子。\n## 最需要改进的三个问题\n按重要程度排，每个给出学生原句、修改后的句子和一句话中文原因；实际问题不足三个就如实写实际个数，不要硬凑。\n## 值得记住的表达\n3–5 个本次场景的英文表达，每个单独成行并配中文意思。\n## 下一次练习建议\n一两句具体、可执行的建议。\n只依据对话里真实出现的内容，不要编造学生没说过的话。";
-  aiCall("speak",[{role:"user",content:aiSpeakRules(scen)}].concat(hist).concat([{role:"user",content:ask}])).then(function(reply){
+  aiCall("speak",[{role:"user",content:aiSpeakRules(scen)}].concat(hist).concat([{role:"user",content:ask}]),ctx).then(function(reply){
     if(aiClaim(ctx)){
       var savedSpeak=aiSpeakSave(key,aiLogOf(key,ctx.owner),reply,ctx.owner);
       var oldRec=recGet("speakRecords",scen.id,ctx.owner)||{};
@@ -8631,7 +8663,7 @@ function aiCorrect(W,text){
   var ctx=aiNewCtx(key);
   delete aiErr[key]; aiBusy[key]=ctx; render();
   var content="题目："+W.prompt+"\n这是考研英语二"+W.kind+"，满分 "+W.score+" 分，建议词数 "+W.min+"–"+W.max+" 词，请按满分 "+W.score+" 分评分。\n我的作文：\n"+text;
-  aiCall("correct",[{role:"user",content:content}]).then(function(reply){
+  aiCall("correct",[{role:"user",content:content}],ctx).then(function(reply){
     if(aiClaim(ctx)){ recSet("aiRecords",key,{text:text,report:reply,
       practiceId:"essay:preset:"+W.id+":"+statHash(statNormText(text)),
       practiceTs:Date.now(),score:stScoreOf(reply,W.score)||undefined},ctx.owner);
@@ -8645,7 +8677,7 @@ function aiTranslate(T,text){
   var ctx=aiNewCtx(key);
   delete aiErr[key]; aiBusy[key]=ctx; render();
   var content="请批改我的英译汉。\n英文原文："+T.en+"\n我的译文："+text;
-  aiCall("translate",[{role:"user",content:content}]).then(function(reply){
+  aiCall("translate",[{role:"user",content:content}],ctx).then(function(reply){
     if(aiClaim(ctx)){ recSet("aiRecords",key,{text:text,report:reply,
       practiceId:"trans:preset:"+T.id+":"+statHash(statNormText(text)),
       practiceTs:Date.now(),score:stScoreOf(reply,15)||undefined},ctx.owner);
@@ -8841,7 +8873,7 @@ function essayGrade(payload){
   delete aiErr.essay; aiBusy.essay=ctx; render();
   var content=essayRules(T,!!payload.topic,essayWords(payload.text))+"\n\n【题目】"+(payload.topic||"（未填写——按规则先批语言、暂不定总分）")+
     "\n【写作要求】"+(payload.req||"（未填写）")+"\n【我的作文】\n"+payload.text;
-  aiCall("correct",[{role:"user",content:content}]).then(function(reply){
+  aiCall("correct",[{role:"user",content:content}],ctx).then(function(reply){
     if(aiClaim(ctx)){ recSet("aiRecords","essay:current",{type:payload.type,topic:payload.topic,req:payload.req,
       text:payload.text,report:reply,optimized:essayOptimizedOf(reply),savedId:"",
       practiceId:"essay:"+uid(),practiceTs:Date.now(),
@@ -9040,7 +9072,7 @@ function trgGrade(payload){
   var ctx=aiNewCtx("trans:current","trg");
   delete aiErr.trg; aiBusy.trg=ctx; render();
   var content=trgRules(T)+"\n\n【英文原文】\n"+payload.src+"\n【我的中文译文】\n"+payload.dst;
-  aiCall("translate",[{role:"user",content:content}]).then(function(reply){
+  aiCall("translate",[{role:"user",content:content}],ctx).then(function(reply){
     if(aiClaim(ctx)){ recSet("aiRecords","trans:current",{type:payload.type,src:payload.src,dst:payload.dst,
       report:reply,optimized:trgOptimizedOf(reply),savedId:"",
       practiceId:"trans:"+uid(),practiceTs:Date.now(),
@@ -10050,7 +10082,7 @@ function viewPlan(){
 /* ---------- modal / onboarding ---------- */
 function closeModal(){ $("modal").innerHTML=""; }
 function showModal(html){ $("modal").innerHTML='<div class="overlay"><div class="sheet">'+html+"</div></div>"; }
-var obMe=me||"a";
+var obMe=urlRoomMismatch?"":(me||"a");
 function showOnboarding(err){
   var cur=$("obRoom");
   var prefill=(cur&&cur.value)||urlRoom||room||"";
@@ -10158,18 +10190,22 @@ document.addEventListener("click",function(e){
     var c=ensureCheckin(t,me), k=el.getAttribute("data-key");
     if(!c.taskTs)c.taskTs={};
     c.tasks[k]=!c.tasks[k];
+    if(c.done&&!c.makeup&&taskCountOf(me,t)<2){ c.done=false; c.confirmed=false; var unow=Math.max(Date.now(),(c.doneTs||0)+1,(c.confirmedTs||0)+1); c.doneTs=unow; c.confirmedTs=unow; toast("任务少于 2 项，今日打卡已取消"); }
     /* 单调递增：同一毫秒内连点或本机时钟回拨时，后一次操作时间也严格更大 */
     c.taskTs[k]=Math.max(Date.now(),(c.taskTs[k]||0)+1); c.ts=c.taskTs[k];
     saveSoon(); render();
   }
   else if(act==="checkin"){
-    var c2=ensureCheckin(t,me), cnow=Math.max(Date.now(),(c2.doneTs||0)+1,(c2.makeupTs||0)+1);
+    if(taskCountOf(me,t)<2){ toast("先勾至少 2 项再打卡"); return; }
+    var c2=ensureCheckin(t,me); if(c2.done&&!c2.makeup)return;
+    var cnow=Math.max(Date.now(),(c2.doneTs||0)+1,(c2.makeupTs||0)+1);
     c2.done=true; c2.makeup=false; c2.doneTs=cnow; c2.makeupTs=cnow; c2.ts=cnow; saveSoon(); render();
     toast(jointDone(t)?"🎉 两人都打卡了，连击 +1！"
       :graceStatusThisWeek().used?"打卡成功。本周免断卡已用过，今天 "+NAMES[partner()]+" 不打卡连击会断，催一下！"
       :"打卡成功，等 "+NAMES[partner()]+" 确认（实在没空，本周免断卡能自动抵一次）");
   }
   else if(act==="confirm-partner"){
+    var pc0=checkinOf(t,partner()); if(!pc0||!pc0.done){ toast("伙伴还没打卡，不能确认"); return; }
     var pc=ensureCheckin(t,partner()), pnow=Math.max(Date.now(),(pc.confirmedTs||0)+1);
     pc.confirmed=true; pc.confirmedTs=pnow; pc.ts=pnow; saveSoon(); render(); toast("已确认 "+NAMES[partner()]+" 的打卡");
   }
@@ -10200,7 +10236,10 @@ document.addEventListener("click",function(e){
       '<div class="row"><button class="btn grow" data-act="makeup-confirm" data-date="'+d+'">确定补卡</button><button class="btn line grow" data-act="modal-close">取消</button></div>');
   }
   else if(act==="makeup-confirm"){
-    var mc=ensureCheckin(el.getAttribute("data-date"),me);
+    var md=el.getAttribute("data-date"), mdiff=diffDays(t,md);
+    if(!(mdiff>=1&&mdiff<=3)){ toast("只能补最近 3 天"); closeModal(); return; }
+    var mc0=checkinOf(md,me); if(mc0&&mc0.done){ toast(mc0.makeup?"这一天已经补过卡":"这一天已正常打卡，不用补卡"); closeModal(); return; }
+    var mc=ensureCheckin(md,me);
     var mnow=Math.max(Date.now(),(mc.doneTs||0)+1,(mc.makeupTs||0)+1);
     mc.done=true; mc.makeup=true; mc.doneTs=mnow; mc.makeupTs=mnow; mc.ts=mnow; closeModal(); saveSoon(); render(); toast("补卡完成");
   }
@@ -10491,10 +10530,11 @@ document.addEventListener("click",function(e){
   else if(act==="import-preview"){ importOpen=true;
     var parsed=parseImportText($("importText").value);
     if(!parsed.length){ toast("没识别到单词，检查一下格式"); return; }
-    importPreview=parsed; render();
+    importPreview=parsed; importPreviewRoom=room; render();
   }
   else if(act==="import-confirm"){ importOpen=true;
     if(!importPreview)return;
+    if(importPreviewRoom!==room){ importPreview=null; toast("房间已切换，请重新导入"); render(); return; }
     var r3=importWords(importPreview,targetsFor(importTarget),t);
     importPreview=null; resetQueue(); saveSoon(); render();
     toast("已导入给"+targetLabel(importTarget)+"：新增 "+r3.added+" 个"+(r3.skipped?"，跳过已有 "+r3.skipped+" 个":""));
@@ -11200,11 +11240,12 @@ document.addEventListener("change",function(e){
     dailyDate=dv>dt?dt:dv; render();
   }
   if(e.target.id==="importFile"&&e.target.files&&e.target.files[0]){
-    var file=e.target.files[0], reader=new FileReader();
+    var file=e.target.files[0], reader=new FileReader(), fileRoom=room, fileGen=roomGen;
     reader.onload=function(){
+      if(fileRoom!==room||fileGen!==roomGen){ toast("房间已切换，文件导入已取消"); return; }
       var parsed=parseImportText(String(reader.result||""));
       if(!parsed.length){ toast("文件里没识别到单词"); return; }
-      importPreview=parsed; render(); toast("已从文件识别到 "+parsed.length+" 个单词，请确认导入");
+      importPreview=parsed; importPreviewRoom=room; render(); toast("已从文件识别到 "+parsed.length+" 个单词，请确认导入");
     };
     reader.readAsText(file);
   }
@@ -11217,11 +11258,12 @@ document.addEventListener("focusin",function(e){ var t=e.target; if(!t)return;
   if(t.tagName==="TEXTAREA"||(t.tagName==="INPUT"&&textTypes[String(t.type||"text").toLowerCase()])){
     setTimeout(function(){ if(document.activeElement!==t)return; try{t.scrollIntoView({block:"center",behavior:"smooth"});}catch(err){} },320);
   } });
-document.addEventListener("visibilitychange",function(){ if(document.hidden)stopSpeak(); else pollRemote(15000); });
-window.addEventListener("pagehide",function(){ stopSpeak(); });
+function flushOnHide(){ if(room&&state){ cacheSave(); if(dirty||localVersion>syncedVersion)doSave(); } }
+document.addEventListener("visibilitychange",function(){ if(document.hidden){ stopSpeak(); flushOnHide(); } else pollRemote(15000); });
+window.addEventListener("pagehide",function(){ stopSpeak(); flushOnHide(); });
 
 /* ---------- init ---------- */
-if(room&&me){
+if(room&&me&&!urlRoomMismatch){
   vocabView=me; reviewView=me; dataView=me;
   var cachedInit=cacheLoad();
   state=cachedInit||defaultState();
@@ -11233,7 +11275,6 @@ if(room&&me){
   state=defaultState(); render();
 }
 setInterval(pollRemote,15000);
-window.addEventListener("online",function(){ if(room&&state){ setSync("同步中…",false); doSave(); } });
 window.addEventListener("offline",function(){ if(room)setSync("离线待同步",true); });
 /* 学习时长计时：页面打开且可见时累积秒数，满 60 秒记 1 分钟进同步状态（只记自己那份）。
    不满一分钟的余数存本机，下次打开接着算；正在输入（复盘/拼写等）时先攒着不落盘，
