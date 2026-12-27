@@ -179,3 +179,9 @@ C真机待验:iPhone发音与悬浮条位置
 - 失败回退：请求失败/超时20s/空音频/播放被拒 → 本地合格女声（speakOne），30s 内只提示一次；暂停中失败则继续时本地朗读，不抢声。单词有道真人录音不变，其失败仍回退本地女声。
 - 缓存：同音色+同文本缓存 blob URL（上限60条淘汰回收），重播/重复点读不重复请求计费；并发同文本共用同一请求。语速用 playbackRate（沿用三档表，preservesPitch）。超950字分段逐段 TTS（proxy 上限1000）。
 - 测试：JS 语法通过（2 script 块）；tts-proxy 实测 stella/tide 均 200 audio/wav（24kHz 16bit mono，约1.7–1.9s）；node 模拟同文本只请求1次、失败回退本地女声+提示，通过。iPhone 真机播放未验证。未合并 main、未部署。
+
+## v40.34 OCR 前端（拍照识别）
+- 导入区粘贴识别板块升级为「拍照 / 粘贴识别文本导入」：新增「📷 拍照识别」（capture=environment）与「🖼 相册选图」两个入口，六种导入类型不变。
+- 图片前端压缩：createImageBitmap（imageOrientation from-image，失败回退普通解码；不支持时 Image+ObjectURL）→ canvas 最长边 2200 → JPEG 0.85；以 FormData{room, file:ocr.jpg} POST 新加坡项目 ocr-proxy（apikey/Authorization 用 publishable key，DeepSeek Key 在后端 Secrets，前端无 Key），超时 120s。
+- 响应兼容 {text} / {pages:[{text}]} / {data:{...}}，清理 DeepSeek OCR 的 ref/box 标记；识别文本填入①原始文本框（上限 20000 截断并提示），清空旧编辑预览，用户核对后走现有 AI 结构化整理→编辑预览→确认导入，未经确认不写库。识别中禁用拍照/整理/预览/清空/确认按钮，进度与错误在原 pasteProgress/pasteErr 位置显示；期间切换身份/房间丢弃结果。
+- 测试：JS 语法通过（2 script 块）；node 模拟 ocrExtractText 5/5（pages 拼接+标记清理、text、嵌套 data、空、null）；静态检查 ocr-proxy/FormData/room/file/capture/压缩参数齐全。实测 ocr-proxy 当前返回 404 NOT_FOUND（后端函数尚未创建，待父级在 Supabase 建 ocr-proxy 后联调）；真实拍照识别与 iPhone 真机未验证。版本号 v40.33→v40.34。未合并 main、未部署。

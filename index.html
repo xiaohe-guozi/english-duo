@@ -980,7 +980,7 @@ body.vocab-focus .wrap{padding:0;max-width:none;height:100dvh;overflow:hidden}bo
 <div class="wrap">
   <div class="topbar">
     <div class="logo" aria-hidden="true"><svg viewBox="0 0 48 48" width="46" height="46" role="img" aria-label="学习的小屋"><defs><linearGradient id="logoG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b6e5d"/><stop offset="1" stop-color="#1db489"/></linearGradient></defs><rect width="48" height="48" rx="14" fill="url(#logoG)"/><path d="M10 23 L24 11 L38 23" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="19.5" r="2.3" fill="#ffd166"/><path d="M24 37 C20 34.5 15.5 34 12 34.5 V25.5 C15.5 25 20 25.5 24 28 C28 25.5 32.5 25 36 25.5 V34.5 C32.5 34 28 34.5 24 37 Z" fill="#fff"/><path d="M24 28 V37" stroke="#0e7a5f" stroke-width="1.7" stroke-linecap="round"/></svg></div>
-    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.33</div></div>
+    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.34</div></div>
     <div class="sync" id="syncBox" data-act="sync-now" title="点此立即同步 / 重试"><b id="syncState">未连接</b><span id="syncRoom"></span></div>
     <button class="theme-btn" data-act="voice-panel" aria-label="发音设置" title="发音设置">♪</button><button class="theme-btn" data-act="theme-toggle" aria-label="切换主题：深色高级风 / 浅色清爽风" title="切换深色 / 浅色"><svg class="ic-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.2 5.2l1.7 1.7M17.1 17.1l1.7 1.7M18.8 5.2l-1.7 1.7M6.9 17.1l-1.7 1.7"/></svg><svg class="ic-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 14.6A8.4 8.4 0 1 1 9.4 3.8a6.9 6.9 0 0 0 10.8 10.8z"/></svg></button>
   </div>
@@ -3174,6 +3174,7 @@ var importPreview = null, importPreviewRoom="", importPreviewGen=-1, importPrevi
    不进 localStorage、不同步；未经用户点确认绝不写库。 */
 var pasteType="words", pasteRaw="", pasteEdited="", pasteReady=false, pasteRawAtPreview="",
     pasteBusy=false, pasteProgress="", pasteErr="", pasteWarn="", pasteOwner="", pasteOwnerRoom="";
+var ocrBusy=false; /* v40.34 拍照 OCR 识别中，只存内存 */
 var advanceLockUntil=0;
 var wrongQueue=[], wrongFlipped=false, wrongRequeued={}, wrongTotal=0, wrongDone=0, quizWrongCounted={};
 var wrongPage=1; /* 错词本列表当前页，只存内存、不进同步数据；切换视角回第 1 页 */
@@ -6489,19 +6490,106 @@ function pasteOrganize(){
   }
   step(0);
 }
+
+/* ===== v40.34 拍照 OCR（DeepSeek，经新加坡 ocr-proxy 中转，Key 在后端 Secrets）=====
+   图片先在前端压缩（最长边 2200、JPEG 0.85）再以 FormData{room,file} 发送；
+   识别文本只填入①原始文本框，走现有 AI 整理/编辑预览/确认导入流程，未经确认不写库。 */
+function ocrCleanText(t){
+  return String(t||"")
+    .replace(/<\|ref\|>[\s\S]*?<\|\/ref\|>/g,"")
+    .replace(/<\|box\|>[\s\S]*?<\|\/box\|>/g,"")
+    .replace(/<\|[^>]*\|>/g,"")
+    .replace(/\n{3,}/g,"\n\n").trim();
+}
+function ocrExtractText(data){
+  if(!data)return "";
+  if(typeof data.text==="string")return ocrCleanText(data.text);
+  if(Array.isArray(data.pages))return ocrCleanText(data.pages.map(function(pg){return (pg&&pg.text)||"";}).join("\n"));
+  if(data.data)return ocrExtractText(data.data);
+  return "";
+}
+function ocrCompressImage(file){
+  return new Promise(function(resolve,reject){
+    function draw(src,w,h){
+      var scale=Math.min(1,2200/Math.max(w,h));
+      var c=document.createElement("canvas");
+      c.width=Math.max(1,Math.round(w*scale)); c.height=Math.max(1,Math.round(h*scale));
+      c.getContext("2d").drawImage(src,0,0,c.width,c.height);
+      if(c.toBlob)c.toBlob(function(b){ b?resolve(b):reject(new Error("图片压缩失败")); },"image/jpeg",0.85);
+      else reject(new Error("当前浏览器不支持图片压缩"));
+    }
+    if(typeof createImageBitmap==="function"){
+      createImageBitmap(file,{imageOrientation:"from-image"}).then(function(bmp){ draw(bmp,bmp.width,bmp.height); })
+      .catch(function(){ createImageBitmap(file).then(function(bmp){ draw(bmp,bmp.width,bmp.height); }).catch(function(){ reject(new Error("图片读取失败，换一张试试")); }); });
+    }else{
+      var url=URL.createObjectURL(file), img=new Image();
+      img.onload=function(){ draw(img,img.naturalWidth,img.naturalHeight); URL.revokeObjectURL(url); };
+      img.onerror=function(){ URL.revokeObjectURL(url); reject(new Error("图片读取失败，换一张试试")); };
+      img.src=url;
+    }
+  });
+}
+function ocrRecognize(file){
+  if(!file||ocrBusy||pasteBusy)return;
+  if(file.type&&file.type.indexOf("image/")!==0){ toast("请选择图片文件"); return; }
+  pasteSyncFromDom();
+  var owner=me, ownerRoom=room, ownerGen=roomGen;
+  ocrBusy=true; pasteErr=""; pasteWarn=""; pasteProgress="图片压缩中…"; importOpen=true; render();
+  ocrCompressImage(file).then(function(blob){
+    if(owner!==me||ownerRoom!==room||ownerGen!==roomGen)throw new Error("识别期间切换了身份或房间，结果已丢弃");
+    pasteProgress="文字识别中…（约需几秒到几十秒）";
+    var pel=$("pasteProgress"); if(pel)pel.textContent=pasteProgress;
+    var fd=new FormData();
+    fd.append("room",ownerRoom);
+    fd.append("file",blob,"ocr.jpg");
+    var ctl=(typeof AbortController!=="undefined")?new AbortController():null;
+    var timer=ctl?setTimeout(function(){try{ctl.abort();}catch(e){}},120000):null;
+    return fetch(SB_URL+"/functions/v1/ocr-proxy",{
+      method:"POST",
+      headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY},
+      body:fd, signal:ctl?ctl.signal:undefined
+    }).then(function(res){
+      if(timer)clearTimeout(timer);
+      return res.text().then(function(txt){
+        var data=null; try{ data=JSON.parse(txt); }catch(e){}
+        if(!res.ok)throw new Error((data&&(data.error||data.message))||("识别失败（"+res.status+"），请重试"));
+        return data;
+      });
+    }).catch(function(e){ if(timer)clearTimeout(timer);
+      if(e&&e.name==="AbortError")throw new Error("识别超时，请换一张更清晰/更小的图重试");
+      throw e; });
+  }).then(function(data){
+    ocrBusy=false; pasteProgress="";
+    if(owner!==me||ownerRoom!==room||ownerGen!==roomGen){ pasteErr="识别期间切换了身份或房间，结果已丢弃，请重新识别"; render(); return; }
+    var text=ocrExtractText(data);
+    if(!text){ pasteErr="没识别到文字，换一张更清晰、光线更好的图试试"; render(); return; }
+    var truncated=text.length>20000;
+    pasteRaw=text.slice(0,20000); pasteEdited=""; pasteReady=false; pasteRawAtPreview="";
+    render();
+    toast("识别完成"+(truncated?"（过长已截断）":"")+"，核对原文后点「AI 结构化整理」");
+  }).catch(function(e){
+    ocrBusy=false; pasteProgress="";
+    pasteErr=(e&&e.message)||"识别失败，请重试";
+    render();
+  });
+}
 function pasteHtml(){
   var words=pasteType==="words"&&pasteReady?parseImportText(pasteEdited):[];
-  var h='<h3 style="margin-top:16px">📋 粘贴识别文本导入</h3>'+
-    '<p class="muted small">拍照或相册里长按文字复制（iOS 实况文本），粘贴到下面。AI 只分段整理、不改写原文；整理稿可编辑，点确认才导入，未经确认不写库。</p>'+
+  var busy=pasteBusy||ocrBusy;
+  var h='<h3 style="margin-top:16px">📋 拍照 / 粘贴识别文本导入</h3>'+
+    '<p class="muted small">拍照或选相册图片直接识别，也可以粘贴文字。识别结果先填入原文框核对，AI 只分段整理、不改写原文；点确认才导入，未经确认不写库。</p>'+
+    '<div class="row" style="margin-top:10px">'+
+    '<label class="btn sm grow" style="cursor:pointer;text-align:center'+(busy?";opacity:.5;pointer-events:none":"")+'">📷 拍照识别<input type="file" id="ocrCamera" accept="image/*" capture="environment" class="hidden" '+(busy?"disabled":"")+"></label>"+
+    '<label class="btn sm line grow" style="cursor:pointer;text-align:center'+(busy?";opacity:.5;pointer-events:none":"")+'">🖼 相册选图<input type="file" id="ocrFile" accept="image/*" class="hidden" '+(busy?"disabled":"")+"></label></div>"+
     '<div class="chips" role="tablist" aria-label="导入类型">'+PASTE_TYPES.map(function(t){
       return '<button class="chip sel-chip'+(pasteType===t[0]?" on":"")+'" data-act="paste-type" data-id="'+t[0]+'" aria-pressed="'+(pasteType===t[0])+'">'+t[1]+"</button>";
     }).join("")+"</div>"+
     '<label class="fl" for="pasteRaw">① 原始粘贴文本（始终保留，可对照）</label>'+
-    '<textarea id="pasteRaw" maxlength="20000" placeholder="把识图复制的文字粘贴到这里…" style="min-height:110px">'+esc(pasteRaw)+"</textarea>"+
+    '<textarea id="pasteRaw" maxlength="20000" placeholder="拍照识别结果会出现在这里，也可以直接粘贴文字…" style="min-height:110px">'+esc(pasteRaw)+"</textarea>"+
     '<div class="row" style="margin-top:10px">'+
-    '<button class="btn sm grow" data-act="paste-organize" '+(pasteBusy?"disabled":"")+">"+(pasteBusy?"🤖 AI 整理中…":"🤖 AI 结构化整理")+"</button>"+
-    '<button class="btn sm line grow" data-act="paste-raw-preview" '+(pasteBusy?"disabled":"")+'>用原文预览（不用 AI）</button>'+
-    '<button class="btn sm ghost" data-act="paste-clear" '+(pasteBusy?"disabled":"")+'>清空</button></div>';
+    '<button class="btn sm grow" data-act="paste-organize" '+(busy?"disabled":"")+">"+(pasteBusy?"🤖 AI 整理中…":"🤖 AI 结构化整理")+"</button>"+
+    '<button class="btn sm line grow" data-act="paste-raw-preview" '+(busy?"disabled":"")+'>用原文预览（不用 AI）</button>'+
+    '<button class="btn sm ghost" data-act="paste-clear" '+(busy?"disabled":"")+'>清空</button></div>';
   if(pasteProgress)h+='<p class="muted small" id="pasteProgress" style="margin-top:8px">'+esc(pasteProgress)+"（串行处理，避免触发限流）</p>";
   if(pasteErr)h+='<p class="muted small" style="margin-top:8px;color:var(--coral,#d95f4b)">⚠️ '+esc(pasteErr)+"</p>";
   if(pasteWarn)h+='<p class="muted small" style="margin-top:8px">⚠️ '+esc(pasteWarn)+"</p>";
@@ -6517,7 +6605,7 @@ function pasteHtml(){
       :pasteType==="trans"?"确认填入翻译批改原文"
       :pasteType==="essay"?"确认填入作文批改题目"
       :"复制整理结果（不写入题库）";
-    h+='<div class="row" style="margin-top:12px"><button class="btn grow" data-act="paste-confirm" '+(pasteBusy||(pasteType==="words"&&!words.length)?"disabled":"")+">"+label+"</button>"+
+    h+='<div class="row" style="margin-top:12px"><button class="btn grow" data-act="paste-confirm" '+(busy||(pasteType==="words"&&!words.length)?"disabled":"")+">"+label+"</button>"+
       (pasteType==="words"||pasteType==="trans"||pasteType==="essay"
         ?'<button class="btn line" data-act="paste-copy">⧉ 复制整理稿</button>':"")+"</div>";
     if(pasteType==="reading"||pasteType==="long"||pasteType==="grammar")
@@ -11433,6 +11521,9 @@ document.addEventListener("change",function(e){
   if(e.target.id==="dailyDateInput"&&e.target.value){
     var dv=e.target.value, dt=todayStr();
     dailyDate=dv>dt?dt:dv; render();
+  }
+  if((e.target.id==="ocrFile"||e.target.id==="ocrCamera")&&e.target.files&&e.target.files[0]){
+    var ocrF=e.target.files[0]; e.target.value=""; importOpen=true; ocrRecognize(ocrF);
   }
   if(e.target.id==="importFile"&&e.target.files&&e.target.files[0]){
     var file=e.target.files[0], reader=new FileReader(), fileRoom=room, fileGen=roomGen, fileMe=me;
