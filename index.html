@@ -980,7 +980,7 @@ body.vocab-focus .wrap{padding:0;max-width:none;height:100dvh;overflow:hidden}bo
 <div class="wrap">
   <div class="topbar">
     <div class="logo" aria-hidden="true"><svg viewBox="0 0 48 48" width="46" height="46" role="img" aria-label="学习的小屋"><defs><linearGradient id="logoG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b6e5d"/><stop offset="1" stop-color="#1db489"/></linearGradient></defs><rect width="48" height="48" rx="14" fill="url(#logoG)"/><path d="M10 23 L24 11 L38 23" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="19.5" r="2.3" fill="#ffd166"/><path d="M24 37 C20 34.5 15.5 34 12 34.5 V25.5 C15.5 25 20 25.5 24 28 C28 25.5 32.5 25 36 25.5 V34.5 C32.5 34 28 34.5 24 37 Z" fill="#fff"/><path d="M24 28 V37" stroke="#0e7a5f" stroke-width="1.7" stroke-linecap="round"/></svg></div>
-    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.41</div></div>
+    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.42</div></div>
     <div class="sync" id="syncBox" data-act="sync-now" title="点此立即同步 / 重试"><b id="syncState">未连接</b><span id="syncRoom"></span></div>
     <button class="theme-btn" data-act="voice-panel" aria-label="发音设置" title="发音设置">♪</button><button class="theme-btn" data-act="theme-toggle" aria-label="切换主题：深色高级风 / 浅色清爽风" title="切换深色 / 浅色"><svg class="ic-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.2 5.2l1.7 1.7M17.1 17.1l1.7 1.7M18.8 5.2l-1.7 1.7M6.9 17.1l-1.7 1.7"/></svg><svg class="ic-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 14.6A8.4 8.4 0 1 1 9.4 3.8a6.9 6.9 0 0 0 10.8 10.8z"/></svg></button>
   </div>
@@ -5973,21 +5973,9 @@ function sylAiRun(){
 }
 /* 详情区（词性释义+例句+搭配/派生/词根/近义标签）：背单词选完、复习选完共用。
    hideSyl=true 时音节已由 syllableHtml 在大单词下方显示，详情区不再重复 */
-function detailHtml(w,p,hideSyl){
-  /* v39.3 展开状态绑定当前单词：换词恢复收起，同词重渲染保留 */
-  var wcKey=p+":"+String((w&&w.word)||"").trim().toLowerCase();
-  if(wcOpenFor!==wcKey){ wcOpenFor=wcKey; wcExOpen=false; wcRootOpen=false; }
-  var det=wordDetail(w,p), h="";
-  if(!hideSyl)h+=syllableHtml(w);
-  h+='<div class="wc-means">' +det.lines.slice(0,3).map(function(l){
-       return '<div class="wc-mean">'+(l.pos?'<span class="pos">'+esc(l.pos)+"</span>":"")+'<span class="wc-gloss">'+esc(l.text)+"</span></div>";
-     }).join("")+"</div>"+
-    '<div class="wc-example'+(wcExOpen?" open":"")+'"><div class="wc-ex-en">'+tapWords(det.example.en,w.word)+"</div>"+
-      '<div class="wc-ex-zh">'+esc(det.example.zh)+"</div>"+
-      '<div class="wc-ex-foot">'+(det.example.ai?'<span class="wc-generic">AI例句</span>':(det.example.generic?'<span class="wc-generic">AI生成中…</span>':"<span></span>"))+
-      ((det.example.en.length>90||det.example.zh.length>48)?'<button class="wc-more" data-act="wc-ex-toggle" aria-expanded="'+(wcExOpen?"true":"false")+'">'+(wcExOpen?"收起例句":"展开例句")+"</button>":"")+
-      '<button class="wc-speak" data-act="speak" data-text="'+esc(det.example.en)+'" data-accent="'+cardAccent+'" aria-label="点读例句">'+SPK+'</button></div></div>'+
-    '<div class="wc-panel"><div class="wc-tabcontent">';
+var cardDetailCtx=null; /* v40.42 当前详情词/人，供标签局部切换不重渲染整页 */
+function cardTabContentHtml(det){
+  var h="";
   if(cardTab==="col"){
     h+=det.col.length?det.col.slice(0,3).map(function(c){
       return '<button class="wc-row" data-act="speak" data-text="'+esc(c[0].replace(/\.\.\./g," "))+'" data-accent="'+cardAccent+'"><span class="en">'+tapWords(c[0])+'</span><span class="zh">'+esc(c[1])+'</span><span class="spk">'+SPK+'</span></button>';
@@ -6004,6 +5992,24 @@ function detailHtml(w,p,hideSyl){
       return '<button class="wc-row" data-act="speak" data-text="'+esc(sy[0])+'" data-accent="'+cardAccent+'"><span class="en">'+tapWords(sy[0])+'</span><span class="zh">'+esc(sy[1])+'</span><span class="spk">'+SPK+'</span></button>';
     }).join(""):'<p class="wc-empty">暂无近义词</p>';
   }
+  return h;
+}
+function detailHtml(w,p,hideSyl){
+  cardDetailCtx={w:w,p:p};
+  /* v39.3 展开状态绑定当前单词：换词恢复收起，同词重渲染保留 */
+  var wcKey=p+":"+String((w&&w.word)||"").trim().toLowerCase();
+  if(wcOpenFor!==wcKey){ wcOpenFor=wcKey; wcExOpen=false; wcRootOpen=false; }
+  var det=wordDetail(w,p), h="";
+  if(!hideSyl)h+=syllableHtml(w);
+  h+='<div class="wc-means">' +det.lines.slice(0,3).map(function(l){
+       return '<div class="wc-mean">'+(l.pos?'<span class="pos">'+esc(l.pos)+"</span>":"")+'<span class="wc-gloss">'+esc(l.text)+"</span></div>";
+     }).join("")+"</div>"+
+    '<div class="wc-example'+(wcExOpen?" open":"")+'"><div class="wc-ex-en">'+tapWords(det.example.en,w.word)+"</div>"+
+      '<div class="wc-ex-zh">'+esc(det.example.zh)+"</div>"+
+      '<div class="wc-ex-foot">'+(det.example.ai?'<span class="wc-generic">AI例句</span>':(det.example.generic?'<span class="wc-generic">AI生成中…</span>':"<span></span>"))+
+      ((det.example.en.length>90||det.example.zh.length>48)?'<button class="wc-more" data-act="wc-ex-toggle" aria-expanded="'+(wcExOpen?"true":"false")+'">'+(wcExOpen?"收起例句":"展开例句")+"</button>":"")+
+      '<button class="wc-speak" data-act="speak" data-text="'+esc(det.example.en)+'" data-accent="'+cardAccent+'" aria-label="点读例句">'+SPK+'</button></div></div>'+
+    '<div class="wc-panel"><div class="wc-tabcontent">'+cardTabContentHtml(det);
   h+='</div><div class="wc-tabs">'+
      [["col","词组搭配"],["der","派生"],["root","词根"],["syn","近义"]].map(function(tb){
        return '<button data-act="card-tab" data-tab2="'+tb[0]+'" class="'+(cardTab===tb[0]?"on":"")+'">'+tb[1]+"</button>";
@@ -6818,7 +6824,7 @@ function render(){
       }
     }catch(e){}
   }
-  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.30";
+  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.42";
   document.body.classList.toggle("vocab-study",tab==="vocab"); /* v40.3 单词页一屏布局作用域，离开即恢复 */
   if(tab!=="vocab"){vocabFocusExited=false;vocabFocusActive=false;wrongFocusActive=false;document.body.classList.remove("vocab-focus");}
   renderNav(); renderBanner();
@@ -10860,8 +10866,8 @@ document.addEventListener("click",function(e){
   }
   else if(act==="msg-toggle"){ homeMsgOpen=!homeMsgOpen; render(); }
   else if(act==="voice-toggle"){ var _w=el.getAttribute("data-where")||"course"; voicePanelOpen[_w]=!voicePanelOpen[_w]; render(); }
-  else if(act==="wc-ex-toggle"){ wcExOpen=!wcExOpen; render(); }
-  else if(act==="wc-root-toggle"){ wcRootOpen=!wcRootOpen; render(); }
+  else if(act==="wc-ex-toggle"){ wcExOpen=!wcExOpen; var exBox=el.closest?el.closest(".wc-example"):null; if(exBox){ exBox.classList.toggle("open",wcExOpen); el.textContent=wcExOpen?"收起例句":"展开例句"; el.setAttribute("aria-expanded",wcExOpen?"true":"false"); }else{ keepScrollOnce=true; render(); } }
+  else if(act==="wc-root-toggle"){ wcRootOpen=!wcRootOpen; var rootP=el.parentNode?el.parentNode.querySelector(".wc-root"):null; if(rootP){ rootP.classList.toggle("open",wcRootOpen); el.textContent=wcRootOpen?"收起":"展开全文"; el.setAttribute("aria-expanded",wcRootOpen?"true":"false"); }else{ keepScrollOnce=true; render(); } }
   else if(act==="send-msg"){
     var inp=$("msgInput"), txt=(inp.value||"").trim(); if(!txt){toast("先写点什么");return;}
     state.messages.push({id:uid(),from:me,kind:"msg",text:txt,ts:Date.now()});
@@ -10943,7 +10949,17 @@ document.addEventListener("click",function(e){
     el.disabled=true; el.textContent="✓ 已在"+NAMES[wpTarget]+"本";
     toast(wpRes.added?("✓ "+wordPop.addWord+" 已加入"+NAMES[wpTarget]+"单词本"):("这个词已经在"+NAMES[wpTarget]+"单词本里了"));
   }
-  else if(act==="card-tab"){ cardTab=el.getAttribute("data-tab2")||"col"; render(); }
+  else if(act==="card-tab"){
+    /* v40.42 只换标签内容区，不 render 整页：专注页内部滚动与页面位置原样保持，不跳回顶部 */
+    cardTab=el.getAttribute("data-tab2")||"col";
+    var panel=el.closest?el.closest(".wc-panel"):null;
+    var content=panel?panel.querySelector(".wc-tabcontent"):null;
+    if(content&&cardDetailCtx){
+      content.innerHTML=cardTabContentHtml(wordDetail(cardDetailCtx.w,cardDetailCtx.p));
+      var btns=panel.querySelectorAll(".wc-tabs button");
+      for(var bi=0;bi<btns.length;bi++)btns[bi].classList.toggle("on",btns[bi].getAttribute("data-tab2")===cardTab);
+    }else{ keepScrollOnce=true; render(); }
+  }
   else if(act==="card-accent"){
     setSpeakAccent(el.getAttribute("data-accent"));
     render();

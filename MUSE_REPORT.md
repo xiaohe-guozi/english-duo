@@ -228,3 +228,9 @@ C真机待验:iPhone发音与悬浮条位置
 - 生成中/失败回退本地模板；glossSegments 修复：按空格也拆分并去重，只取首义项（assault 例句中文不再是整串「攻击 袭击 袭击 攻击」）。
 - 测试：JS 语法通过；node 模拟 glossSegments（assault→攻击/袭击去重）通过。iPhone 真机未验证。
 - 按用户新规自动合并部署 main。
+
+## v40.42 背词详情标签切换不跳回顶部
+- 基线 v40.41。原因：点派生/词根/近义标签走 render() 整页重渲染，专注页内部滚动区随新 DOM 回到顶部（且 render 在专注模式强制 window.scrollTo(0,0)），每次点都跳回去。
+- 修复：标签内容抽为 cardTabContentHtml(det)，detailHtml 记录当前词/人 cardDetailCtx；card-tab 处理只替换所在 .wc-panel 的 .wc-tabcontent 内容并切换按钮 on 状态，不 render 整页，页面与内部滚动位置原样保持；找不到面板时回退 keepScrollOnce+render。例句展开/词根展开同理改局部切换 class，不再整页重渲染。顶栏版本号同步 v40.42（render 内旧 v40.30 一并修正）。
+- 测试：JS 语法通过（2 script 块）；node 模拟四标签内容生成（搭配/派生/词根/近义）通过。iPhone 真机未验证。
+- 按用户新规自动合并部署 main。
