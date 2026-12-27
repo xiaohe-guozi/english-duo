@@ -980,7 +980,7 @@ body.vocab-focus .wrap{padding:0;max-width:none;height:100dvh;overflow:hidden}bo
 <div class="wrap">
   <div class="topbar">
     <div class="logo" aria-hidden="true"><svg viewBox="0 0 48 48" width="46" height="46" role="img" aria-label="学习的小屋"><defs><linearGradient id="logoG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b6e5d"/><stop offset="1" stop-color="#1db489"/></linearGradient></defs><rect width="48" height="48" rx="14" fill="url(#logoG)"/><path d="M10 23 L24 11 L38 23" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="19.5" r="2.3" fill="#ffd166"/><path d="M24 37 C20 34.5 15.5 34 12 34.5 V25.5 C15.5 25 20 25.5 24 28 C28 25.5 32.5 25 36 25.5 V34.5 C32.5 34 28 34.5 24 37 Z" fill="#fff"/><path d="M24 28 V37" stroke="#0e7a5f" stroke-width="1.7" stroke-linecap="round"/></svg></div>
-    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.36</div></div>
+    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.37</div></div>
     <div class="sync" id="syncBox" data-act="sync-now" title="点此立即同步 / 重试"><b id="syncState">未连接</b><span id="syncRoom"></span></div>
     <button class="theme-btn" data-act="voice-panel" aria-label="发音设置" title="发音设置">♪</button><button class="theme-btn" data-act="theme-toggle" aria-label="切换主题：深色高级风 / 浅色清爽风" title="切换深色 / 浅色"><svg class="ic-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.2 5.2l1.7 1.7M17.1 17.1l1.7 1.7M18.8 5.2l-1.7 1.7M6.9 17.1l-1.7 1.7"/></svg><svg class="ic-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 14.6A8.4 8.4 0 1 1 9.4 3.8a6.9 6.9 0 0 0 10.8 10.8z"/></svg></button>
   </div>
@@ -6558,6 +6558,7 @@ function ocrTargetCur(target){
   if(target==="trgSrc")return trgDraft.src||"";
   if(target==="trgDst")return trgDraft.dst||"";
   if(target==="aiChatInput")return aiDraftChat||"";
+  if(target==="dictInput")return dictQ||"";
   if(target==="importText")return importTextDraft||"";
   if(target.indexOf("write-")===0)return writeDraft[me+":"+target.slice(6)]||"";
   if(target.indexOf("trans-")===0)return transDraft[me+":"+target.slice(6)]||"";
@@ -6573,6 +6574,7 @@ function ocrApplyToTarget(target,text){
   else if(target==="trgSrc"){ trgDraft.src=next; trgDraftPersist(); }
   else if(target==="trgDst"){ trgDraft.dst=next; trgDraftPersist(); }
   else if(target==="aiChatInput")aiDraftChat=next;
+  else if(target==="dictInput")dictQ=next;
   else if(target==="importText")importTextDraft=next;
   else if(target.indexOf("write-")===0){ var wid=target.slice(6); writeDraft[me+":"+wid]=next; draftSaveSoon(me,"write",wid,{text:next}); }
   else if(target.indexOf("trans-")===0){ var tid=target.slice(6); transDraft[me+":"+tid]=next; draftSaveSoon(me,"trans",tid,{text:next}); }
@@ -7882,13 +7884,100 @@ function srOK(){ return typeof window!=="undefined"&&!!(window.SpeechRecognition
 /* v33.1：iOS Safari 等不支持网页语音识别时不显示语音按钮，改提示用键盘听写 */
 var SR_HINT="当前浏览器暂不支持网页语音识别。你可以点击键盘上的麦克风图标，使用 iPhone 自带听写功能，说完后点击发送即可。";
 function srHintHtml(){ return srOK()?"":'<p class="explain" role="note">🎤 '+SR_HINT+"</p>"; }
+
+/* v40.37 课程中心查词翻译：单词先查本地词库（两人单词本/错词本/课程核心词/常用词，
+   含词形还原），查不到再 AI 补；句子/短语/中文走 AI 翻译（ai-proxy，Key 在后端）。
+   结果只存内存不进同步；加入单词本走现有 importWords。 */
+var dictQ="", dictBusy=false, dictErr="", dictRes=null, dictSeq=0;
+function dictIsWord(q){ return /^[A-Za-z][A-Za-z'\-]*$/.test(q); }
+function dictParseAi(reply,q){
+  var out={query:q,word:"",phonetic:"",meaning:"",example:"",exampleZh:"",trans:"",source:"AI"};
+  String(reply||"").split(/\n/).forEach(function(line){
+    var m=line.match(/^\s*(WORD|PHONETIC|MEANING|EXAMPLE_ZH|EXAMPLE|TRANS)\s*[:：]\s*(.+)$/i);
+    if(!m)return; var v=m[2].trim();
+    if(m[1].toUpperCase()==="WORD")out.word=v;
+    else if(m[1].toUpperCase()==="PHONETIC")out.phonetic=v;
+    else if(m[1].toUpperCase()==="MEANING")out.meaning=v;
+    else if(m[1].toUpperCase()==="EXAMPLE_ZH")out.exampleZh=v;
+    else if(m[1].toUpperCase()==="EXAMPLE")out.example=v;
+    else if(m[1].toUpperCase()==="TRANS")out.trans=v;
+  });
+  if(!out.meaning&&!out.trans)out.trans=String(reply||"").trim();
+  return out;
+}
+function dictLookup(){
+  var q=dictQ.trim(); dictErr="";
+  if(!q){ toast("先输入单词或句子"); return; }
+  if(q.length>500){ dictErr="太长了，最多 500 字，长段落请用 AI 翻译批改"; render(); return; }
+  var seq=++dictSeq, owner=me, ownerRoom=room, ownerGen=roomGen;
+  if(dictIsWord(q)){
+    var hit=lookupWord(q);
+    if(hit){
+      dictRes={query:q,word:hit.word,phonetic:hit.phonetic,meaning:hit.meaning,example:"",exampleZh:"",trans:"",source:hit.source};
+      dictBusy=false; render(); speak(hit.word,cardAccent); return;
+    }
+  }
+  dictBusy=true; dictRes=null; render();
+  var isZh=/[\u4e00-\u9fff]/.test(q);
+  var prompt;
+  if(dictIsWord(q)){
+    prompt="你是英汉词典。查英文单词「"+q+"」，严格按下面格式输出，不要多余文字：\nWORD: 单词原形\nPHONETIC: /英式音标/\nMEANING: 词性. 中文释义（多个义项用；隔开）\nEXAMPLE: 一个简单英文例句\nEXAMPLE_ZH: 例句中文翻译";
+  }else if(isZh){
+    prompt="把下面中文翻译成自然地道的英文，只输出一行：\nTRANS: 英文译文\n中文："+q;
+  }else{
+    prompt="把下面英文翻译成自然通顺的中文，只输出一行：\nTRANS: 中文译文\n英文："+q;
+  }
+  aiCall("chat",[{role:"user",content:prompt}]).then(function(reply){
+    if(seq!==dictSeq||owner!==me||ownerRoom!==room||ownerGen!==roomGen)return;
+    dictBusy=false; dictRes=dictParseAi(reply,q);
+    if(dictIsWord(q)&&!dictRes.word)dictRes.word=q;
+    render();
+    var say=dictIsWord(q)?dictRes.word:(isZh?dictRes.trans:"");
+    if(say)speak(say,cardAccent,isZh?"course":undefined);
+  }).catch(function(e){
+    if(seq!==dictSeq||owner!==me||ownerRoom!==room||ownerGen!==roomGen)return;
+    dictBusy=false; dictErr=(e&&e.message)||"查询失败，请重试"; render();
+  });
+}
+function dictResultHtml(){
+  if(dictBusy)return '<p class="muted" style="margin:8px 0 0">查询中…</p>';
+  if(dictErr)return '<p class="muted" style="margin:8px 0 0;color:var(--coral,#d95f4b)">'+esc(dictErr)+'</p>';
+  var r=dictRes; if(!r)return "";
+  var h='<div style="margin-top:10px;padding:12px;border:1px solid var(--line,#e5e0d8);border-radius:14px">';
+  if(r.word){
+    h+='<div class="row" style="align-items:baseline;gap:8px;flex-wrap:wrap"><b style="font-size:20px">'+esc(r.word)+'</b>'+
+      (r.phonetic?'<span class="muted">'+esc(r.phonetic)+'</span>':"")+
+      '<span class="badge">'+esc(r.source)+'</span></div>';
+    if(r.meaning)h+='<p style="margin:6px 0 0">'+esc(r.meaning)+'</p>';
+    if(r.example)h+='<p class="muted" style="margin:6px 0 0">'+tapWords(r.example)+" "+(r.exampleZh?"（"+esc(r.exampleZh)+"）":"")+'</p>';
+    h+='<div class="row" style="margin-top:10px;flex-wrap:wrap">'+
+      '<button class="btn sm ghost" data-act="dict-speak">🔊 发音</button>'+
+      ["a","b"].map(function(pp){
+        var inBook=vocabOf(pp).some(function(x){return x.word.trim().toLowerCase()===r.word.toLowerCase();});
+        return '<button class="btn sm ghost" data-act="dict-add" data-target="'+pp+'" '+(inBook?"disabled":"")+">"+
+          (inBook?"✓ 已在"+NAMES[pp]+"本":"＋ 加入"+NAMES[pp]+"本")+"</button>";
+      }).join("")+"</div>";
+  }else{
+    h+='<p class="muted" style="margin:0">'+esc(r.query)+'</p>'+
+      '<p style="margin:6px 0 0;font-size:17px">'+esc(r.trans)+'</p>'+
+      '<div class="row" style="margin-top:10px"><button class="btn sm ghost" data-act="dict-speak">🔊 读英文</button></div>';
+  }
+  return h+"</div>";
+}
+function dictHtml(){
+  return '<div style="margin-top:12px"><div class="row" style="gap:8px">'+
+    '<input id="dictInput" type="text" maxlength="500" placeholder="查单词或翻译句子（中英文都可以）" value="'+esc(dictQ)+'" '+
+    'style="flex:1;min-width:0;padding:11px 14px;border-radius:14px;border:1px solid var(--line,#e5e0d8);font-size:16px;background:var(--card,#fff);color:inherit">'+
+    '<button class="btn" data-act="dict-go" '+(dictBusy?"disabled":"")+">"+(dictBusy?"查询中":"查词翻译")+"</button></div>"+
+    ocrBtnsHtml("dictInput")+dictResultHtml()+"</div>";
+}
 function centerHead(){
   var h='<div class="card"><h2>课程中心</h2><div class="seg" role="tablist" aria-label="学习方向">'+
     [["daily","日常英语"],["exam","考研英语"]].map(function(t){
       return '<button data-act="course-track" data-track="'+t[0]+'" class="'+(courseTrack===t[0]?"on":"")+'" aria-pressed="'+(courseTrack===t[0])+'">'+t[1]+"</button>";
     }).join("")+"</div>"+
     '<div class="row" style="margin-top:10px"><button class="btn coral grow" data-act="ai-open">🤖 AI 英语老师 · 开放问答</button>'+
-    '<button class="btn grow" data-act="essay-open">✍️ AI 作文批改</button>'+'<button class="btn grow" data-act="trg-open">🌐 AI 翻译批改</button></div>';
+    '<button class="btn grow" data-act="essay-open">✍️ AI 作文批改</button>'+'<button class="btn grow" data-act="trg-open">🌐 AI 翻译批改</button></div>'+dictHtml();
   if(courseTrack==="daily"){
     h+='<p class="muted">两人共同重点：18 个生活主题（同一套课程、同一顺序），外加独立听力与口语角色扮演。成绩与答题记录按人分开存。</p>'+
       '<div class="row"><button class="btn grow" data-act="course-sub" data-sub="listen">🎧 听力训练</button>'+
@@ -9063,7 +9152,7 @@ function essayDraftPersist(){
   draftSaveSoon(me,"essay",essayType,{topic:essayDraft.topic,req:essayDraft.req,text:essayDraft.text});
   draftSaveSoon(me,"essay","__last",{type:essayType});
 }
-/* v40.36 AI 出题：按考研英语二大纲用 DeepSeek 生成练习题（AI 原创、非真题），
+/* v40.37 AI 出题：按考研英语二大纲用 DeepSeek 生成练习题（AI 原创、非真题），
    小作文=应用文（书信/通知等，约100词，满分10），大作文=图表作文（约150词，满分15，
    描述图表+评论）。主题池随机抽取贴近近年命题方向（校园生活/社会热点/科技与生活/
    绿色健康），再点一次换一题；生成结果填入题目框与要求框，正文草稿保留不覆盖。 */
@@ -9542,6 +9631,7 @@ document.addEventListener("input",function(e){
   if(e.target.id==="vocabSearch"){ vocabSearch=e.target.value; listLimit=20; render(); return; }
   if(e.target.id==="rpInput")rpState.draft=e.target.value;
   if(e.target.id==="aiChatInput")aiDraftChat=e.target.value;
+  if(e.target.id==="dictInput")dictQ=e.target.value;
   if(e.target.id==="aiSpeakInput")aiDraftSpeak=e.target.value;
   if(e.target.id.indexOf("write-")===0){ var _wid=e.target.id.slice(6);
     writeDraft[me+":"+_wid]=e.target.value; draftSaveSoon(me,"write",_wid,{text:e.target.value}); }
@@ -11309,6 +11399,21 @@ document.addEventListener("click",function(e){
   }
   /* v26 课程中心 / 听力 / 口语 / 考研 */
   else if(act==="course-track"){ courseTrack=el.getAttribute("data-track")==="exam"?"exam":"daily"; courseSub=""; stopSpeak(); render(); scrollTopNow(); }
+  else if(act==="dict-go"){ var di=$("dictInput"); if(di)dictQ=di.value; dictLookup(); }
+  else if(act==="dict-speak"){
+    if(!dictRes)return;
+    if(dictRes.word)speak(dictRes.word,cardAccent);
+    else if(/^[\u4e00-\u9fff]/.test(dictRes.query)||/[\u4e00-\u9fff]/.test(dictRes.query))speak(dictRes.trans,cardAccent,"course");
+    else speak(dictRes.query,cardAccent,"course");
+  }
+  else if(act==="dict-add"){
+    if(!dictRes||!dictRes.word)return;
+    var dTarget=el.getAttribute("data-target");
+    var dRes2=importWords([{word:dictRes.word,phonetic:dictRes.phonetic,meaning:dictRes.meaning}],[dTarget],t);
+    if(dRes2.added>0)preserveQueue([dTarget]); saveSoon();
+    el.disabled=true; el.textContent="✓ 已在"+NAMES[dTarget]+"本";
+    toast(dRes2.added?("✓ "+dictRes.word+" 已加入"+NAMES[dTarget]+"单词本"):("这个词已经在"+NAMES[dTarget]+"单词本里了"));
+  }
   else if(act==="course-sub"){ courseTrack="daily"; courseSub=el.getAttribute("data-sub")||""; courseMode="list"; stopSpeak(); render(); scrollTopNow(); }
   else if(act==="exam-module"){ stopSpeak(); courseTrack="exam"; examModule=el.getAttribute("data-m")||"home"; examTopic=""; render(); scrollTopNow(); }
   else if(act==="exam-topic"){ stopSpeak(); examTopic=el.getAttribute("data-id")||""; render(); scrollTopNow(); }
@@ -11645,6 +11750,9 @@ document.addEventListener("keydown",function(e){
     var spellCheckBtn=document.querySelector('[data-act="spell-check"]'); if(spellCheckBtn)spellCheckBtn.click();
   }
   if(e.key==="Escape"||e.keyCode===27){ if(wordPop)closeWordPop(); else closeModal(); }
+  if(e.target&&e.target.id==="dictInput"&&(e.key==="Enter"||e.keyCode===13)){
+    e.preventDefault(); dictQ=e.target.value; dictLookup();
+  }
   if(e.target&&e.target.id==="obRoom"&&(e.key==="Enter"||e.keyCode===13)){
     e.preventDefault();
     var jb=$("obJoin"); if(jb&&!jb.disabled)jb.click();
