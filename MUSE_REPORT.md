@@ -222,3 +222,9 @@ C真机待验:iPhone发音与悬浮条位置
 - 大作文严格按考研英语二大纲：出题提示词要求【题目】原样使用真题形式 Directions（describe the chart + give your comments、about 150 words、15 points），题目文字不再罗列数据（数据只在图表呈现）；图表标题为≤10词英文名词短语，3–4个类别、类别名≤3个词，占比每年份合计=100、趋势有升有降。解析层兜底：生成出图表时题目与要求强制替换为标准模板，AI 改写不生效。考研预设大作文题同步标准模板。
 - 测试：JS 语法通过（2 script 块）；node 模拟长标签换行（Environmental/Protection 分行、无整行长标签）、标准 Directions 强制替换、题目不含数据、提示词大纲要素通过。iPhone 真机未验证。
 - 按用户新规自动合并部署 main。
+
+## v40.41 例句 AI 生成
+- 基线 v40.40。背词详情例句/词组搭配改走 ai-proxy（DeepSeek）生成：常用日常场景、简单自然口语化例句+自然中文翻译+3个常用搭配，中文只用一个义项；结果缓存本机 localStorage（duo:aiExample:v1，上限3000），同词不重复请求，生成后自动刷新详情，标注「AI例句」。
+- 生成中/失败回退本地模板；glossSegments 修复：按空格也拆分并去重，只取首义项（assault 例句中文不再是整串「攻击 袭击 袭击 攻击」）。
+- 测试：JS 语法通过；node 模拟 glossSegments（assault→攻击/袭击去重）通过。iPhone 真机未验证。
+- 按用户新规自动合并部署 main。
