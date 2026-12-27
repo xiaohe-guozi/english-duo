@@ -6388,8 +6388,7 @@ function targetLabel(sel){ return sel==="both"?"两人":sel==="partner"?NAMES[pa
    整理稿出现原文没有的词元（英文词/数字/汉字）即整批拒绝、保留原文；
    缺失词元超过 35% 同样拒绝，超过 5% 给出提醒由用户对照原文核对。
    导入永远使用用户确认的编辑稿，不直接使用 AI 原始返回。 */
-var PASTE_TYPES=[["words","单词表"],["trans","翻译原文"],["essay","作文题目"],
-  ["reading","阅读文章和题目"],["long","长难句"],["grammar","语法题"]];
+var PASTE_TYPES=[["words","单词表"]]; /* v40.37 统一导入区拆分：这里只留单词表，其余类型在各自功能区拍照 */
 function pasteTypeLabel(id){ var t=PASTE_TYPES.filter(function(x){return x[0]===id;})[0]; return t?t[1]:"单词表"; }
 function pasteTokens(text){
   var m=String(text||"").toLowerCase().match(/[a-z]+(?:['’][a-z]+)?|\d+(?:\.\d+)?|[\u4e00-\u9fff]/g);
@@ -6460,7 +6459,7 @@ function pasteOrganize(){
   var raw=pasteRaw.trim();
   if(!raw){ toast("先粘贴识别文本"); return; }
   if(pasteBusy)return;
-  var owner=me, ownerRoom=room, ownerGen=roomGen, type=pasteType, chunks=pasteChunks(raw,3200), out=[], warns=[];
+  var owner=me, ownerRoom=room, ownerGen=roomGen, type="words", chunks=pasteChunks(raw,3200), out=[], warns=[];
   pasteBusy=true; pasteErr=""; pasteWarn=""; pasteProgress="AI 整理中 0/"+chunks.length; importOpen=true; render();
   function step(i){
     if(i>=chunks.length){
@@ -6562,6 +6561,7 @@ function ocrTargetCur(target){
   if(target==="importText")return importTextDraft||"";
   if(target.indexOf("write-")===0)return writeDraft[me+":"+target.slice(6)]||"";
   if(target.indexOf("trans-")===0)return transDraft[me+":"+target.slice(6)]||"";
+  if(target.indexOf("examOcr-")===0)return examOcrDraft[target.slice(8)]||"";
   return "";
 }
 function ocrApplyToTarget(target,text){
@@ -6578,6 +6578,7 @@ function ocrApplyToTarget(target,text){
   else if(target==="importText")importTextDraft=next;
   else if(target.indexOf("write-")===0){ var wid=target.slice(6); writeDraft[me+":"+wid]=next; draftSaveSoon(me,"write",wid,{text:next}); }
   else if(target.indexOf("trans-")===0){ var tid=target.slice(6); transDraft[me+":"+tid]=next; draftSaveSoon(me,"trans",tid,{text:next}); }
+  else if(target.indexOf("examOcr-")===0)examOcrDraft[target.slice(8)]=next;
   var el=document.getElementById(target);
   if(el){ el.value=next;
     if(target==="essayText"){ var wc=$("essayWordCount"); if(wc)wc.textContent=essayWords(next);
@@ -6645,16 +6646,15 @@ function ocrRecognize(file,target){
   });
 }
 function pasteHtml(){
+  pasteType="words";
   var words=pasteType==="words"&&pasteReady?parseImportText(pasteEdited):[];
   var busy=pasteBusy||ocrBusy;
-  var h='<h3 style="margin-top:16px">📋 拍照 / 粘贴识别文本导入</h3>'+
-    '<p class="muted small">拍照或选相册图片直接识别，也可以粘贴文字。识别结果先填入原文框核对，AI 只分段整理、不改写原文；点确认才导入，未经确认不写库。</p>'+
+  var h=''+'<h3 style="margin-top:16px">📋 拍照 / 粘贴单词表导入</h3>'+
+    '<p class="muted small">拍单词表或选相册图片直接识别，也可以粘贴文字。识别结果先填入原文框核对，AI 只分段整理、不改写原文；点确认才导入，未经确认不写库。翻译、作文、阅读、长难句、语法请到课程对应功能区拍照。</p>'+
     '<div class="row" style="margin-top:10px">'+
     '<label class="btn sm grow" style="cursor:pointer;text-align:center'+(busy?";opacity:.5;pointer-events:none":"")+'">📷 拍照识别<input type="file" id="ocrCamera" accept="image/*" capture="environment" class="hidden" '+(busy?"disabled":"")+"></label>"+
     '<label class="btn sm line grow" style="cursor:pointer;text-align:center'+(busy?";opacity:.5;pointer-events:none":"")+'">🖼 相册选图<input type="file" id="ocrFile" accept="image/*" class="hidden" '+(busy?"disabled":"")+"></label></div>"+
-    '<div class="chips" role="tablist" aria-label="导入类型">'+PASTE_TYPES.map(function(t){
-      return '<button class="chip sel-chip'+(pasteType===t[0]?" on":"")+'" data-act="paste-type" data-id="'+t[0]+'" aria-pressed="'+(pasteType===t[0])+'">'+t[1]+"</button>";
-    }).join("")+"</div>"+
+
     '<label class="fl" for="pasteRaw">① 原始粘贴文本（始终保留，可对照）</label>'+
     '<textarea id="pasteRaw" maxlength="20000" placeholder="拍照识别结果会出现在这里，也可以直接粘贴文字…" style="min-height:110px">'+esc(pasteRaw)+"</textarea>"+
     '<div class="row" style="margin-top:10px">'+
@@ -8468,7 +8468,7 @@ var EXAM_WRITE=[
  {id:"write-big",kind:"大作文（议论文）",min:140,max:180,score:15,
   prompt:"【AI原创练习题·非真题】Directions: The following chart shows how college students in a survey spend their spare time in 2021 and 2025. Write an essay of about 150 words based on the chart. In your writing, you should: 1) describe the chart; 2) give your comments. 图表数据（占比）：手机娱乐 2021年 35% → 2025年 48%；阅读 22% → 15%；运动 18% → 21%；其他 25% → 16%。",
   expr:[["As is shown in the chart,...","如图表所示……"],["The proportion of ... rose/fell from ... to ...","……的比例从……升/降到……"],["By contrast,...","相比之下……"],["This trend may be attributed to...","这一趋势可能归因于……"],["In conclusion,...","总之……"]]}];
-var writeDraft={}, transDraft={}, examShow={};
+var writeDraft={}, transDraft={}, examShow={}, examOcrDraft={};
 function examWrongList(p){
   var out=[];
   function pushWrong(from,q,r){
@@ -8482,6 +8482,23 @@ function examWrongList(p){
   EXAM_READING.quiz.forEach(function(q,i){ var r=recGet("examRecords",EXAM_READING.id+"-"+i,p);
     if(r&&r.v!==q.answer)pushWrong("阅读理解",q,r); });
   return out;
+}
+
+/* v40.37 阅读/长难句/语法各自拍照入口：识别填入本区输入框，一键带去 AI 老师讲解 */
+var EXAM_OCR_KINDS={
+  reading:{title:"📷 拍阅读文章和题目",hint:"拍阅读文章或题目，识别后点「让 AI 老师讲解」，带过去逐题讲思路（不写入题库）。",
+    prompt:"这是我拍的考研英语阅读文章和题目（OCR 识别，可能有个别错字，请结合上下文理解）。请：1) 概括文章主旨；2) 逐题给出答案和定位依据；3) 讲清干扰选项错在哪；4) 列出生词。\n\n"},
+  long:{title:"📷 拍长难句",hint:"拍长难句，识别后点「让 AI 老师讲解」，带过去拆主干和成分。",
+    prompt:"这是我拍的英语长难句（OCR 识别，可能有个别错字）。请：1) 找句子主干（主谓宾）；2) 逐层标出从句和修饰成分修饰谁；3) 给出通顺的中文翻译；4) 列出生词。\n\n"},
+  grammar:{title:"📷 拍语法题",hint:"拍语法题，识别后点「让 AI 老师讲解」，带过去逐题讲考点（不写入题库）。",
+    prompt:"这是我拍的英语语法题（OCR 识别，可能有个别错字）。请逐题：1) 给出答案；2) 讲清考的语法点；3) 说明其他选项为什么错。\n\n"}
+};
+function examOcrHtml(kind){
+  var k=EXAM_OCR_KINDS[kind]; if(!k)return "";
+  return '<div class="card"><h2>'+k.title+'</h2><p class="muted">'+k.hint+'</p>'+
+    '<textarea id="examOcr-'+kind+'" maxlength="4000" placeholder="拍照识别结果会出现在这里，也可以直接粘贴文字…" style="min-height:90px">'+esc(examOcrDraft[kind]||"")+"</textarea>"+
+    ocrBtnsHtml("examOcr-"+kind)+
+    '<div class="row" style="margin-top:10px"><button class="btn coral grow" data-act="exam-ocr-ask" data-kind="'+kind+'">🤖 让 AI 老师讲解</button></div></div>';
 }
 function viewExam(){
   var h=centerHead()+'<div class="card">'+voiceSettingsHtml("exam")+"</div>", m=examModule;
@@ -8514,6 +8531,7 @@ function viewExam(){
       (mine.length?"":'<p class="explain">你的单词本里暂时没有考研核心分类的词，先去单词页导入六级·雅思词包。</p>')+"</div>";
   }
   else if(m==="grammar"){
+    h+=examOcrHtml("grammar");
     if(!examTopic){
       h+='<div class="card"><h2>基础语法 · 10 个知识点</h2><p class="muted">从词性到特殊句式，每讲含讲解、例句和 2 道练习，错题自动记录。讲解与练习为辅助材料，非真题。</p>'+
         EXAM_GRAMMAR.map(function(g,i){
@@ -8530,6 +8548,7 @@ function viewExam(){
     }
   }
   else if(m==="long"){
+    h+=examOcrHtml("long");
     h+='<div class="card"><h2>长难句分析</h2><p class="muted">先自己找主干，再展开分析核对，最后做小测。AI 原创例句，属辅助练习，非真题。</p>'+
       EXAM_LONG.map(function(L,i){
         var show=examShow[L.id];
@@ -8542,6 +8561,7 @@ function viewExam(){
       }).join("")+"</div>";
   }
   else if(m==="reading"){
+    h+=examOcrHtml("reading");
     var R=EXAM_READING, showZh=examShow[R.id+"-zh"], showVocab=examShow[R.id+"-vocab"];
     h+='<div class="card"><h2>阅读理解</h2><p><b>'+esc(R.title)+'</b></p><p class="muted">预设短文与题目为 AI 原创辅助练习，不是历年真题，不能代替真题阅读训练。</p>'+
       '<div class="row"><button class="btn sm ghost" data-act="exam-show" data-id="'+R.id+'-zh">'+(showZh?"隐藏逐句翻译":"显示逐句翻译")+"</button>"+
@@ -9632,6 +9652,7 @@ document.addEventListener("input",function(e){
   if(e.target.id==="rpInput")rpState.draft=e.target.value;
   if(e.target.id==="aiChatInput")aiDraftChat=e.target.value;
   if(e.target.id==="dictInput")dictQ=e.target.value;
+  if(e.target.id.indexOf("examOcr-")===0)examOcrDraft[e.target.id.slice(8)]=e.target.value;
   if(e.target.id==="aiSpeakInput")aiDraftSpeak=e.target.value;
   if(e.target.id.indexOf("write-")===0){ var _wid=e.target.id.slice(6);
     writeDraft[me+":"+_wid]=e.target.value; draftSaveSoon(me,"write",_wid,{text:e.target.value}); }
@@ -11415,6 +11436,14 @@ document.addEventListener("click",function(e){
     toast(dRes2.added?("✓ "+dictRes.word+" 已加入"+NAMES[dTarget]+"单词本"):("这个词已经在"+NAMES[dTarget]+"单词本里了"));
   }
   else if(act==="course-sub"){ courseTrack="daily"; courseSub=el.getAttribute("data-sub")||""; courseMode="list"; stopSpeak(); render(); scrollTopNow(); }
+  else if(act==="exam-ocr-ask"){
+    var ek=el.getAttribute("data-kind"), etext=(examOcrDraft[ek]||"").trim();
+    var eta=$("examOcr-"+ek); if(eta)etext=eta.value.trim();
+    if(!etext){ toast("先拍照识别或粘贴文字"); return; }
+    aiDraftChat=(EXAM_OCR_KINDS[ek]?EXAM_OCR_KINDS[ek].prompt:"")+etext.slice(0,1800);
+    stopSpeak(); tab="course"; courseTrack="daily"; courseSub="ai"; courseMode="list"; render(); scrollTopNow();
+    toast("已带到 AI 老师，点发送开始讲解");
+  }
   else if(act==="exam-module"){ stopSpeak(); courseTrack="exam"; examModule=el.getAttribute("data-m")||"home"; examTopic=""; render(); scrollTopNow(); }
   else if(act==="exam-topic"){ stopSpeak(); examTopic=el.getAttribute("data-id")||""; render(); scrollTopNow(); }
   else if(act==="exam-show"){ var sid=el.getAttribute("data-id"); examShow[sid]=!examShow[sid]; render(); }
