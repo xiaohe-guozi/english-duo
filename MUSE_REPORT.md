@@ -185,3 +185,8 @@ C真机待验:iPhone发音与悬浮条位置
 - 图片前端压缩：createImageBitmap（imageOrientation from-image，失败回退普通解码；不支持时 Image+ObjectURL）→ canvas 最长边 2200 → JPEG 0.85；以 FormData{room, file:ocr.jpg} POST 新加坡项目 ocr-proxy（apikey/Authorization 用 publishable key，DeepSeek Key 在后端 Secrets，前端无 Key），超时 120s。
 - 响应兼容 {text} / {pages:[{text}]} / {data:{...}}，清理 DeepSeek OCR 的 ref/box 标记；识别文本填入①原始文本框（上限 20000 截断并提示），清空旧编辑预览，用户核对后走现有 AI 结构化整理→编辑预览→确认导入，未经确认不写库。识别中禁用拍照/整理/预览/清空/确认按钮，进度与错误在原 pasteProgress/pasteErr 位置显示；期间切换身份/房间丢弃结果。
 - 测试：JS 语法通过（2 script 块）；node 模拟 ocrExtractText 5/5（pages 拼接+标记清理、text、嵌套 data、空、null）；静态检查 ocr-proxy/FormData/room/file/capture/压缩参数齐全。实测 ocr-proxy 当前返回 404 NOT_FOUND（后端函数尚未创建，待父级在 Supabase 建 ocr-proxy 后联调）；真实拍照识别与 iPhone 真机未验证。版本号 v40.33→v40.34。未合并 main、未部署。
+
+## v40.35 OCR 全站
+- 基线 v40.34。作文批改（题目/要求/正文）、翻译批改（原文/译文）、AI 老师输入、粘贴单词框、考研预设作文与英译汉译文框均加「📷 拍照识别 / 🖼 相册选图」，复用新加坡 ocr-proxy，识别文本填入对应输入框（已有内容追加在后，按各框上限截断并提示），草稿同步持久化；状态/错误在按钮下原位显示，不重渲染丢稿；切身份/房间丢弃结果。粘贴单词框草稿改为内存保留。原导入区 OCR 流程不变。
+- 测试：JS 语法通过；node 模拟 ocrApplyToTarget 追加/填入/草稿持久化通过；ocr-proxy 实测小图 200 识别出 "Hello English learning"。iPhone 真机未验证。
+- 按用户新规自动合并部署 main。

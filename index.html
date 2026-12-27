@@ -980,7 +980,7 @@ body.vocab-focus .wrap{padding:0;max-width:none;height:100dvh;overflow:hidden}bo
 <div class="wrap">
   <div class="topbar">
     <div class="logo" aria-hidden="true"><svg viewBox="0 0 48 48" width="46" height="46" role="img" aria-label="学习的小屋"><defs><linearGradient id="logoG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b6e5d"/><stop offset="1" stop-color="#1db489"/></linearGradient></defs><rect width="48" height="48" rx="14" fill="url(#logoG)"/><path d="M10 23 L24 11 L38 23" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="19.5" r="2.3" fill="#ffd166"/><path d="M24 37 C20 34.5 15.5 34 12 34.5 V25.5 C15.5 25 20 25.5 24 28 C28 25.5 32.5 25 36 25.5 V34.5 C32.5 34 28 34.5 24 37 Z" fill="#fff"/><path d="M24 28 V37" stroke="#0e7a5f" stroke-width="1.7" stroke-linecap="round"/></svg></div>
-    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.34</div></div>
+    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.35</div></div>
     <div class="sync" id="syncBox" data-act="sync-now" title="点此立即同步 / 重试"><b id="syncState">未连接</b><span id="syncRoom"></span></div>
     <button class="theme-btn" data-act="voice-panel" aria-label="发音设置" title="发音设置">♪</button><button class="theme-btn" data-act="theme-toggle" aria-label="切换主题：深色高级风 / 浅色清爽风" title="切换深色 / 浅色"><svg class="ic-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.2 5.2l1.7 1.7M17.1 17.1l1.7 1.7M18.8 5.2l-1.7 1.7M6.9 17.1l-1.7 1.7"/></svg><svg class="ic-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 14.6A8.4 8.4 0 1 1 9.4 3.8a6.9 6.9 0 0 0 10.8 10.8z"/></svg></button>
   </div>
@@ -3175,6 +3175,7 @@ var importPreview = null, importPreviewRoom="", importPreviewGen=-1, importPrevi
 var pasteType="words", pasteRaw="", pasteEdited="", pasteReady=false, pasteRawAtPreview="",
     pasteBusy=false, pasteProgress="", pasteErr="", pasteWarn="", pasteOwner="", pasteOwnerRoom="";
 var ocrBusy=false; /* v40.34 拍照 OCR 识别中，只存内存 */
+var importTextDraft=""; /* v40.35 粘贴单词框草稿只存内存，OCR/重渲染不丢 */
 var advanceLockUntil=0;
 var wrongQueue=[], wrongFlipped=false, wrongRequeued={}, wrongTotal=0, wrongDone=0, quizWrongCounted={};
 var wrongPage=1; /* 错词本列表当前页，只存内存、不进同步数据；切换视角回第 1 页 */
@@ -6529,16 +6530,71 @@ function ocrCompressImage(file){
     }
   });
 }
-function ocrRecognize(file){
-  if(!file||ocrBusy||pasteBusy)return;
+function ocrBtnsHtml(target){
+  return '<div class="row" style="margin-top:6px">'+
+    '<label class="btn sm ghost" style="cursor:pointer">📷 拍照识别<input type="file" class="hidden ocr-input" data-ocr-target="'+target+'" accept="image/*" capture="environment"></label>'+
+    '<label class="btn sm ghost" style="cursor:pointer">🖼 相册选图<input type="file" class="hidden ocr-input" data-ocr-target="'+target+'" accept="image/*"></label></div>'+
+    '<p class="muted small ocr-status" data-ocr-status="'+target+'" style="margin:4px 0 0;display:none"></p>';
+}
+function ocrSetStatus(target,msg,isErr){
+  if(!target)return;
+  var els=document.querySelectorAll('[data-ocr-status="'+target+'"]');
+  for(var i=0;i<els.length;i++){ els[i].textContent=msg||""; els[i].style.display=msg?"":"none";
+    els[i].style.color=isErr?"var(--coral,#d95f4b)":""; }
+}
+function ocrTargetMax(target){
+  var el=document.getElementById(target);
+  if(el&&el.maxLength>0)return el.maxLength;
+  if(target==="essayTopic"||target==="essayReq")return 500;
+  if(target==="essayText"||target.indexOf("write-")===0)return 4000;
+  return 2000;
+}
+function ocrTargetCur(target){
+  var el=document.getElementById(target);
+  if(el)return el.value||"";
+  if(target==="essayTopic")return essayDraft.topic||"";
+  if(target==="essayReq")return essayDraft.req||"";
+  if(target==="essayText")return essayDraft.text||"";
+  if(target==="trgSrc")return trgDraft.src||"";
+  if(target==="trgDst")return trgDraft.dst||"";
+  if(target==="aiChatInput")return aiDraftChat||"";
+  if(target==="importText")return importTextDraft||"";
+  if(target.indexOf("write-")===0)return writeDraft[me+":"+target.slice(6)]||"";
+  if(target.indexOf("trans-")===0)return transDraft[me+":"+target.slice(6)]||"";
+  return "";
+}
+function ocrApplyToTarget(target,text){
+  var cur=ocrTargetCur(target), max=target==="importText"?20000:ocrTargetMax(target);
+  var next=cur.trim()?cur.replace(/\s+$/,"")+"\n"+text:text;
+  var truncated=next.length>max; next=next.slice(0,max);
+  if(target==="essayTopic"){ essayDraft.topic=next; essayDraftPersist(); }
+  else if(target==="essayReq"){ essayDraft.req=next; essayDraftPersist(); }
+  else if(target==="essayText"){ essayDraft.text=next; essayDraftPersist(); }
+  else if(target==="trgSrc"){ trgDraft.src=next; trgDraftPersist(); }
+  else if(target==="trgDst"){ trgDraft.dst=next; trgDraftPersist(); }
+  else if(target==="aiChatInput")aiDraftChat=next;
+  else if(target==="importText")importTextDraft=next;
+  else if(target.indexOf("write-")===0){ var wid=target.slice(6); writeDraft[me+":"+wid]=next; draftSaveSoon(me,"write",wid,{text:next}); }
+  else if(target.indexOf("trans-")===0){ var tid=target.slice(6); transDraft[me+":"+tid]=next; draftSaveSoon(me,"trans",tid,{text:next}); }
+  var el=document.getElementById(target);
+  if(el){ el.value=next;
+    if(target==="essayText"){ var wc=$("essayWordCount"); if(wc)wc.textContent=essayWords(next);
+      var wh=$("essayWordHint"); if(wh)wh.textContent=essayWordHint(essayTypeOf(essayType),essayWords(next)); } }
+  return truncated;
+}
+function ocrRecognize(file,target){
+  if(!file||ocrBusy||(target?false:pasteBusy))return;
   if(file.type&&file.type.indexOf("image/")!==0){ toast("请选择图片文件"); return; }
-  pasteSyncFromDom();
+  if(!target)pasteSyncFromDom();
   var owner=me, ownerRoom=room, ownerGen=roomGen;
-  ocrBusy=true; pasteErr=""; pasteWarn=""; pasteProgress="图片压缩中…"; importOpen=true; render();
+  ocrBusy=true;
+  if(target){ ocrSetStatus(target,"图片压缩中…"); }
+  else { pasteErr=""; pasteWarn=""; pasteProgress="图片压缩中…"; importOpen=true; render(); }
   ocrCompressImage(file).then(function(blob){
     if(owner!==me||ownerRoom!==room||ownerGen!==roomGen)throw new Error("识别期间切换了身份或房间，结果已丢弃");
-    pasteProgress="文字识别中…（约需几秒到几十秒）";
-    var pel=$("pasteProgress"); if(pel)pel.textContent=pasteProgress;
+    if(target)ocrSetStatus(target,"文字识别中…（约需几秒到几十秒）");
+    else { pasteProgress="文字识别中…（约需几秒到几十秒）";
+      var pel=$("pasteProgress"); if(pel)pel.textContent=pasteProgress; }
     var fd=new FormData();
     fd.append("room",ownerRoom);
     fd.append("file",blob,"ocr.jpg");
@@ -6559,18 +6615,31 @@ function ocrRecognize(file){
       if(e&&e.name==="AbortError")throw new Error("识别超时，请换一张更清晰/更小的图重试");
       throw e; });
   }).then(function(data){
-    ocrBusy=false; pasteProgress="";
-    if(owner!==me||ownerRoom!==room||ownerGen!==roomGen){ pasteErr="识别期间切换了身份或房间，结果已丢弃，请重新识别"; render(); return; }
+    ocrBusy=false;
+    if(owner!==me||ownerRoom!==room||ownerGen!==roomGen){
+      if(target){ ocrSetStatus(target,"识别期间切换了身份或房间，结果已丢弃，请重新识别",true); }
+      else { pasteProgress=""; pasteErr="识别期间切换了身份或房间，结果已丢弃，请重新识别"; render(); }
+      return; }
     var text=ocrExtractText(data);
-    if(!text){ pasteErr="没识别到文字，换一张更清晰、光线更好的图试试"; render(); return; }
+    if(!text){
+      if(target)ocrSetStatus(target,"没识别到文字，换一张更清晰、光线更好的图试试",true);
+      else { pasteProgress=""; pasteErr="没识别到文字，换一张更清晰、光线更好的图试试"; render(); }
+      return; }
+    if(target){
+      var cut=ocrApplyToTarget(target,text);
+      ocrSetStatus(target,"识别完成，已填入上方输入框（已有内容时追加在后面），核对后再继续"+(cut?"；过长已按输入框上限截断":""));
+      toast("识别完成，已填入"+(cut?"（过长已截断）":""));
+      return; }
+    pasteProgress="";
     var truncated=text.length>20000;
     pasteRaw=text.slice(0,20000); pasteEdited=""; pasteReady=false; pasteRawAtPreview="";
     render();
     toast("识别完成"+(truncated?"（过长已截断）":"")+"，核对原文后点「AI 结构化整理」");
   }).catch(function(e){
-    ocrBusy=false; pasteProgress="";
-    pasteErr=(e&&e.message)||"识别失败，请重试";
-    render();
+    ocrBusy=false;
+    var msg=(e&&e.message)||"识别失败，请重试";
+    if(target)ocrSetStatus(target,msg,true);
+    else { pasteProgress=""; pasteErr=msg; render(); }
   });
 }
 function pasteHtml(){
@@ -7229,7 +7298,7 @@ function viewVocab(){
        '<button class="btn sm" data-act="import-pack" data-id="'+pack.id+'">导入给'+targetLabel(importTarget)+"</button></div>";
   });
   h+='<label class="fl" for="importText">粘贴单词（一行一个）</label>'+
-     '<textarea id="importText" placeholder="abandon /əˈbændən/ v. 放弃&#10;significant /sɪɡˈnɪfɪkənt/ adj. 重要的&#10;也支持：单词,中文意思 / 单词 - 中文 / 纯英文一行一个"></textarea>'+
+     '<textarea id="importText" placeholder="abandon /əˈbændən/ v. 放弃&#10;significant /sɪɡˈnɪfɪkənt/ adj. 重要的&#10;也支持：单词,中文意思 / 单词 - 中文 / 纯英文一行一个">'+esc(importTextDraft)+"</textarea>"+ocrBtnsHtml("importText")+
      '<div class="row" style="margin-top:10px"><label class="btn sm line" style="cursor:pointer">📁 选择 .txt / .csv 文件<input type="file" id="importFile" accept=".txt,.csv,.tsv,text/plain" class="hidden"></label>'+
      '<button class="btn sm ghost" data-act="import-preview">预览解析结果</button></div>';
   if(importPreview){
@@ -8406,7 +8475,7 @@ function viewExam(){
         var _ld=draftLoad(me,"trans",T.id); var draft=_ld?_ld.text:(transDraft[me+":"+T.id]!==undefined?transDraft[me+":"+T.id]:(rec?rec.text:""));
         var covered=T.keys.filter(function(k){return draft.indexOf(k)>=0;});
         return '<div class="qcard"><p style="margin:0;font-size:16px"><b>原文 '+(i+1)+"：</b>"+esc(T.en)+"</p>"+
-          '<textarea id="trans-'+T.id+'" placeholder="写下你的译文" style="margin-top:10px">'+esc(draft)+"</textarea>"+
+          '<textarea id="trans-'+T.id+'" placeholder="写下你的译文" style="margin-top:10px">'+esc(draft)+"</textarea>"+ocrBtnsHtml("trans-"+T.id)+
           '<div class="row" style="margin-top:10px"><button class="btn coral grow" data-act="ai-translate" data-id="'+T.id+'" '+(aiBusy[aiKeyT]?"disabled":"")+">"+(aiBusy[aiKeyT]?"🤖 AI 批改中…":"🤖 AI 批改译文")+"</button>"+
           '<button class="btn grow" data-act="trans-save" data-id="'+T.id+'">保存译文并自查</button>'+
           '<button class="btn ghost" data-act="exam-show" data-id="'+T.id+'">'+(show?"收起参考":"看参考译文")+"</button>"+
@@ -8446,7 +8515,7 @@ function examWriteHtml(){
       '<p style="margin:10px 0">'+esc(W.prompt)+'</p>'+
       '<p class="muted small" style="margin:0">'+NAMES[me]+'：'+statusOf(rec)+'　·　'+NAMES[partner()]+'：'+statusOf(pa)+'</p>'+
       '<label class="fl" for="write-'+W.id+'">我的作文（'+esc(W.kind)+'）</label>'+
-      '<textarea id="write-'+W.id+'" maxlength="4000" placeholder="在这里写这篇预设题作文…" style="min-height:150px">'+esc(draft)+'</textarea>'+
+      '<textarea id="write-'+W.id+'" maxlength="4000" placeholder="在这里写这篇预设题作文…" style="min-height:150px">'+esc(draft)+'</textarea>'+ocrBtnsHtml("write-"+W.id)+
       '<div class="row" style="margin-top:10px">'+
       '<button class="btn grow" data-act="write-score" data-id="'+W.id+'">本地规则评分（兜底）</button>'+
       '<button class="btn coral grow" data-act="ai-correct" data-id="'+W.id+'" '+(aiBusy[aiKey]?"disabled":"")+'>'+(aiBusy[aiKey]?"🤖 AI 批改中…":"🤖 AI 批改这篇")+'</button>'+
@@ -8698,7 +8767,7 @@ function viewAiTeacher(){
     h+='<div class="ai-log">'+log.map(function(m,i){ return aiMsgHtml(m,i===log.length-1,true,true); }).join("")+"</div>";
   }
   h+=aiStatusHtml("chat")+
-    '<textarea id="aiChatInput" placeholder="问单词、语法、句子，或贴一句你写的英文让我改…" style="margin-top:12px;min-height:64px" maxlength="2000">'+esc(aiDraftChat)+"</textarea>"+
+    '<textarea id="aiChatInput" placeholder="问单词、语法、句子，或贴一句你写的英文让我改…" style="margin-top:12px;min-height:64px" maxlength="2000">'+esc(aiDraftChat)+"</textarea>"+ocrBtnsHtml("aiChatInput")+
     '<div class="row" style="margin-top:10px"><button class="btn coral grow" data-act="ai-send" '+(aiBusy.chat?"disabled":"")+">"+(aiBusy.chat?"🤖 AI 老师思考中…":"发送给 AI 老师")+"</button>"+
     (log.length?'<button class="btn line" data-act="ai-clear" data-key="chat">清空对话</button>':"")+"</div>"+
     '<p class="muted small">AI 回答仅供参考，重要语法点建议再对照课程讲解核对。</p></div>';
@@ -9077,11 +9146,11 @@ function essayCardHtml(){
       return '<button class="btn sm ghost" data-act="essay-preset" data-id="'+W.id+'">'+esc(W.kind)+"</button>";
     }).join("")+"</div>"+
     '<label class="fl" for="essayTopic">作文题目（可不填）</label>'+
-    '<textarea id="essayTopic" maxlength="500" placeholder="例如：图表显示大学生手机使用时间变化…（图表题写清数据，书信题写清身份对象和要点）" style="min-height:52px">'+esc(essayDraft.topic)+"</textarea>"+
+    '<textarea id="essayTopic" maxlength="500" placeholder="例如：图表显示大学生手机使用时间变化…（图表题写清数据，书信题写清身份对象和要点）" style="min-height:52px">'+esc(essayDraft.topic)+"</textarea>"+ocrBtnsHtml("essayTopic")+
     '<label class="fl" for="essayReq">写作要求（可不填）</label>'+
-    '<textarea id="essayReq" maxlength="500" placeholder="例如：约160词，表明观点并给出两个理由；或书信格式，包含称呼和结尾" style="min-height:52px">'+esc(essayDraft.req)+"</textarea>"+
+    '<textarea id="essayReq" maxlength="500" placeholder="例如：约160词，表明观点并给出两个理由；或书信格式，包含称呼和结尾" style="min-height:52px">'+esc(essayDraft.req)+"</textarea>"+ocrBtnsHtml("essayReq")+
     '<label class="fl" for="essayText">作文正文</label>'+
-    '<textarea id="essayText" maxlength="4000" placeholder="在这里输入或粘贴你的英文作文…" style="min-height:180px">'+esc(essayDraft.text)+"</textarea>"+
+    '<textarea id="essayText" maxlength="4000" placeholder="在这里输入或粘贴你的英文作文…" style="min-height:180px">'+esc(essayDraft.text)+"</textarea>"+ocrBtnsHtml("essayText")+
     '<p class="muted small" style="margin:6px 0 0">当前 <span id="essayWordCount">'+words+'</span> 词<span id="essayWordHint">'+essayWordHint(T,words)+'</span> · 正文上限 4000 字符</p>'+
     '<div class="row" style="margin-top:10px"><button class="btn coral grow" data-act="essay-grade" '+(busy?"disabled":"")+">"+(busy?"🤖 AI 批改中…":(cur&&cur.report?"↻ 重新批改":"🤖 开始批改"))+"</button>"+
     (T.min?'<button class="btn line" data-act="essay-local">本地规则评分（兜底）</button>':"")+
@@ -9286,9 +9355,9 @@ function trgCardHtml(){
       return '<button class="btn sm ghost" data-act="trg-preset" data-id="'+X.id+'">练习句 '+(i+1)+"</button>";
     }).join("")+"</div>"+
     '<label class="fl" for="trgSrc">英文原文</label>'+
-    '<textarea id="trgSrc" maxlength="2000" placeholder="在这里输入或粘贴英文原文…" style="min-height:110px">'+esc(trgDraft.src)+"</textarea>"+
+    '<textarea id="trgSrc" maxlength="2000" placeholder="在这里输入或粘贴英文原文…" style="min-height:110px">'+esc(trgDraft.src)+"</textarea>"+ocrBtnsHtml("trgSrc")+
     '<label class="fl" for="trgDst">我的中文译文</label>'+
-    '<textarea id="trgDst" maxlength="2000" placeholder="写下你的译文，先自己译完再批改…" style="min-height:110px">'+esc(trgDraft.dst)+"</textarea>"+
+    '<textarea id="trgDst" maxlength="2000" placeholder="写下你的译文，先自己译完再批改…" style="min-height:110px">'+esc(trgDraft.dst)+"</textarea>"+ocrBtnsHtml("trgDst")+
     '<p class="muted small" style="margin:6px 0 0">原文和译文各上限 2000 字符</p>'+
     '<div class="row" style="margin-top:10px"><button class="btn coral grow" data-act="trg-grade" '+(busy?"disabled":"")+">"+(busy?"🤖 AI 批改中…":(cur&&cur.report?"↻ 重新批改":"🤖 开始批改"))+"</button>"+
     '<button class="btn ghost" data-act="trg-new">练新一篇</button></div>'+
@@ -9400,6 +9469,7 @@ document.addEventListener("input",function(e){
     writeDraft[me+":"+_wid]=e.target.value; draftSaveSoon(me,"write",_wid,{text:e.target.value}); }
   if(e.target.id.indexOf("trans-")===0){ var _tid=e.target.id.slice(6);
     transDraft[me+":"+_tid]=e.target.value; draftSaveSoon(me,"trans",_tid,{text:e.target.value}); }
+  if(e.target.id==="importText")importTextDraft=e.target.value;
   if(e.target.id==="pasteRaw")pasteRaw=e.target.value;
   if(e.target.id==="pasteEdited")pasteEdited=e.target.value;
   if(e.target.id==="trgSrc"){ trgDraft.src=e.target.value; trgDraftPersist(); }
@@ -11524,6 +11594,10 @@ document.addEventListener("change",function(e){
   }
   if((e.target.id==="ocrFile"||e.target.id==="ocrCamera")&&e.target.files&&e.target.files[0]){
     var ocrF=e.target.files[0]; e.target.value=""; importOpen=true; ocrRecognize(ocrF);
+  }
+  if(e.target.classList&&e.target.classList.contains("ocr-input")&&e.target.files&&e.target.files[0]){
+    var ocrF2=e.target.files[0], ocrT=e.target.getAttribute("data-ocr-target"); e.target.value="";
+    ocrRecognize(ocrF2,ocrT);
   }
   if(e.target.id==="importFile"&&e.target.files&&e.target.files[0]){
     var file=e.target.files[0], reader=new FileReader(), fileRoom=room, fileGen=roomGen, fileMe=me;
