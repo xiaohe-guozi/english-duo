@@ -246,3 +246,9 @@ C真机待验:iPhone发音与悬浮条位置
 - 修复：spellInput 排除全局聚焦滚动；visualViewport resize/scroll 同步 --vv-h/--vv-top，拼写容器高度/偏移跟随可见区缩到键盘上方；键盘打开加 kb-open 紧凑布局（隐藏提示行、中文/音标/横线缩小、输入框贴底部操作上方）；答题区 sf-ask 不滚动、中文音标固定顶部。
 - 测试：JS 语法通过（2 script 块）；node 模拟 syncVisualViewport 键盘开（508px+kb-open）/关（844px）通过。iPhone 真机未验证。
 - 按用户新规自动合并部署 main。
+
+## v40.45 拼写排版修复
+- 基线 v40.44。原因：拼写答题中文显示整串多义项（如 acid 两行长释义），键盘弹起时把音标/发音按钮挤出 wordzone 并被输入框挡住。
+- 修复：答题与反馈中文只显示首义项（pos + firstGloss）；wordzone 改 flex:none/overflow visible 不裁切，音标行 min-height 44px、发音按钮 44px 完整可见；键盘时隐藏字母数提示行、中文 24px、输入框固定间距紧凑重排。
+- 测试：JS 语法通过（2 script 块）；node 模拟 firstGloss（acid 长释义→酸）通过。iPhone 真机未验证。
+- 按用户新规自动合并部署 main。

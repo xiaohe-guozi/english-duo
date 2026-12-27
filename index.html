@@ -1001,13 +1001,22 @@ body.kb-open .sf-ask .spell-blanks{font-size:18px;margin-top:6px;line-height:1.3
 body.kb-open .sf-ask #spellInput{margin-top:auto;padding:11px 12px}
 body.kb-open #spellCard .vf-foot{padding-bottom:10px}
 body.kb-open #spellCard .vf-head{padding-top:calc(4px + env(safe-area-inset-top,0px));padding-bottom:4px}
+/* v40.45 拼写排版：中文只显首义项；键盘时音标+发音完整可见不被输入框挡 */
+.sf-ask .vf-wordzone{flex:0 0 auto;overflow:visible}
+.sf-ask .spell-phon{min-height:44px;align-items:center}
+.sf-ask .spell-phon .wc-speak{width:44px;height:44px;flex:none}
+body.kb-open .sf-ask .vf-wordzone>p.muted:last-child{display:none}
+body.kb-open .sf-body .spell-mean{font-size:24px;line-height:1.3}
+body.kb-open .sf-ask .spell-phon{font-size:17px;margin-top:6px;min-height:44px}
+body.kb-open .sf-ask .spell-blanks{margin-top:4px}
+body.kb-open .sf-ask #spellInput{margin-top:14px}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="topbar">
     <div class="logo" aria-hidden="true"><svg viewBox="0 0 48 48" width="46" height="46" role="img" aria-label="学习的小屋"><defs><linearGradient id="logoG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b6e5d"/><stop offset="1" stop-color="#1db489"/></linearGradient></defs><rect width="48" height="48" rx="14" fill="url(#logoG)"/><path d="M10 23 L24 11 L38 23" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="19.5" r="2.3" fill="#ffd166"/><path d="M24 37 C20 34.5 15.5 34 12 34.5 V25.5 C15.5 25 20 25.5 24 28 C28 25.5 32.5 25 36 25.5 V34.5 C32.5 34 28 34.5 24 37 Z" fill="#fff"/><path d="M24 28 V37" stroke="#0e7a5f" stroke-width="1.7" stroke-linecap="round"/></svg></div>
-    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.44</div></div>
+    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.45</div></div>
     <div class="sync" id="syncBox" data-act="sync-now" title="点此立即同步 / 重试"><b id="syncState">未连接</b><span id="syncRoom"></span></div>
     <button class="theme-btn" data-act="voice-panel" aria-label="发音设置" title="发音设置">♪</button><button class="theme-btn" data-act="theme-toggle" aria-label="切换主题：深色高级风 / 浅色清爽风" title="切换深色 / 浅色"><svg class="ic-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.2 5.2l1.7 1.7M17.1 17.1l1.7 1.7M18.8 5.2l-1.7 1.7M6.9 17.1l-1.7 1.7"/></svg><svg class="ic-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 14.6A8.4 8.4 0 1 1 9.4 3.8a6.9 6.9 0 0 0 10.8 10.8z"/></svg></button>
   </div>
@@ -5321,7 +5330,7 @@ function spellQuizHtml(){
     var blanks=item.word.split("").map(function(c){ return /[A-Za-z]/.test(c)?"_":c===" "?"&nbsp;&nbsp;":esc(c); }).join(" ");
     var letterCount=item.word.replace(/[^A-Za-z]/g,"").length;
     h+='<p class="muted small">看中文和音标，拼出英文（大小写不敏感）</p>'+
-       (lines.length?lines.slice(0,3).map(function(l){ return '<div class="spell-mean">'+(l.pos?'<span class="pos">'+esc(l.pos)+'</span>':"")+esc(l.text)+'</div>'; }).join("")
+       (lines.length?lines.slice(0,1).map(function(l){ return '<div class="spell-mean">'+(l.pos?'<span class="pos">'+esc(l.pos)+'</span>':"")+esc(firstGloss(item.meaning))+'</div>'; }).join("")
                     :'<div class="spell-mean">（没填中文意思，听发音拼）</div>')+
        '<div class="spell-phon">'+(item.phonetic?'<span>'+esc(item.phonetic)+'</span>':"")+
        '<button class="wc-speak" data-act="speak" data-text="'+esc(item.word)+'" data-accent="'+cardAccent+'" aria-label="听发音">'+SPK+'</button></div>'+
@@ -5337,7 +5346,7 @@ function spellQuizHtml(){
        '<div class="spell-word-big">'+esc(item.word)+'</div>'+
        '<div class="spell-phon">'+(item.phonetic?'<span>'+esc(item.phonetic)+'</span>':"")+
        '<button class="wc-speak" data-act="speak" data-text="'+esc(item.word)+'" data-accent="'+cardAccent+'" aria-label="听发音">'+SPK+'</button>'+
-       '<span style="font-size:15px">'+esc(normPos(item.meaning||""))+'</span></div>'+
+       '<span style="font-size:15px">'+esc(firstGloss(item.meaning))+'</span></div>'+
        (last.ok?"":'<p class="muted" style="margin-top:8px">'+(last.input?'你写的是 <b>'+esc(last.input)+'</b>。':"")+'正确拼写是 <b>'+esc(item.word)+'</b>，已进错词本，记得复习。</p>')+
        '<div class="row" style="margin-top:12px"><button class="btn grow" data-act="spell-next">'+(q.idx+1<q.list.length?"下一词":"看成绩")+'</button>'+
        '<button class="btn line" data-act="spell-exit">退出练习</button></div>';
@@ -5374,7 +5383,7 @@ function spellFocusHtml(p){
         var blanks=item.word.split("").map(function(c){ return /[A-Za-z]/.test(c)?"_":c===" "?"&nbsp;&nbsp;":esc(c); }).join(" ");
         var letterCount=item.word.replace(/[^A-Za-z]/g,"").length;
         body='<div class="vf-wordzone"><p class="muted small">看中文和音标，拼出英文（大小写不敏感）</p>'+
-          (lines.length?lines.slice(0,3).map(function(l){ return '<div class="spell-mean">'+(l.pos?'<span class="pos">'+esc(l.pos)+'</span>':"")+esc(l.text)+'</div>'; }).join("")
+          (lines.length?lines.slice(0,1).map(function(l){ return '<div class="spell-mean">'+(l.pos?'<span class="pos">'+esc(l.pos)+'</span>':"")+esc(firstGloss(item.meaning))+'</div>'; }).join("")
                        :'<div class="spell-mean">（没填中文意思，听发音拼）</div>')+
           '<div class="spell-phon">'+(item.phonetic?'<span>'+esc(item.phonetic)+'</span>':"")+
           '<button class="wc-speak" data-act="speak" data-text="'+esc(item.word)+'" data-accent="'+cardAccent+'" aria-label="听发音">'+SPK+'</button></div>'+
@@ -5389,7 +5398,7 @@ function spellFocusHtml(p){
           '<div class="spell-word-big">'+esc(item.word)+'</div>'+
           '<div class="spell-phon">'+(item.phonetic?'<span>'+esc(item.phonetic)+'</span>':"")+
           '<button class="wc-speak" data-act="speak" data-text="'+esc(item.word)+'" data-accent="'+cardAccent+'" aria-label="听发音">'+SPK+'</button>'+
-          '<span style="font-size:15px">'+esc(normPos(item.meaning||""))+'</span></div>'+
+          '<span style="font-size:15px">'+esc(firstGloss(item.meaning))+'</span></div>'+
           (last.ok?"":'<p class="muted" style="margin-top:10px;text-align:center">'+(last.input?'你写的是 <b>'+esc(last.input)+'</b>。':"")+'正确拼写是 <b>'+esc(item.word)+'</b>，已进错词本，记得复习。</p>')+'</div>';
         foot='<div class="sf-footrow"><button class="lineb" data-act="spell-exit">退出练习</button>'+
              '<button class="next" data-act="spell-next">'+(q.idx+1<q.list.length?"下一词":"看成绩")+'</button></div>';
@@ -6933,7 +6942,7 @@ function render(){
       }
     }catch(e){}
   }
-  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.44";
+  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.45";
   document.body.classList.toggle("vocab-study",tab==="vocab"); /* v40.3 单词页一屏布局作用域，离开即恢复 */
   if(tab!=="vocab"){vocabFocusExited=false;vocabFocusActive=false;wrongFocusActive=false;spellFocusActive=false;document.body.classList.remove("vocab-focus");}
   renderNav(); renderBanner();
