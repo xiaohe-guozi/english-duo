@@ -980,7 +980,7 @@ body.vocab-focus .wrap{padding:0;max-width:none;height:100dvh;overflow:hidden}bo
 <div class="wrap">
   <div class="topbar">
     <div class="logo" aria-hidden="true"><svg viewBox="0 0 48 48" width="46" height="46" role="img" aria-label="学习的小屋"><defs><linearGradient id="logoG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b6e5d"/><stop offset="1" stop-color="#1db489"/></linearGradient></defs><rect width="48" height="48" rx="14" fill="url(#logoG)"/><path d="M10 23 L24 11 L38 23" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="19.5" r="2.3" fill="#ffd166"/><path d="M24 37 C20 34.5 15.5 34 12 34.5 V25.5 C15.5 25 20 25.5 24 28 C28 25.5 32.5 25 36 25.5 V34.5 C32.5 34 28 34.5 24 37 Z" fill="#fff"/><path d="M24 28 V37" stroke="#0e7a5f" stroke-width="1.7" stroke-linecap="round"/></svg></div>
-    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.37</div></div>
+    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.38</div></div>
     <div class="sync" id="syncBox" data-act="sync-now" title="点此立即同步 / 重试"><b id="syncState">未连接</b><span id="syncRoom"></span></div>
     <button class="theme-btn" data-act="voice-panel" aria-label="发音设置" title="发音设置">♪</button><button class="theme-btn" data-act="theme-toggle" aria-label="切换主题：深色高级风 / 浅色清爽风" title="切换深色 / 浅色"><svg class="ic-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.2 5.2l1.7 1.7M17.1 17.1l1.7 1.7M18.8 5.2l-1.7 1.7M6.9 17.1l-1.7 1.7"/></svg><svg class="ic-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 14.6A8.4 8.4 0 1 1 9.4 3.8a6.9 6.9 0 0 0 10.8 10.8z"/></svg></button>
   </div>
@@ -9147,7 +9147,7 @@ var ESSAY_TYPES=[
  {id:"free",label:"自由主题作文",short:"自由主题",score:100,min:0,max:0,exam:0,sec:"切题与表达核查",
   hint:"自己定题目自由写，按 100 分制 AI 估分。",
   bands:"",focus:"自由主题：有自定题目时检查是否扣题、观点是否展开；重点看表达准确自然、结构清楚。"}];
-var essayType="big", essayDraft={topic:"",req:"",text:""}, essayDraftFor="";
+var essayType="big", essayDraft={topic:"",req:"",text:"",chart:null}, essayDraftFor="";
 var essayHistOpen=false, essayViewId="", essayLastPayload=null, essayLocalMsg="";
 function essayTypeOf(id){ return ESSAY_TYPES.filter(function(t){return t.id===id;})[0]||ESSAY_TYPES[0]; }
 function essayWordHint(T,n){
@@ -9162,14 +9162,14 @@ function essayLoadDraft(){
   var last=draftLoad(me,"essay","__last");
   var local=last&&last.type?draftLoad(me,"essay",essayTypeOf(last.type).id):null;
   if(local){ essayType=essayTypeOf(last.type).id;
-    essayDraft={topic:local.topic||"",req:local.req||"",text:local.text||""}; return; }
+    essayDraft={topic:local.topic||"",req:local.req||"",text:local.text||"",chart:local.chart||null}; return; }
   var cur=recGet("aiRecords","essay:current");
   if(cur){ essayType=essayTypeOf(cur.type).id;
-    essayDraft={topic:cur.topic||"",req:cur.req||"",text:cur.text||""}; }
-  else essayDraft={topic:"",req:"",text:""};
+    essayDraft={topic:cur.topic||"",req:cur.req||"",text:cur.text||"",chart:cur.chart||null}; }
+  else essayDraft={topic:"",req:"",text:"",chart:null};
 }
 function essayDraftPersist(){
-  draftSaveSoon(me,"essay",essayType,{topic:essayDraft.topic,req:essayDraft.req,text:essayDraft.text});
+  draftSaveSoon(me,"essay",essayType,{topic:essayDraft.topic,req:essayDraft.req,text:essayDraft.text,chart:essayDraft.chart||null});
   draftSaveSoon(me,"essay","__last",{type:essayType});
 }
 /* v40.37 AI 出题：按考研英语二大纲用 DeepSeek 生成练习题（AI 原创、非真题），
@@ -9199,11 +9199,83 @@ function essayGenPrompt(type,theme,avoid){
     "本次情境："+theme+"。题目用英文 Directions 形式写：交代写作者身份（Li Hua 或 Student Union 等）、写作对象、目的和2–3个必答要点，文体（书信/通知等）明确，格式要求（如称呼、署名、标题）写进要求里。题目正文控制在120词以内。";
   return common+"\n题型：考研英语二大作文（图表作文，满分15分，约150词）。本次图表主题："+theme+"。"+
     "题目用英文 Directions 形式写：说明图表内容，要求 1) describe the chart 2) give your comments。"+
-    "必须给出具体图表数据：用文字列出两个年份或3–4个类别的百分比/数量，数据自洽（占比合计约100%）、趋势有升有降便于评论，数据行单独成行方便学生看清。题目正文控制在200词以内。";
+    "必须给出具体图表数据：用文字列出两个年份或3–4个类别的百分比/数量，数据自洽（占比合计约100%）、趋势有升有降便于评论，数据行单独成行方便学生看清。题目正文控制在200词以内。"+
+    "\n在【要求】之后再输出【图表数据】一节，严格按格式（数值只写数字不带百分号，3–5个类别，两个年份用柱状图、单年占比用饼图，数据必须与题目文字完全一致）：\n【图表数据】\n标题：（图表英文标题）\n类型：柱状图\n系列：2021,2025\n数据：类别英文名 | 35 | 48\n数据：类别英文名 | 22 | 15";
+}
+function essayChartParse(sec){
+  if(!sec)return null;
+  var title="",type="bar",series=[],items=[];
+  String(sec).split(/\n/).forEach(function(line){
+    line=line.trim(); if(!line)return;
+    var m;
+    if(m=line.match(/^标题[:：]\s*(.+)$/))title=m[1].trim();
+    else if(m=line.match(/^类型[:：]\s*(.+)$/))type=/饼/.test(m[1])?"pie":"bar";
+    else if(m=line.match(/^系列[:：]\s*(.+)$/))series=m[1].split(/[,，、]/).map(function(x){return x.trim();}).filter(Boolean);
+    else if(m=line.match(/^数据[:：]\s*(.+)$/)){
+      var parts=m[1].split("|").map(function(x){return x.trim();});
+      var vals=parts.slice(1).map(function(x){return parseFloat(x);}).filter(function(x){return isFinite(x)&&x>=0;});
+      if(parts[0]&&vals.length)items.push({label:parts[0].slice(0,40),values:vals});
+    }
+  });
+  if(items.length<2)return null;
+  var n=Math.max.apply(null,items.map(function(i){return i.values.length;}));
+  if(type==="pie"||n===1){ type="pie"; items=items.map(function(i){return {label:i.label,values:[i.values[0]]};}); series=["占比"]; }
+  else{ items=items.map(function(i){ while(i.values.length<n)i.values.push(0); return i; });
+    while(series.length<n)series.push("系列"+(series.length+1)); series=series.slice(0,n); }
+  return {title:title.slice(0,80),type:type,unit:"%",series:series,items:items.slice(0,6)};
+}
+function essayChartFromTopic(topic){
+  var s=String(topic||""), items=[], years=null, m;
+  var re=/([^\s；;：:，,。]{2,14})\s*(\d{4})年?\s*(\d+(?:\.\d+)?)%\s*(?:→|->|到|升至|降至)\s*(?:(\d{4})年?\s*)?(\d+(?:\.\d+)?)%/g;
+  while((m=re.exec(s))!==null){ years=[m[2],m[4]||"后来"]; items.push({label:m[1],values:[parseFloat(m[3]),parseFloat(m[5])]}); }
+  if(items.length<2){ items=[]; var reA=/([^\s；;：:，,。]{2,14})\s*(?:\d{4}年?\s*)?(\d+(?:\.\d+)?)%\s*(?:→|->)\s*(?:\d{4}年?\s*)?(\d+(?:\.\d+)?)%/g;
+    while((m=reA.exec(s))!==null)items.push({label:m[1],values:[parseFloat(m[2]),parseFloat(m[3])]});
+    if(items.length>=2)return {title:"",type:"bar",unit:"%",series:years||["之前","后来"],items:items.slice(0,6)}; }
+  if(items.length>=2)return {title:"",type:"bar",unit:"%",series:years,items:items.slice(0,6)};
+  items=[]; var re2=/([^\s；;：:，,。]{2,14})\s*(\d+(?:\.\d+)?)%/g;
+  while((m=re2.exec(s))!==null)items.push({label:m[1],values:[parseFloat(m[2])]});
+  var sum=items.reduce(function(a,i){return a+i.values[0];},0);
+  if(items.length>=3&&sum>=80&&sum<=120)return {title:"",type:"pie",unit:"%",series:["占比"],items:items.slice(0,6)};
+  return null;
+}
+function essayChartHtml(chart){
+  if(!chart||!chart.items||chart.items.length<2)return "";
+  var colors=["#0f766e","#f97316","#2563eb","#db2777","#65a30d","#7c3aed"];
+  var h='<div class="essay-chart" style="margin:10px 0;padding:12px;border:1px solid var(--line,#ddd);border-radius:14px">';
+  if(chart.title)h+='<div style="font-weight:700;text-align:center;margin-bottom:6px">'+esc(chart.title)+"</div>";
+  if(chart.type==="pie"){
+    var total=chart.items.reduce(function(a,i){return a+i.values[0];},0)||1, ang=-90, paths="";
+    chart.items.forEach(function(it,i){
+      var sweep=it.values[0]/total*360, a1=ang*Math.PI/180, a2=(ang+sweep)*Math.PI/180;
+      var x1=160+110*Math.cos(a1),y1=140+110*Math.sin(a1),x2=160+110*Math.cos(a2),y2=140+110*Math.sin(a2);
+      paths+='<path d="M160 140 L'+x1.toFixed(1)+" "+y1.toFixed(1)+" A110 110 0 "+(sweep>180?1:0)+" 1 "+x2.toFixed(1)+" "+y2.toFixed(1)+' Z" fill="'+colors[i%6]+'" stroke="#fff" stroke-width="2"/>';
+      ang+=sweep;
+    });
+    h+='<svg viewBox="0 0 320 280" style="width:100%;max-width:340px;display:block;margin:0 auto" role="img" aria-label="饼图">'+paths+"</svg>";
+  }else{
+    var max=0; chart.items.forEach(function(i){i.values.forEach(function(v){if(v>max)max=v;});}); max=max||1;
+    var W=640,H=340,base=280,top=30,gw=(W-70)/chart.items.length,bw=Math.min(42,(gw-16)/chart.series.length),svg="";
+    svg+='<line x1="45" y1="'+base+'" x2="'+(W-15)+'" y2="'+base+'" stroke="#999"/>';
+    chart.items.forEach(function(it,gi){
+      it.values.forEach(function(v,si){
+        var bh=(base-top)*v/max, x=55+gi*gw+si*bw, y=base-bh;
+        svg+='<rect x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+(bw-3)+'" height="'+bh.toFixed(1)+'" rx="3" fill="'+colors[si%6]+'"/>';
+        svg+='<text x="'+(x+bw/2-1).toFixed(1)+'" y="'+(y-5).toFixed(1)+'" font-size="14" text-anchor="middle" fill="currentColor">'+v+"%</text>";
+      });
+      svg+='<text x="'+(55+gi*gw+gw/2-5).toFixed(1)+'" y="'+(base+22)+'" font-size="15" text-anchor="middle" fill="currentColor">'+esc(it.label)+"</text>";
+    });
+    h+='<svg viewBox="0 0 '+W+" "+H+'" style="width:100%;display:block" role="img" aria-label="柱状图">'+svg+"</svg>";
+  }
+  var legend=chart.type==="pie"?chart.items.map(function(it,i){return '<span style="margin-right:12px"><span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:'+colors[i%6]+'"></span> '+esc(it.label)+" "+it.values[0]+"%</span>";}).join("")
+    :chart.series.map(function(sname,i){return '<span style="margin-right:12px"><span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:'+colors[i%6]+'"></span> '+esc(sname)+"</span>";}).join("");
+  return h+'<div style="text-align:center;font-size:14px;margin-top:4px">'+legend+"</div></div>";
 }
 function essayGenParse(reply,type){
   var s=String(reply||"").replace(/\*\*/g,"").trim();
-  var ti=s.indexOf("【题目】"), ri=s.indexOf("【要求】");
+  var ti=s.indexOf("【题目】"), ri=s.indexOf("【要求】"), ci=s.indexOf("【图表数据】");
+  var chart=ci>=0?essayChartParse(s.slice(ci+6)):null;
+  if(ci>=0)s=s.slice(0,ci).trim();
+  ti=s.indexOf("【题目】"); ri=s.indexOf("【要求】");
   var topic="", req="";
   if(ti>=0&&ri>ti){ topic=s.slice(ti+4,ri).trim(); req=s.slice(ri+4).trim(); }
   else if(ti>=0){ topic=s.slice(ti+4).trim(); }
@@ -9212,7 +9284,7 @@ function essayGenParse(reply,type){
   if(topic)topic="【AI原创练习题·非真题】"+topic;
   if(!req)req=type==="small"?"约100词（本站训练110–130词），满分10分；注意应用文格式、身份对象和必答要点。":
     "约150词（本站训练140–180词），满分15分；先描述图表核心数据和趋势，再评论并给出理由。";
-  return {topic:topic.slice(0,1200),req:req.slice(0,500)};
+  return {topic:topic.slice(0,1200),req:req.slice(0,500),chart:type==="big"?(chart||essayChartFromTopic(topic)):null};
 }
 function essayGenerate(type){
   type=type==="small"?"small":"big";
@@ -9236,11 +9308,11 @@ function essayGenerate(type){
     var gen=essayGenParse(reply,type);
     if(!gen.topic||gen.topic.length<30){ aiErr.essayGen="AI 出的题不完整，再点一次换一题。"; render(); return; }
     if(ctx.owner===me&&essayDraftFor===me&&essayType===type){
-      essayDraft.topic=gen.topic; essayDraft.req=gen.req; essayDraftPersist();
+      essayDraft.topic=gen.topic; essayDraft.req=gen.req; essayDraft.chart=gen.chart||null; essayDraftPersist();
       render(); toast("✨ 新题已填好（AI原创非真题），再点一次可换题");
     }else{
       var old=draftLoad(ctx.owner,"essay",type)||{};
-      draftSave(ctx.owner,"essay",type,{topic:gen.topic,req:gen.req,text:old.text||""},ctx.room);
+      draftSave(ctx.owner,"essay",type,{topic:gen.topic,req:gen.req,text:old.text||"",chart:gen.chart||null},ctx.room);
       render();
       if(ctx.owner===me)toast("✨ "+(type==="small"?"小":"大")+"作文新题已生成，切到该类型就能看到");
     }
@@ -9333,7 +9405,8 @@ function essayCardHtml(){
     '<button class="btn sm ghost" data-act="essay-gen" data-id="big" '+(aiBusy.essayGen?"disabled":"")+">"+(aiBusy.essayGen?"🤖 出题中…":"✨ AI出大作文题")+"</button></div>"+
     (aiErr.essayGen?'<div class="ai-err">⚠️ '+esc(aiErr.essayGen)+"</div>":"")+
     '<label class="fl" for="essayTopic">作文题目（可不填）</label>'+
-    '<textarea id="essayTopic" maxlength="1200" placeholder="例如：图表显示大学生手机使用时间变化…（图表题写清数据，书信题写清身份对象和要点）" style="min-height:52px">'+esc(essayDraft.topic)+"</textarea>"+ocrBtnsHtml("essayTopic")+
+     '<textarea id="essayTopic" maxlength="1200" placeholder="例如：图表显示大学生手机使用时间变化…（图表题写清数据，书信题写清身份对象和要点）" style="min-height:52px">'+esc(essayDraft.topic)+"</textarea>"+ocrBtnsHtml("essayTopic")+
+    (essayType==="big"?essayChartHtml(essayDraft.chart||essayChartFromTopic(essayDraft.topic)):"")+
     '<label class="fl" for="essayReq">写作要求（可不填）</label>'+
     '<textarea id="essayReq" maxlength="500" placeholder="例如：约160词，表明观点并给出两个理由；或书信格式，包含称呼和结尾" style="min-height:52px">'+esc(essayDraft.req)+"</textarea>"+ocrBtnsHtml("essayReq")+
     '<label class="fl" for="essayText">作文正文</label>'+
@@ -11622,7 +11695,7 @@ document.addEventListener("click",function(e){
   else if(act==="essay-open"){ stopSpeak(); tab="course"; courseSub="essay"; courseMode="list"; render(); scrollTopNow(); }
   else if(act==="essay-type"){ essayLoadDraft(); essayType=essayTypeOf(el.getAttribute("data-id")).id;
     var _ed=draftLoad(me,"essay",essayType);
-    essayDraft=_ed?{topic:_ed.topic||"",req:_ed.req||"",text:_ed.text||""}:{topic:"",req:"",text:""};
+    essayDraft=_ed?{topic:_ed.topic||"",req:_ed.req||"",text:_ed.text||"",chart:_ed.chart||null}:{topic:"",req:"",text:"",chart:null};
     draftSaveSoon(me,"essay","__last",{type:essayType});
     essayLocalMsg=""; render(); }
   else if(act==="essay-gen"){ essayGenerate(el.getAttribute("data-id")); }
@@ -11630,7 +11703,7 @@ document.addEventListener("click",function(e){
     var Wp=EXAM_WRITE.filter(function(x){return x.id===el.getAttribute("data-id");})[0];
     if(Wp){ essayLoadDraft(); essayType=Wp.id==="write-small"?"small":"big";
       var _pd=draftLoad(me,"essay",essayType);
-      essayDraft=_pd?{topic:_pd.topic||"",req:_pd.req||"",text:_pd.text||""}:{topic:"",req:"",text:""};
+      essayDraft=_pd?{topic:_pd.topic||"",req:_pd.req||"",text:_pd.text||"",chart:_pd.chart||null}:{topic:"",req:"",text:"",chart:null};
       essayDraft.topic=Wp.prompt;
       essayDraft.req="建议 "+Wp.min+"–"+Wp.max+" 词，满分 "+Wp.score+" 分。";
       essayDraftPersist();
@@ -11657,11 +11730,11 @@ document.addEventListener("click",function(e){
   else if(act==="essay-load"){
     var recL=recGet("aiRecords",el.getAttribute("data-key"));
     if(recL){ essayDraftFor=me; essayType=essayTypeOf(recL.type).id;
-      essayDraft={topic:recL.topic||"",req:recL.req||"",text:recL.text||""}; essayDraftPersist();
+      essayDraft={topic:recL.topic||"",req:recL.req||"",text:recL.text||"",chart:recL.chart||null}; essayDraftPersist();
       essayLocalMsg=""; render(); scrollTopNow(); toast("已载入，改完点重新批改"); }
   }
   else if(act==="essay-new"){
-    essayDraftFor=me; essayDraft={topic:"",req:"",text:""}; draftSave(me,"essay",essayType,null); essayLocalMsg=""; delete aiErr.essay;
+    essayDraftFor=me; essayDraft={topic:"",req:"",text:"",chart:null}; draftSave(me,"essay",essayType,null); essayLocalMsg=""; delete aiErr.essay;
     render(); scrollTopNow(); toast("新作文：选类型、填题目，开始写吧");
   }
   else if(act==="essay-local"){
