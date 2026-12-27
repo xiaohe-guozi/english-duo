@@ -987,13 +987,27 @@ body.vocab-focus .wrap{padding:0;max-width:none;height:100dvh;overflow:hidden}bo
 .sf-footrow button{min-height:56px;border-radius:16px;font-size:17px;font-weight:800;padding:10px 6px}
 .sf-footrow .next{background:var(--teal);color:#fff}
 .sf-footrow .lineb{background:var(--card);color:var(--ink);border:1.5px solid var(--line)}
+/* v40.44 拼写键盘适配：容器跟随 visualViewport 可见高度/偏移，键盘弹起时整屏缩到键盘上方，
+   中文/音标区固定在顶部不被顶走；答题区不滚动，输入框贴底部操作上方 */
+#spellCard.vf{top:var(--vv-top,0px);bottom:auto;height:var(--vv-h,100dvh)}
+.sf-body.sf-ask{overflow:hidden;display:flex;flex-direction:column}
+.sf-ask .vf-wordzone{flex:0 1 auto;min-height:0;overflow:hidden;padding-top:8px}
+.sf-ask #spellInput{flex:none;margin-top:18px}
+body.kb-open .sf-ask .vf-wordzone{padding-top:2px}
+body.kb-open .sf-ask .vf-wordzone>p.muted:first-child{display:none}
+body.kb-open .sf-body .spell-mean{font-size:19px;line-height:1.35;margin-top:2px}
+body.kb-open .sf-ask .spell-phon{margin-top:4px}
+body.kb-open .sf-ask .spell-blanks{font-size:18px;margin-top:6px;line-height:1.3}
+body.kb-open .sf-ask #spellInput{margin-top:auto;padding:11px 12px}
+body.kb-open #spellCard .vf-foot{padding-bottom:10px}
+body.kb-open #spellCard .vf-head{padding-top:calc(4px + env(safe-area-inset-top,0px));padding-bottom:4px}
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="topbar">
     <div class="logo" aria-hidden="true"><svg viewBox="0 0 48 48" width="46" height="46" role="img" aria-label="学习的小屋"><defs><linearGradient id="logoG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b6e5d"/><stop offset="1" stop-color="#1db489"/></linearGradient></defs><rect width="48" height="48" rx="14" fill="url(#logoG)"/><path d="M10 23 L24 11 L38 23" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="19.5" r="2.3" fill="#ffd166"/><path d="M24 37 C20 34.5 15.5 34 12 34.5 V25.5 C15.5 25 20 25.5 24 28 C28 25.5 32.5 25 36 25.5 V34.5 C32.5 34 28 34.5 24 37 Z" fill="#fff"/><path d="M24 28 V37" stroke="#0e7a5f" stroke-width="1.7" stroke-linecap="round"/></svg></div>
-    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.43</div></div>
+    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.44</div></div>
     <div class="sync" id="syncBox" data-act="sync-now" title="点此立即同步 / 重试"><b id="syncState">未连接</b><span id="syncRoom"></span></div>
     <button class="theme-btn" data-act="voice-panel" aria-label="发音设置" title="发音设置">♪</button><button class="theme-btn" data-act="theme-toggle" aria-label="切换主题：深色高级风 / 浅色清爽风" title="切换深色 / 浅色"><svg class="ic-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.2 5.2l1.7 1.7M17.1 17.1l1.7 1.7M18.8 5.2l-1.7 1.7M6.9 17.1l-1.7 1.7"/></svg><svg class="ic-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 14.6A8.4 8.4 0 1 1 9.4 3.8a6.9 6.9 0 0 0 10.8 10.8z"/></svg></button>
   </div>
@@ -5405,7 +5419,7 @@ function spellFocusHtml(p){
     }
   }
   return '<div class="vf" id="spellCard"><div class="vf-head">'+head+'</div>'+
-    '<div class="vf-body sf-body">'+body+'</div>'+
+    '<div class="vf-body sf-body'+(q&&q.owner===p&&q.phase==="ask"?" sf-ask":"")+'">'+body+'</div>'+
     '<div class="vf-foot">'+foot+'</div></div>';
 }
 function focusSpellInput(){
@@ -6919,7 +6933,7 @@ function render(){
       }
     }catch(e){}
   }
-  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.43";
+  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.44";
   document.body.classList.toggle("vocab-study",tab==="vocab"); /* v40.3 单词页一屏布局作用域，离开即恢复 */
   if(tab!=="vocab"){vocabFocusExited=false;vocabFocusActive=false;wrongFocusActive=false;spellFocusActive=false;document.body.classList.remove("vocab-focus");}
   renderNav(); renderBanner();
@@ -12063,11 +12077,24 @@ document.addEventListener("change",function(e){
 window.addEventListener("online",function(){ if(dirty)doSave(); else pollRemote(0); });
 /* v39.3 只对需键盘输入的文本框/文本域做聚焦滚动，日期/文件/复选/单选等控件不滚动；
    延迟执行前确认焦点仍在原输入框，快速切换时不滚错位置 */
-document.addEventListener("focusin",function(e){ var t=e.target; if(!t)return;
+document.addEventListener("focusin",function(e){ var t=e.target; if(!t||t.id==="spellInput")return; /* v40.44 拼写框不自动居中滚动，否则中文意思被顶没 */
   var textTypes={text:1,search:1,email:1,tel:1,url:1,password:1,number:1};
   if(t.tagName==="TEXTAREA"||(t.tagName==="INPUT"&&textTypes[String(t.type||"text").toLowerCase()])){
     setTimeout(function(){ if(document.activeElement!==t)return; try{t.scrollIntoView({block:"center",behavior:"smooth"});}catch(err){} },320);
   } });
+/* v40.44 visualViewport 适配：键盘弹起时把可见高度/偏移写进 CSS 变量，
+   拼写专注容器随之缩到键盘上方，中文/音标固定可见；无 visualViewport 时回退 100dvh */
+function syncVisualViewport(){
+  var vv=window.visualViewport, root=document.documentElement;
+  if(!vv){ root.style.removeProperty("--vv-h"); root.style.removeProperty("--vv-top"); document.body.classList.remove("kb-open"); return; }
+  root.style.setProperty("--vv-h",Math.round(vv.height)+"px");
+  root.style.setProperty("--vv-top",Math.round(vv.offsetTop||0)+"px");
+  var kb=window.innerHeight-vv.height>120;
+  document.body.classList.toggle("kb-open",kb);
+  if(kb){ var b=document.querySelector(".sf-body.sf-ask"); if(b)b.scrollTop=0; }
+}
+if(window.visualViewport){ window.visualViewport.addEventListener("resize",syncVisualViewport); window.visualViewport.addEventListener("scroll",syncVisualViewport); }
+window.addEventListener("resize",syncVisualViewport); syncVisualViewport();
 function flushOnHide(){ if(room&&state){ cacheSave(); if(dirty||localVersion>syncedVersion)doSave(); } }
 document.addEventListener("visibilitychange",function(){ if(document.hidden){ stopSpeak(); flushOnHide(); } else pollRemote(0); });
 window.addEventListener("pagehide",function(){ stopSpeak(); flushOnHide(); });
