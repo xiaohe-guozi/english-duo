@@ -980,7 +980,7 @@ body.vocab-focus .wrap{padding:0;max-width:none;height:100dvh;overflow:hidden}bo
 <div class="wrap">
   <div class="topbar">
     <div class="logo" aria-hidden="true"><svg viewBox="0 0 48 48" width="46" height="46" role="img" aria-label="学习的小屋"><defs><linearGradient id="logoG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b6e5d"/><stop offset="1" stop-color="#1db489"/></linearGradient></defs><rect width="48" height="48" rx="14" fill="url(#logoG)"/><path d="M10 23 L24 11 L38 23" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="19.5" r="2.3" fill="#ffd166"/><path d="M24 37 C20 34.5 15.5 34 12 34.5 V25.5 C15.5 25 20 25.5 24 28 C28 25.5 32.5 25 36 25.5 V34.5 C32.5 34 28 34.5 24 37 Z" fill="#fff"/><path d="M24 28 V37" stroke="#0e7a5f" stroke-width="1.7" stroke-linecap="round"/></svg></div>
-    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.35</div></div>
+    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.36</div></div>
     <div class="sync" id="syncBox" data-act="sync-now" title="点此立即同步 / 重试"><b id="syncState">未连接</b><span id="syncRoom"></span></div>
     <button class="theme-btn" data-act="voice-panel" aria-label="发音设置" title="发音设置">♪</button><button class="theme-btn" data-act="theme-toggle" aria-label="切换主题：深色高级风 / 浅色清爽风" title="切换深色 / 浅色"><svg class="ic-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.2 5.2l1.7 1.7M17.1 17.1l1.7 1.7M18.8 5.2l-1.7 1.7M6.9 17.1l-1.7 1.7"/></svg><svg class="ic-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 14.6A8.4 8.4 0 1 1 9.4 3.8a6.9 6.9 0 0 0 10.8 10.8z"/></svg></button>
   </div>
@@ -8374,11 +8374,11 @@ var EXAM_TRANS=[
   checklist:["正确理解 It is widely believed that 的句式结构；可按中文表达习惯调整语态，不强制转换成主动语态","not only/but also 对应译出","deal with 译「应对」","无漏译 daily life"]}];
 var EXAM_WRITE=[
  {id:"write-small",kind:"小作文（应用文）",min:110,max:130,score:10,
-  prompt:"AI 原创题目：假设你是李华，你的英国朋友 Tom 下周来你的城市旅游。写一封邮件（训练字数约 120 词，110–130 词；这是本站练习的训练字数，不是正式考试的硬性规定）：1) 表示欢迎；2) 推荐两个景点并说明理由；3) 询问到达时间以便接站。",
+  prompt:"【AI原创练习题·非真题】Directions: Suppose you are Li Hua, a member of the Student Union. Your university is going to hold a volunteer activity to help freshmen adapt to campus life. Write a notice (about 100 words; 本站训练字数 110–130 词) to: 1) introduce the activity and its time and place; 2) explain what volunteers will do; 3) invite students to sign up and give the contact information.",
   expr:[["I am writing to...","我写信是为了……"],["I would like to recommend...","我想推荐……"],["Please let me know...","请告诉我……"],["Looking forward to your reply.","期待你的回复。"]]},
  {id:"write-big",kind:"大作文（议论文）",min:140,max:180,score:15,
-  prompt:"AI 原创题目：有人认为学英语应该以考试为目标，有人认为应该以交流为目标。写一篇约 160 词的短文：表明你的观点，给出至少两个理由，并举例说明。",
-  expr:[["In my opinion,...","在我看来……"],["First of all,... Besides,...","首先……此外……"],["For example,...","例如……"],["In conclusion,...","总之……"],["As a result,...","结果……"]]}];
+  prompt:"【AI原创练习题·非真题】Directions: The following chart shows how college students in a survey spend their spare time in 2021 and 2025. Write an essay of about 150 words based on the chart. In your writing, you should: 1) describe the chart; 2) give your comments. 图表数据（占比）：手机娱乐 2021年 35% → 2025年 48%；阅读 22% → 15%；运动 18% → 21%；其他 25% → 16%。",
+  expr:[["As is shown in the chart,...","如图表所示……"],["The proportion of ... rose/fell from ... to ...","……的比例从……升/降到……"],["By contrast,...","相比之下……"],["This trend may be attributed to...","这一趋势可能归因于……"],["In conclusion,...","总之……"]]}];
 var writeDraft={}, transDraft={}, examShow={};
 function examWrongList(p){
   var out=[];
@@ -9063,6 +9063,84 @@ function essayDraftPersist(){
   draftSaveSoon(me,"essay",essayType,{topic:essayDraft.topic,req:essayDraft.req,text:essayDraft.text});
   draftSaveSoon(me,"essay","__last",{type:essayType});
 }
+/* v40.36 AI 出题：按考研英语二大纲用 DeepSeek 生成练习题（AI 原创、非真题），
+   小作文=应用文（书信/通知等，约100词，满分10），大作文=图表作文（约150词，满分15，
+   描述图表+评论）。主题池随机抽取贴近近年命题方向（校园生活/社会热点/科技与生活/
+   绿色健康），再点一次换一题；生成结果填入题目框与要求框，正文草稿保留不覆盖。 */
+var ESSAY_GEN_THEMES={
+ small:["邀请外教参加校园文化节（邀请信）","感谢朋友在备考期间的帮助（感谢信）","为错过小组讨论道歉并提出补救（道歉信）",
+  "向学校图书馆建议延长开放时间（建议信）","投诉网购的耳机质量问题要求退换（投诉信）","通知全班参加英语演讲比赛（通知）",
+  "申请参加暑期支教志愿活动（申请信）","祝贺朋友考上研究生（祝贺信）","向留学生介绍校园的环保社团（介绍信）",
+  "询问语言培训课程的时间与费用（询问信）","邀请同学参加周末的城市徒步活动（邀请信）","通知宿舍楼停水维修安排（通知）",
+  "向老师请假并说明补交作业计划（请假信）","推荐一本好书给朋友（推荐信）","为社区老人开设智能手机课堂招募志愿者（通知）",
+  "向房东反映空调故障请求维修（投诉/请求信）","介绍你家乡的一道特色美食给外国朋友（介绍信）","邀请校友回校分享求职经验（邀请信）"],
+ big:["大学生课余时间分配变化","大学生手机使用时长与用途","大学生阅读方式（纸质书/电子书/听书）变化",
+  "大学生每周运动频率变化","大学生月消费结构变化","毕业生就业选择（考研/考公/企业/创业）变化",
+  "在线学习与线下课堂占比变化","大学生环保行为（垃圾分类/自带水杯/绿色出行）参与率",
+  "大学生睡眠时长分布变化","社交媒体使用目的占比","图书馆到馆人数与电子资源使用量变化",
+  "大学生志愿服务参与情况","大学生饮食习惯（外卖/食堂/自己做饭）变化","城市居民出行方式变化",
+  "大学生使用AI工具辅助学习的用途占比","大学生课外兼职类型占比","公众对心理健康的关注方式变化",
+  "农村/城市家庭上网设备拥有率变化"]};
+function essayGenPrompt(type,theme,avoid){
+  var common="你是考研英语二命题风格的练习题出题人。只出一道练习题，不要范文、不要提纲、不要讲解。"+
+    "题目必须是原创的，绝不能声称是历年真题或押题预测。主题贴近近年英二命题方向（校园生活、社会热点、科技与生活、绿色健康），难度适合考研英语约50分的学生。"+
+    (avoid?"上一道题是：「"+avoid+"」，新题不要与它重复或雷同。":"")+
+    "\n严格按下面格式输出，不要输出任何其他文字：\n【题目】\n（题目正文）\n【要求】\n（字数、满分与结构要求，一两句话；字数只写约数，不要编造不少于/不多于的硬性上下限）";
+  if(type==="small")return common+"\n题型：考研英语二小作文（应用文，满分10分，约100词，本站训练字数110–130词）。"+
+    "本次情境："+theme+"。题目用英文 Directions 形式写：交代写作者身份（Li Hua 或 Student Union 等）、写作对象、目的和2–3个必答要点，文体（书信/通知等）明确，格式要求（如称呼、署名、标题）写进要求里。题目正文控制在120词以内。";
+  return common+"\n题型：考研英语二大作文（图表作文，满分15分，约150词）。本次图表主题："+theme+"。"+
+    "题目用英文 Directions 形式写：说明图表内容，要求 1) describe the chart 2) give your comments。"+
+    "必须给出具体图表数据：用文字列出两个年份或3–4个类别的百分比/数量，数据自洽（占比合计约100%）、趋势有升有降便于评论，数据行单独成行方便学生看清。题目正文控制在200词以内。";
+}
+function essayGenParse(reply,type){
+  var s=String(reply||"").replace(/\*\*/g,"").trim();
+  var ti=s.indexOf("【题目】"), ri=s.indexOf("【要求】");
+  var topic="", req="";
+  if(ti>=0&&ri>ti){ topic=s.slice(ti+4,ri).trim(); req=s.slice(ri+4).trim(); }
+  else if(ti>=0){ topic=s.slice(ti+4).trim(); }
+  else topic=s;
+  topic=topic.replace(/^【AI原创练习题·非真题】\s*/,"").trim();
+  if(topic)topic="【AI原创练习题·非真题】"+topic;
+  if(!req)req=type==="small"?"约100词（本站训练110–130词），满分10分；注意应用文格式、身份对象和必答要点。":
+    "约150词（本站训练140–180词），满分15分；先描述图表核心数据和趋势，再评论并给出理由。";
+  return {topic:topic.slice(0,1200),req:req.slice(0,500)};
+}
+function essayGenerate(type){
+  type=type==="small"?"small":"big";
+  if(aiBusy.essayGen)return;
+  essayLoadDraft();
+  if(essayType===type){ /* 同步输入框现值，生成期间打的字不丢 */
+    essayDraft.topic=(($("essayTopic")||{}).value||essayDraft.topic||"");
+    essayDraft.req=(($("essayReq")||{}).value||essayDraft.req||"");
+    essayDraft.text=(($("essayText")||{}).value||essayDraft.text||"");
+    essayDraftPersist();
+  }
+  var pool=ESSAY_GEN_THEMES[type];
+  var theme=pool[Math.floor(Math.random()*pool.length)];
+  var cur=draftLoad(me,"essay",type);
+  var avoid=cur&&cur.topic?String(cur.topic).replace(/\s+/g," ").slice(0,160):"";
+  var ctx=aiNewCtx("essay:gen","essayGen");
+  delete aiErr.essayGen; aiBusy.essayGen=ctx; render();
+  aiCall("chat",[{role:"user",content:essayGenPrompt(type,theme,avoid)}],ctx).then(function(reply){
+    var ok=aiClaim(ctx); aiDoneBusy(ctx);
+    if(!ok){ render(); return; }
+    var gen=essayGenParse(reply,type);
+    if(!gen.topic||gen.topic.length<30){ aiErr.essayGen="AI 出的题不完整，再点一次换一题。"; render(); return; }
+    if(ctx.owner===me&&essayDraftFor===me&&essayType===type){
+      essayDraft.topic=gen.topic; essayDraft.req=gen.req; essayDraftPersist();
+      render(); toast("✨ 新题已填好（AI原创非真题），再点一次可换题");
+    }else{
+      var old=draftLoad(ctx.owner,"essay",type)||{};
+      draftSave(ctx.owner,"essay",type,{topic:gen.topic,req:gen.req,text:old.text||""},ctx.room);
+      render();
+      if(ctx.owner===me)toast("✨ "+(type==="small"?"小":"大")+"作文新题已生成，切到该类型就能看到");
+    }
+  }).catch(function(e){
+    aiDoneBusy(ctx);
+    if(ctx.owner===me&&ctx.room===room){ aiErr.essayGen=(e&&e.message)||"AI 出题失败，请重试"; }
+    render();
+  });
+}
 function essayRules(T,hasTopic,words){
   var exam=!!T.exam, sec=T.sec||"切题核查";
   var lines=[
@@ -9141,12 +9219,12 @@ function essayCardHtml(){
       return '<button class="chip sel-chip'+(essayType===t.id?" on":"")+'" data-act="essay-type" data-id="'+t.id+'" aria-pressed="'+(essayType===t.id)+'">'+t.short+(t.min?"（"+t.score+"分）":"")+"</button>";
     }).join("")+"</div>"+
     '<p class="muted small" style="margin:8px 0 0">'+esc(T.hint)+"</p>"+
-    '<div class="row" style="margin-top:10px"><span class="muted small">没题目？用练习题：</span>'+
-    EXAM_WRITE.map(function(W){
-      return '<button class="btn sm ghost" data-act="essay-preset" data-id="'+W.id+'">'+esc(W.kind)+"</button>";
-    }).join("")+"</div>"+
+    '<div class="row" style="margin-top:10px"><span class="muted small">没题目？AI 按英二大纲出题（原创非真题，再点换一题）：</span>'+
+    '<button class="btn sm ghost" data-act="essay-gen" data-id="small" '+(aiBusy.essayGen?"disabled":"")+">"+(aiBusy.essayGen?"🤖 出题中…":"✨ AI出小作文题")+"</button>"+
+    '<button class="btn sm ghost" data-act="essay-gen" data-id="big" '+(aiBusy.essayGen?"disabled":"")+">"+(aiBusy.essayGen?"🤖 出题中…":"✨ AI出大作文题")+"</button></div>"+
+    (aiErr.essayGen?'<div class="ai-err">⚠️ '+esc(aiErr.essayGen)+"</div>":"")+
     '<label class="fl" for="essayTopic">作文题目（可不填）</label>'+
-    '<textarea id="essayTopic" maxlength="500" placeholder="例如：图表显示大学生手机使用时间变化…（图表题写清数据，书信题写清身份对象和要点）" style="min-height:52px">'+esc(essayDraft.topic)+"</textarea>"+ocrBtnsHtml("essayTopic")+
+    '<textarea id="essayTopic" maxlength="1200" placeholder="例如：图表显示大学生手机使用时间变化…（图表题写清数据，书信题写清身份对象和要点）" style="min-height:52px">'+esc(essayDraft.topic)+"</textarea>"+ocrBtnsHtml("essayTopic")+
     '<label class="fl" for="essayReq">写作要求（可不填）</label>'+
     '<textarea id="essayReq" maxlength="500" placeholder="例如：约160词，表明观点并给出两个理由；或书信格式，包含称呼和结尾" style="min-height:52px">'+esc(essayDraft.req)+"</textarea>"+ocrBtnsHtml("essayReq")+
     '<label class="fl" for="essayText">作文正文</label>'+
@@ -11413,6 +11491,7 @@ document.addEventListener("click",function(e){
     essayDraft=_ed?{topic:_ed.topic||"",req:_ed.req||"",text:_ed.text||""}:{topic:"",req:"",text:""};
     draftSaveSoon(me,"essay","__last",{type:essayType});
     essayLocalMsg=""; render(); }
+  else if(act==="essay-gen"){ essayGenerate(el.getAttribute("data-id")); }
   else if(act==="essay-preset"){
     var Wp=EXAM_WRITE.filter(function(x){return x.id===el.getAttribute("data-id");})[0];
     if(Wp){ essayLoadDraft(); essayType=Wp.id==="write-small"?"small":"big";
