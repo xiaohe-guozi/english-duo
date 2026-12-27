@@ -980,7 +980,7 @@ body.vocab-focus .wrap{padding:0;max-width:none;height:100dvh;overflow:hidden}bo
 <div class="wrap">
   <div class="topbar">
     <div class="logo" aria-hidden="true"><svg viewBox="0 0 48 48" width="46" height="46" role="img" aria-label="学习的小屋"><defs><linearGradient id="logoG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b6e5d"/><stop offset="1" stop-color="#1db489"/></linearGradient></defs><rect width="48" height="48" rx="14" fill="url(#logoG)"/><path d="M10 23 L24 11 L38 23" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="19.5" r="2.3" fill="#ffd166"/><path d="M24 37 C20 34.5 15.5 34 12 34.5 V25.5 C15.5 25 20 25.5 24 28 C28 25.5 32.5 25 36 25.5 V34.5 C32.5 34 28 34.5 24 37 Z" fill="#fff"/><path d="M24 28 V37" stroke="#0e7a5f" stroke-width="1.7" stroke-linecap="round"/></svg></div>
-    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.38</div></div>
+    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.39</div></div>
     <div class="sync" id="syncBox" data-act="sync-now" title="点此立即同步 / 重试"><b id="syncState">未连接</b><span id="syncRoom"></span></div>
     <button class="theme-btn" data-act="voice-panel" aria-label="发音设置" title="发音设置">♪</button><button class="theme-btn" data-act="theme-toggle" aria-label="切换主题：深色高级风 / 浅色清爽风" title="切换深色 / 浅色"><svg class="ic-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.2 5.2l1.7 1.7M17.1 17.1l1.7 1.7M18.8 5.2l-1.7 1.7M6.9 17.1l-1.7 1.7"/></svg><svg class="ic-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 14.6A8.4 8.4 0 1 1 9.4 3.8a6.9 6.9 0 0 0 10.8 10.8z"/></svg></button>
   </div>
@@ -7968,6 +7968,7 @@ function dictHtml(){
   return '<div style="margin-top:12px"><div class="row" style="gap:8px">'+
     '<input id="dictInput" type="text" maxlength="500" placeholder="查单词或翻译句子（中英文都可以）" value="'+esc(dictQ)+'" '+
     'style="flex:1;min-width:0;padding:11px 14px;border-radius:14px;border:1px solid var(--line,#e5e0d8);font-size:16px;background:var(--card,#fff);color:inherit">'+
+    '<button class="btn ghost" data-act="dict-clear" title="清空输入和结果" aria-label="清空">✕ 清空</button>'+
     '<button class="btn" data-act="dict-go" '+(dictBusy?"disabled":"")+">"+(dictBusy?"查询中":"查词翻译")+"</button></div>"+
     ocrBtnsHtml("dictInput")+dictResultHtml()+"</div>";
 }
@@ -11494,6 +11495,7 @@ document.addEventListener("click",function(e){
   /* v26 课程中心 / 听力 / 口语 / 考研 */
   else if(act==="course-track"){ courseTrack=el.getAttribute("data-track")==="exam"?"exam":"daily"; courseSub=""; stopSpeak(); render(); scrollTopNow(); }
   else if(act==="dict-go"){ var di=$("dictInput"); if(di)dictQ=di.value; dictLookup(); }
+  else if(act==="dict-clear"){ dictQ=""; dictRes=null; dictErr=""; dictBusy=false; dictSeq++; render(); var dc=$("dictInput"); if(dc)dc.focus(); }
   else if(act==="dict-speak"){
     if(!dictRes)return;
     if(dictRes.word)speak(dictRes.word,cardAccent);
