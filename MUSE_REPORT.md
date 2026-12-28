@@ -296,3 +296,9 @@ C真机待验:iPhone发音与悬浮条位置
 - 追加：课程中心三个 AI 按钮（AI 英语老师/作文批改/翻译批改）点一下直接平滑滚到对应功能卡（aiTeacherCard/essayCard/trgCard，scroll-margin-top 88px 防顶栏遮挡）；此前只滚到页面顶部、功能卡在课程中心卡下方，看起来像没跳转。今日页 AI 快捷入口同走这三个处理，一并生效。
 - 测试：JS 语法通过（2 script 块）；node 模拟预生成（背词只备 vocab 前10、下一词滚动到 v1–v10、未开始复习不备错词、开始复习只备 wrong 前10、复习中不备背词、不在单词页不备、切换类别丢弃旧排队项）通过；node 核对三按钮处理分别 scrollToCard 对应卡片 id 通过。iPhone 真机未测试。
 - 按用户新规自动合并部署 main。
+
+## v40.53 听力训练 / 口语角色扮演按钮跳转
+- 基线 v40.52。问题：课程中心「听力训练」「口语角色扮演」按钮点后只滚到页面顶部，功能卡在课程中心卡下方，看起来像没跳转（与 v40.52 三个 AI 按钮同类问题）。
+- 修复：听力卡加 id=listenCard、口语卡加 id=roleplayCard，scroll-margin-top 88px 防顶栏遮挡；course-sub 处理中 sub=listen/roleplay 时 render 后 scrollToCard 平滑滚到对应卡，课程目录等其他 sub 仍滚顶。本节总结「去口语角色扮演」同走 course-sub，一并生效。功能/数据/逻辑不变。
+- 测试：见本轮交付说明（JS 语法、node 核对跳转目标）。iPhone 真机未测试。
+- 按用户新规自动合并部署 main。
