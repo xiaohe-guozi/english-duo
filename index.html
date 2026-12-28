@@ -1001,7 +1001,7 @@ body.kb-open .sf-ask .spell-blanks{font-size:18px;margin-top:6px;line-height:1.3
 body.kb-open .sf-ask #spellInput{margin-top:auto;padding:11px 12px}
 body.kb-open #spellCard .vf-foot{padding-bottom:10px}
 body.kb-open #spellCard .vf-head{padding-top:calc(4px + env(safe-area-inset-top,0px));padding-bottom:4px}
-/* v40.45 拼写排版：中文只显首义项；键盘时音标+发音完整可见不被输入框挡 */
+/* v40.46 拼写排版：中文只显首义项；键盘时音标+发音完整可见不被输入框挡 */
 .sf-ask .vf-wordzone{flex:0 0 auto;overflow:visible}
 .sf-ask .spell-phon{min-height:44px;align-items:center}
 .sf-ask .spell-phon .wc-speak{width:44px;height:44px;flex:none}
@@ -1016,7 +1016,7 @@ body.kb-open .sf-ask #spellInput{margin-top:14px}
 <div class="wrap">
   <div class="topbar">
     <div class="logo" aria-hidden="true"><svg viewBox="0 0 48 48" width="46" height="46" role="img" aria-label="学习的小屋"><defs><linearGradient id="logoG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b6e5d"/><stop offset="1" stop-color="#1db489"/></linearGradient></defs><rect width="48" height="48" rx="14" fill="url(#logoG)"/><path d="M10 23 L24 11 L38 23" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="19.5" r="2.3" fill="#ffd166"/><path d="M24 37 C20 34.5 15.5 34 12 34.5 V25.5 C15.5 25 20 25.5 24 28 C28 25.5 32.5 25 36 25.5 V34.5 C32.5 34 28 34.5 24 37 Z" fill="#fff"/><path d="M24 28 V37" stroke="#0e7a5f" stroke-width="1.7" stroke-linecap="round"/></svg></div>
-    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.45</div></div>
+    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.46</div></div>
     <div class="sync" id="syncBox" data-act="sync-now" title="点此立即同步 / 重试"><b id="syncState">未连接</b><span id="syncRoom"></span></div>
     <button class="theme-btn" data-act="voice-panel" aria-label="发音设置" title="发音设置">♪</button><button class="theme-btn" data-act="theme-toggle" aria-label="切换主题：深色高级风 / 浅色清爽风" title="切换深色 / 浅色"><svg class="ic-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.2 5.2l1.7 1.7M17.1 17.1l1.7 1.7M18.8 5.2l-1.7 1.7M6.9 17.1l-1.7 1.7"/></svg><svg class="ic-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 14.6A8.4 8.4 0 1 1 9.4 3.8a6.9 6.9 0 0 0 10.8 10.8z"/></svg></button>
   </div>
@@ -3228,7 +3228,7 @@ var speakVoiceUS=storeGet("duo:speakVoiceUS")||""; /* 美式发音人（voiceURI
 var speakVoiceGB=storeGet("duo:speakVoiceGB")||""; /* 英式发音人（voiceURI），空=自动选择，本地保存、刷新保留 */
 var speakGender="female";try{storeRemove("duo:speakGender")}catch(e){}var voiceSlots={};try{voiceSlots=JSON.parse(storeGet("duo:voiceSlots")||"{}")}catch(e){voiceSlots={}} try{delete voiceSlots["us-male"];delete voiceSlots["gb-male"];storeSet("duo:voiceSlots",JSON.stringify(voiceSlots))}catch(e){} function slotKey(){return cardAccent+"-female"} var roleVoiceA=""; /* 角色 A 发音人（对话 A / 角色扮演中你），空=跟随当前口音设置 */
 var roleVoiceB=""; /* 角色 B 发音人（对话 B / 角色扮演对方），空=跟随当前口音设置 */
-var autoSpeak=storeGet("duo:autoSpeak")==="1"; /* 自动发音开关：背单词卡与错词复习卡共用，本地保存、默认关，不进同步数据 */
+var autoSpeak=storeGet("duo:autoSpeak")==="1"; /* 自动发音开关：背单词/错词复习/拼写共用，本地保存、默认关，不进同步数据 */
 var autoSpeakReady=false; /* 本次打开页面后须先有用户点击（开开关/切词/开始复习）才自动朗读，避开浏览器自动播放限制 */
 var ttsVoice=storeGet("duo:ttsVoice")==="tide"?"tide":"stella"; /* v40.33 DeepSeek TTS 音色：stella 女声（默认）/ tide 男声，本地保存、不进同步 */
 var speakRateMode=["slow","fast"].indexOf(storeGet("duo:speakRate2"))>=0?storeGet("duo:speakRate2"):"normal"; /* 发音语速三档 slow慢/normal正常（默认，合成 0.9）/fast快：换新键让旧版存的「慢」不再沿用，默认回到正常档；本地保存、不进同步数据 */
@@ -4779,7 +4779,7 @@ function autoSpeakBtn(where){
     var on=cardAccent===o[0];
     return '<button class="chip auto-speak sel-chip'+(on?" on":"")+'" data-act="speak-accent-set" data-accent="'+o[0]+'" aria-pressed="'+on+'" aria-label="'+o[1]+'发音'+(on?"，当前生效":"")+'">'+o[1]+"</button>";
   }).join("");
-  return '<button class="chip auto-speak'+(autoSpeak?" on":"")+'" data-act="auto-speak" data-where="'+where+'" aria-pressed="'+autoSpeak+'" aria-label="自动发音开关（'+(where==="wrong"?"错词复习":"背单词")+'），当前'+(autoSpeak?"开":"关")+'，开启后切到新单词自动朗读">'+SPK+' 自动发音 '+(autoSpeak?"开":"关")+"</button>"+
+  return '<button class="chip auto-speak'+(autoSpeak?" on":"")+'" data-act="auto-speak" data-where="'+where+'" aria-pressed="'+autoSpeak+'" aria-label="自动发音开关（'+(where==="wrong"?"错词复习":where==="spell"?"拼写练习":"背单词")+'），当前'+(autoSpeak?"开":"关")+'，开启后切到新单词自动朗读">'+SPK+' 自动发音 '+(autoSpeak?"开":"关")+"</button>"+
     accentBtns+
     '<button class="chip auto-speak" data-act="speak-rate" data-where="'+where+'" aria-label="发音语速，当前'+speakRateLabel(speakRateMode)+'，点按在慢速、正常、稍快之间切换">语速 '+speakRateLabel(speakRateMode)+"</button>"+
     '';
@@ -5333,7 +5333,7 @@ function spellQuizHtml(){
        (lines.length?lines.slice(0,1).map(function(l){ return '<div class="spell-mean">'+(l.pos?'<span class="pos">'+esc(l.pos)+'</span>':"")+esc(firstGloss(item.meaning))+'</div>'; }).join("")
                     :'<div class="spell-mean">（没填中文意思，听发音拼）</div>')+
        '<div class="spell-phon">'+(item.phonetic?'<span>'+esc(item.phonetic)+'</span>':"")+
-       '<button class="wc-speak" data-act="speak" data-text="'+esc(item.word)+'" data-accent="'+cardAccent+'" aria-label="听发音">'+SPK+'</button></div>'+
+       '<button class="wc-speak" data-act="speak" data-text="'+esc(item.word)+'" data-accent="'+cardAccent+'" data-keep-focus="1" aria-label="听发音（键盘不收起）">'+SPK+'</button></div>'+
        '<div class="spell-blanks" aria-hidden="true">'+blanks+'</div>'+
        '<p class="muted small">共 '+letterCount+' 个字母</p>'+
        '<input id="spellInput" value="'+esc(q.draft||"")+'" placeholder="输入英文拼写" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="输入英文拼写">'+
@@ -5345,7 +5345,7 @@ function spellQuizHtml(){
     h+='<p class="result-line '+(last.ok?"ok":"bad")+'" style="margin-top:4px">'+(last.ok?"✓ 拼对了！":last.gaveUp?"没关系，记住这个拼写":"✕ 拼错了")+'</p>'+
        '<div class="spell-word-big">'+esc(item.word)+'</div>'+
        '<div class="spell-phon">'+(item.phonetic?'<span>'+esc(item.phonetic)+'</span>':"")+
-       '<button class="wc-speak" data-act="speak" data-text="'+esc(item.word)+'" data-accent="'+cardAccent+'" aria-label="听发音">'+SPK+'</button>'+
+       '<button class="wc-speak" data-act="speak" data-text="'+esc(item.word)+'" data-accent="'+cardAccent+'" data-keep-focus="1" aria-label="听发音（键盘不收起）">'+SPK+'</button>'+
        '<span style="font-size:15px">'+esc(firstGloss(item.meaning))+'</span></div>'+
        (last.ok?"":'<p class="muted" style="margin-top:8px">'+(last.input?'你写的是 <b>'+esc(last.input)+'</b>。':"")+'正确拼写是 <b>'+esc(item.word)+'</b>，已进错词本，记得复习。</p>')+
        '<div class="row" style="margin-top:12px"><button class="btn grow" data-act="spell-next">'+(q.idx+1<q.list.length?"下一词":"看成绩")+'</button>'+
@@ -5363,7 +5363,7 @@ function spellFocusHtml(p){
     var done=q.phase==="done", right=q.results.filter(function(r){return r.ok;}).length, wrong=q.results.filter(function(r){return !r.ok;});
     head='<button class="vf-back" data-act="spell-focus-exit" aria-label="退出拼写专注界面，回到单词页（进度保留）">‹</button>'+
       '<div class="vf-prog"><span class="vf-count">'+(done?q.list.length:q.idx+1)+" / "+q.list.length+'</span> <span class="muted small">拼写练习 · '+NAMES[p]+" · 对 "+right+" · 错 "+wrong.length+"</span>"+
-      '<div class="bar"><i style="width:'+Math.round((done?q.list.length:q.idx)/q.list.length*100)+'%"></i></div></div>';
+      '<div class="bar"><i style="width:'+Math.round((done?q.list.length:q.idx)/q.list.length*100)+'%"></i></div></div>'+autoSpeakBtn("spell");
     if(done){
       body='<p class="muted small" style="text-align:center;margin-top:18px">拼写练习成绩</p>'+
         '<div class="spell-score">对 '+right+' 个 · 错 '+wrong.length+' 个</div>'+
@@ -5386,7 +5386,7 @@ function spellFocusHtml(p){
           (lines.length?lines.slice(0,1).map(function(l){ return '<div class="spell-mean">'+(l.pos?'<span class="pos">'+esc(l.pos)+'</span>':"")+esc(firstGloss(item.meaning))+'</div>'; }).join("")
                        :'<div class="spell-mean">（没填中文意思，听发音拼）</div>')+
           '<div class="spell-phon">'+(item.phonetic?'<span>'+esc(item.phonetic)+'</span>':"")+
-          '<button class="wc-speak" data-act="speak" data-text="'+esc(item.word)+'" data-accent="'+cardAccent+'" aria-label="听发音">'+SPK+'</button></div>'+
+          '<button class="wc-speak" data-act="speak" data-text="'+esc(item.word)+'" data-accent="'+cardAccent+'" data-keep-focus="1" aria-label="听发音（键盘不收起）">'+SPK+'</button></div>'+
           '<div class="spell-blanks" aria-hidden="true">'+blanks+'</div>'+
           '<p class="muted small">共 '+letterCount+' 个字母</p></div>'+
           '<input id="spellInput" value="'+esc(q.draft||"")+'" placeholder="输入英文拼写" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-label="输入英文拼写">';
@@ -5397,7 +5397,7 @@ function spellFocusHtml(p){
         body='<div class="vf-wordzone"><p class="result-line '+(last.ok?"ok":"bad")+'">'+(last.ok?"✓ 拼对了！":last.gaveUp?"没关系，记住这个拼写":"✕ 拼错了")+'</p>'+
           '<div class="spell-word-big">'+esc(item.word)+'</div>'+
           '<div class="spell-phon">'+(item.phonetic?'<span>'+esc(item.phonetic)+'</span>':"")+
-          '<button class="wc-speak" data-act="speak" data-text="'+esc(item.word)+'" data-accent="'+cardAccent+'" aria-label="听发音">'+SPK+'</button>'+
+          '<button class="wc-speak" data-act="speak" data-text="'+esc(item.word)+'" data-accent="'+cardAccent+'" data-keep-focus="1" aria-label="听发音（键盘不收起）">'+SPK+'</button>'+
           '<span style="font-size:15px">'+esc(firstGloss(item.meaning))+'</span></div>'+
           (last.ok?"":'<p class="muted" style="margin-top:10px;text-align:center">'+(last.input?'你写的是 <b>'+esc(last.input)+'</b>。':"")+'正确拼写是 <b>'+esc(item.word)+'</b>，已进错词本，记得复习。</p>')+'</div>';
         foot='<div class="sf-footrow"><button class="lineb" data-act="spell-exit">退出练习</button>'+
@@ -5408,7 +5408,7 @@ function spellFocusHtml(p){
     var selCount=words.filter(function(w){ return spellSel[w.word.toLowerCase()]!==false; }).length;
     head='<button class="vf-back" data-act="spell-focus-exit" aria-label="退出拼写专注界面，回到单词页">‹</button>'+
       '<div class="vf-prog"><span class="vf-count">拼写练习</span> <span class="muted small">已选 <span id="spellSelCount">'+selCount+'</span> / '+words.length+' 个</span>'+
-      '<div class="bar"><i style="width:'+(words.length?Math.round(selCount/words.length*100):0)+'%"></i></div></div>';
+      '<div class="bar"><i style="width:'+(words.length?Math.round(selCount/words.length*100):0)+'%"></i></div></div>'+autoSpeakBtn("spell");
     if(!words.length){
       body='<p class="muted" style="text-align:center;margin-top:32px">今天还没背单词或复习错词。<br>先去背几个，学过的词会自动出现在这里。</p>';
       foot='<div class="sf-footrow single"><button class="next" data-act="spell-close">返回单词页</button></div>';
@@ -5435,6 +5435,9 @@ function focusSpellInput(){
   var el=$("spellInput");
   if(el){ try{ el.focus({preventScroll:true}); el.setSelectionRange(el.value.length,el.value.length); }catch(e){ try{el.focus();}catch(e2){} } }
 }
+/* v40.46 拼写自动读词：进入每词（开始/下一词/重拼错词/继续）时若开关开则自动发音；
+   只从点击处理里调用，开关与背单词/错词复习共用同一本地设置 */
+function speakSpellAuto(){ if(spellQuiz&&spellQuiz.phase==="ask"&&spellQuiz.list[spellQuiz.idx]){ autoSpeakReady=true; speakAuto(spellQuiz.list[spellQuiz.idx].word); } }
 function updateSpellSelCount(){
   var words=todayWords(vocabView), n=words.filter(function(w){ return spellSel[w.word.toLowerCase()]!==false; }).length;
   var c=$("spellSelCount"); if(c)c.textContent=n;
@@ -6942,7 +6945,7 @@ function render(){
       }
     }catch(e){}
   }
-  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.45";
+  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.46";
   document.body.classList.toggle("vocab-study",tab==="vocab"); /* v40.3 单词页一屏布局作用域，离开即恢复 */
   if(tab!=="vocab"){vocabFocusExited=false;vocabFocusActive=false;wrongFocusActive=false;spellFocusActive=false;document.body.classList.remove("vocab-focus");}
   renderNav(); renderBanner();
@@ -11134,6 +11137,7 @@ document.addEventListener("click",function(e){
     if(autoSpeak){
       var where=el.getAttribute("data-where");
       var curAuto=where==="wrong"?(wrongQueue[0]?state.wrong[vocabView][wrongQueue[0]]:null)
+                                 :where==="spell"?(spellQuiz&&spellQuiz.list[spellQuiz.idx]?spellQuiz.list[spellQuiz.idx]:null)
                                  :(queue[0]?wordById(vocabView,queue[0]):null);
       if(curAuto)speakAuto(curAuto.word);
       toast("自动发音已开，切到新单词会自动朗读");
@@ -11141,6 +11145,7 @@ document.addEventListener("click",function(e){
       stopSpeak();
       toast("自动发音已关，点喇叭仍可手动发音");
     }
+    if(el.getAttribute("data-where")==="spell"&&spellQuiz&&spellQuiz.phase==="ask")focusSpellInput(); /* v40.46 开关重渲染后把焦点还给拼写框，键盘不撤 */
   }
   else if(act==="speak-rate"){
     var whereR=el.getAttribute("data-where");
@@ -11170,7 +11175,7 @@ document.addEventListener("click",function(e){
     if(!guardOwn(vocabView))return;
     spellOpen=true; spellQuiz=null; spellFocusActive=true; render();
   }
-  else if(act==="spell-focus-enter"){ if(!guardOwn(vocabView))return; spellFocusActive=true; render(); if(spellQuiz&&spellQuiz.phase==="ask")focusSpellInput(); }
+  else if(act==="spell-focus-enter"){ if(!guardOwn(vocabView))return; spellFocusActive=true; render(); if(spellQuiz&&spellQuiz.phase==="ask"){ focusSpellInput(); speakSpellAuto(); } }
   else if(act==="spell-focus-exit"){ spellFocusActive=false; keepScrollOnce=true; render(); }
   else if(act==="spell-skip"){
     /* 暂时不拼写：直接结束，今天不再提示；入口卡还在，想拼随时进 */
@@ -11192,7 +11197,7 @@ document.addEventListener("click",function(e){
     for(var si=chosen.length-1;si>0;si--){ var sj=Math.floor(Math.random()*(si+1)), stmp=chosen[si]; chosen[si]=chosen[sj]; chosen[sj]=stmp; }
     spellQuiz={owner:vocabView,list:chosen,idx:0,phase:"ask",draft:"",results:[]}; spellFocusActive=true;
     spellDismiss(vocabView); /* 已去拼写，完成提示今天不再重复出现 */
-    render(); focusSpellInput();
+    render(); focusSpellInput(); speakSpellAuto();
   }
   else if(act==="spell-check"||act==="spell-giveup"){
     if(!spellQuiz||spellQuiz.phase!=="ask"||spellQuiz.results.length>spellQuiz.idx)return; /* v38.2 每词只计分一次 */
@@ -11213,14 +11218,14 @@ document.addEventListener("click",function(e){
     if(spellQuiz.idx>=spellQuiz.list.length)spellQuiz.phase="done";
     else { spellQuiz.phase="ask"; spellQuiz.draft=""; }
     render();
-    if(spellQuiz.phase==="ask")focusSpellInput();
+    if(spellQuiz.phase==="ask"){ focusSpellInput(); speakSpellAuto(); }
   }
   else if(act==="spell-retry-wrong"){
     if(!spellQuiz)return;
     var retry=spellQuiz.results.filter(function(r){ return !r.ok; }).map(function(r){ return {word:r.word,phonetic:r.phonetic,meaning:r.meaning,srcs:[]}; });
     if(!retry.length)return;
     spellQuiz={owner:spellQuiz.owner,list:retry,idx:0,phase:"ask",draft:"",results:[]}; spellFocusActive=true;
-    render(); focusSpellInput();
+    render(); focusSpellInput(); speakSpellAuto();
   }
   else if(act==="spell-reselect"){
     spellQuiz=null; spellOpen=true; spellFocusActive=true; render();
@@ -12086,6 +12091,12 @@ document.addEventListener("change",function(e){
 window.addEventListener("online",function(){ if(dirty)doSave(); else pollRemote(0); });
 /* v39.3 只对需键盘输入的文本框/文本域做聚焦滚动，日期/文件/复选/单选等控件不滚动；
    延迟执行前确认焦点仍在原输入框，快速切换时不滚错位置 */
+/* v40.46 点拼写发音/自动发音开关时阻止默认失焦：输入框保持焦点，键盘不撤下去；
+   只拦 pointerdown/mousedown 的默认行为，click 照常触发发音与开关 */
+["pointerdown","mousedown"].forEach(function(ev){ document.addEventListener(ev,function(e){
+  var b=(e.target&&e.target.closest)?e.target.closest('[data-keep-focus="1"],[data-act="auto-speak"][data-where="spell"]'):null;
+  if(b&&$("spellInput")&&document.activeElement===$("spellInput"))e.preventDefault();
+}); });
 document.addEventListener("focusin",function(e){ var t=e.target; if(!t||t.id==="spellInput")return; /* v40.44 拼写框不自动居中滚动，否则中文意思被顶没 */
   var textTypes={text:1,search:1,email:1,tel:1,url:1,password:1,number:1};
   if(t.tagName==="TEXTAREA"||(t.tagName==="INPUT"&&textTypes[String(t.type||"text").toLowerCase()])){
