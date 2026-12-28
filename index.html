@@ -714,6 +714,8 @@ details.manage .manage-body{margin-top:10px;display:flex;flex-wrap:wrap;gap:8px;
 .rec-panel{margin-top:14px;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px}
 .rec-panel .rec-line{font-size:16.5px;font-weight:700;margin:8px 0 2px}
 .rec-panel audio{width:100%;margin-top:10px}
+.rec-level{height:8px;background:var(--line);border-radius:99px;overflow:hidden;flex:1 1 110px;min-width:90px;align-self:center}
+.rec-level i{display:block;height:100%;width:0;background:var(--teal);border-radius:99px;transition:width .08s linear}
 .rec-dot{display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--bad);margin-right:6px;animation:recpulse 1s infinite}
 @keyframes recpulse{50%{opacity:.25}}
 @media(prefers-reduced-motion:reduce){.rec-dot{animation:none}}
@@ -1022,7 +1024,7 @@ body.kb-open .sf-ask .vf-wordzone>p.muted:last-child{display:block;font-size:12p
 <div class="wrap">
   <div class="topbar">
     <div class="logo" aria-hidden="true"><svg viewBox="0 0 48 48" width="46" height="46" role="img" aria-label="学习的小屋"><defs><linearGradient id="logoG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b6e5d"/><stop offset="1" stop-color="#1db489"/></linearGradient></defs><rect width="48" height="48" rx="14" fill="url(#logoG)"/><path d="M10 23 L24 11 L38 23" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="19.5" r="2.3" fill="#ffd166"/><path d="M24 37 C20 34.5 15.5 34 12 34.5 V25.5 C15.5 25 20 25.5 24 28 C28 25.5 32.5 25 36 25.5 V34.5 C32.5 34 28 34.5 24 37 Z" fill="#fff"/><path d="M24 28 V37" stroke="#0e7a5f" stroke-width="1.7" stroke-linecap="round"/></svg></div>
-    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.53</div></div>
+    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.54</div></div>
     <div class="sync" id="syncBox" data-act="sync-now" title="点此立即同步 / 重试"><b id="syncState">未连接</b><span id="syncRoom"></span></div>
     <button class="theme-btn" data-act="voice-panel" aria-label="发音设置" title="发音设置">♪</button><button class="theme-btn" data-act="theme-toggle" aria-label="切换主题：深色高级风 / 浅色清爽风" title="切换深色 / 浅色"><svg class="ic-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.2 5.2l1.7 1.7M17.1 17.1l1.7 1.7M18.8 5.2l-1.7 1.7M6.9 17.1l-1.7 1.7"/></svg><svg class="ic-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 14.6A8.4 8.4 0 1 1 9.4 3.8a6.9 6.9 0 0 0 10.8 10.8z"/></svg></button>
   </div>
@@ -3210,7 +3212,109 @@ var courseMode = "list", courseSection = "goal", courseFilter = "all", hideMean 
 var hiddenEn = {}; /* 课程核心词逐词隐藏英文：key=课次:单词，只存内存、不进同步数据 */
 var timerState = { remain: 600, endTs: 0, running: false, iv: null };
 var recState = { lineIdx: 0, recording: false, recorder: null, chunks: [], stream: null,
-  url: "", forText: "", forIdx: -1, error: "", stopTimer: null }; /* 跟读录音只存内存，不上传、不同步 */
+  url: "", forText: "", forIdx: -1, error: "", stopTimer: null, boosted: false,
+  levelCtx: null, levelRaf: 0, levelSrc: null }; /* 跟读录音只存内存，不上传、不同步 */
+/* v40.54 跟读录音清晰度：此前 getUserMedia({audio:true}) + MediaRecorder 默认参数，
+   无自动增益、默认码率，回放 <audio> 音量上限 1，录得小声就听不清。现改为：
+   ① 采集开自动增益/降噪/回声消除、单声道、48kHz（不支持自动回退默认）；
+   ② 录制选高码率 192kbps（iOS 用 mp4、Chrome 用 opus）；
+   ③ 录完本地解码做音量归一化（按 99 分位峰值放大到接近满格、上限 16 倍、
+      80Hz 高通去低频轰鸣、软限幅防爆音）再编码 WAV 回放，失败回退原录音；
+   ④ 录音时显示实时音量条，太小/太大当场提示距离。录音仍只存内存不上传。 */
+function recMakeRecorder(stream){
+  var mimes=["audio/webm;codecs=opus","audio/mp4","audio/webm","audio/ogg;codecs=opus"], i, mt="";
+  if(typeof MediaRecorder!=="undefined"&&MediaRecorder.isTypeSupported){
+    for(i=0;i<mimes.length;i++){ try{ if(MediaRecorder.isTypeSupported(mimes[i])){ mt=mimes[i]; break; } }catch(e){} }
+  }
+  var tries=mt?[{mimeType:mt,audioBitsPerSecond:192000},{mimeType:mt},{audioBitsPerSecond:192000},{}]
+              :[{audioBitsPerSecond:192000},{}];
+  for(i=0;i<tries.length;i++){ try{ return new MediaRecorder(stream,tries[i]); }catch(e2){} }
+  return new MediaRecorder(stream);
+}
+function recEncodeWav(buffer,gain){
+  var chs=buffer.numberOfChannels, len=buffer.length, sr=buffer.sampleRate, i, c;
+  var data=[]; for(c=0;c<chs;c++)data.push(buffer.getChannelData(c));
+  var bytes=44+len*2, ab=new ArrayBuffer(bytes), v=new DataView(ab);
+  function wstr(off,str){ for(var j=0;j<str.length;j++)v.setUint8(off+j,str.charCodeAt(j)); }
+  wstr(0,"RIFF"); v.setUint32(4,bytes-8,true); wstr(8,"WAVE"); wstr(12,"fmt ");
+  v.setUint32(16,16,true); v.setUint16(20,1,true); v.setUint16(22,1,true);
+  v.setUint32(24,sr,true); v.setUint32(28,sr*2,true); v.setUint16(32,2,true); v.setUint16(34,16,true);
+  wstr(36,"data"); v.setUint32(40,len*2,true);
+  var hpA=1/(1+2*Math.PI*80/sr), hpY=0, hpX=0; /* 一阶 80Hz 高通 */
+  for(i=0;i<len;i++){
+    var x=0; for(c=0;c<chs;c++)x+=data[c][i]; x/=chs;
+    hpY=hpA*(hpY+x-hpX); hpX=x; x=hpY*gain;
+    var ax=Math.abs(x);
+    if(ax>0.98)x=(x<0?-1:1)*(0.98+0.019*Math.tanh((ax-0.98)/0.02)); /* 软限幅 */
+    v.setInt16(44+i*2,Math.max(-32768,Math.min(32767,Math.round(x*32767))),true);
+  }
+  return new Blob([ab],{type:"audio/wav"});
+}
+function recNormalizeBlob(blob,cb){
+  var AC=window.AudioContext||window.webkitAudioContext;
+  if(!AC||!blob||!blob.size){ cb(blob,false); return; }
+  function decode(ab){
+    var ctx; try{ ctx=new AC(); }catch(e){ cb(blob,false); return; }
+    var done=false;
+    function fail(){ if(done)return; done=true; try{ctx.close();}catch(e){} cb(blob,false); }
+    try{
+      var p=ctx.decodeAudioData(ab,function(buffer){
+        if(done)return; done=true;
+        try{
+          var chs=buffer.numberOfChannels, len=buffer.length, stride=Math.max(1,Math.floor(len/200000));
+          var vals=[], i, c;
+          for(c=0;c<chs;c++){ var d=buffer.getChannelData(c);
+            for(i=0;i<len;i+=stride)vals.push(Math.abs(d[i])); }
+          vals.sort(function(a,b){return a-b;});
+          var p99=vals.length?vals[Math.min(vals.length-1,Math.floor(vals.length*0.99))]:0;
+          var gain=p99>0.001?Math.min(16,Math.max(0.5,0.92/p99)):1;
+          var out=recEncodeWav(buffer,gain);
+          try{ctx.close();}catch(e){}
+          cb(out,gain>1.3);
+        }catch(e2){ try{ctx.close();}catch(e3){} cb(blob,false); }
+      },fail);
+      if(p&&p.catch)p.catch(fail);
+    }catch(e4){ fail(); }
+  }
+  if(blob.arrayBuffer){ blob.arrayBuffer().then(decode,function(){cb(blob,false);}); }
+  else{ var fr=new FileReader();
+    fr.onload=function(){ decode(fr.result); };
+    fr.onerror=function(){ cb(blob,false); };
+    fr.readAsArrayBuffer(blob); }
+}
+function recStartLevel(stream){
+  recStopLevel();
+  var AC=window.AudioContext||window.webkitAudioContext; if(!AC)return;
+  try{
+    var ctx=new AC(); if(ctx.resume)ctx.resume();
+    var src=ctx.createMediaStreamSource(stream), an=ctx.createAnalyser();
+    an.fftSize=512; src.connect(an);
+    recState.levelCtx=ctx; recState.levelSrc=src;
+    var buf=new Float32Array(an.fftSize), started=Date.now(), recentMax=0, lastHint="";
+    function tick(){
+      if(!recState.recording)return;
+      var rms=0, i;
+      if(an.getFloatTimeDomainData){ an.getFloatTimeDomainData(buf);
+        for(i=0;i<buf.length;i++)rms+=buf[i]*buf[i]; rms=Math.sqrt(rms/buf.length); }
+      recentMax=Math.max(recentMax*0.97,rms);
+      var bar=document.getElementById("recLevelBar");
+      if(bar)bar.style.width=Math.min(100,Math.round(recentMax*320))+"%";
+      var hint=document.getElementById("recLevelHint");
+      if(hint&&Date.now()-started>1200){
+        var t=recentMax<0.02?"声音有点小，手机靠近一点（20–30cm）"
+             :recentMax>0.45?"声音有点大，稍微拿远一点":"音量刚好，继续读";
+        if(t!==lastHint||hint.textContent!==t){ lastHint=t; hint.textContent=t; }
+      }
+      recState.levelRaf=requestAnimationFrame(tick);
+    }
+    tick();
+  }catch(e){}
+}
+function recStopLevel(){
+  if(recState.levelRaf){ cancelAnimationFrame(recState.levelRaf); recState.levelRaf=0; }
+  if(recState.levelSrc){ try{recState.levelSrc.disconnect();}catch(e){} recState.levelSrc=null; }
+  if(recState.levelCtx){ try{recState.levelCtx.close();}catch(e){} recState.levelCtx=null; }
+}
 var quizAns = {};
 var reviewView = null;
 var dataView = null;
@@ -7142,7 +7246,7 @@ function render(){
       }
     }catch(e){}
   }
-  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.53";
+  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.54";
   document.body.classList.toggle("vocab-study",tab==="vocab"); /* v40.3 单词页一屏布局作用域，离开即恢复 */
   if(tab!=="vocab"){vocabFocusExited=false;vocabFocusActive=false;wrongFocusActive=false;spellFocusActive=false;document.body.classList.remove("vocab-focus");}
   renderNav(); renderBanner();
@@ -8096,7 +8200,7 @@ function courseSectionHtml(les){
     if(recState.lineIdx<0)recState.lineIdx=0;
     var recLine=les.dialogue[recState.lineIdx];
     h+='<div class="rec-panel"><b>🎙️ 跟读录音对比</b>'+
-      '<p class="muted small" style="margin:4px 0 0">选一句：先听原音，再录自己读的，回放对比语调和停顿。录音只留在这台设备本次打开期间，不上传。</p>'+
+      '<p class="muted small" style="margin:4px 0 0">选一句：先听原音，再录自己读的，回放对比语调和停顿。手机离嘴 20–30cm 正常说话即可，回放会自动调大音量。录音只留在这台设备本次打开期间，不上传。</p>'+
       '<div class="row" style="margin-top:10px"><button class="btn sm line" data-act="rec-prev" '+(recState.lineIdx<=0?"disabled":"")+'>‹ 上一句</button>'+
       '<span class="muted small">第 '+(recState.lineIdx+1)+" / "+les.dialogue.length+" 句 · "+recLine.who+" 角色（"+(recLine.who==="A"?nameA:nameB)+'）</span>'+
       '<button class="btn sm line" data-act="rec-next" '+(recState.lineIdx>=les.dialogue.length-1?"disabled":"")+'>下一句 ›</button></div>'+
@@ -8105,13 +8209,13 @@ function courseSectionHtml(les){
       '<div class="row" style="margin-top:10px">'+
       '<button class="btn sm ghost" data-act="rec-original" data-role="'+recLine.who+'" data-text="'+esc(recLine.en)+'">▶ 听原音</button>'+
       (recState.recording
-        ?'<button class="btn sm coral" data-act="rec-stop"><span class="rec-dot" aria-hidden="true"></span>停止录音</button><span class="muted small">正在录，读完点停止（最长 60 秒自动停）</span>'
+        ?'<button class="btn sm coral" data-act="rec-stop"><span class="rec-dot" aria-hidden="true"></span>停止录音</button><span class="rec-level" aria-hidden="true"><i id="recLevelBar"></i></span><span class="muted small" id="recLevelHint">正在录，读完点停止（最长 60 秒自动停）</span>'
         :'<button class="btn sm" data-act="rec-start">● 开始录音</button>')+
       "</div>"+
       (recState.error?'<p class="small" style="color:var(--bad);margin:10px 0 0">'+esc(recState.error)+"</p>":"")+
       (recState.url&&!recState.recording
-        ?'<p class="muted small" style="margin:12px 0 0">我的录音'+(recState.forIdx>=0?"（第 "+(recState.forIdx+1)+" 句）":"")+"："+esc(recState.forText)+"</p>"+
-         '<audio controls src="'+recState.url+'" aria-label="回放我的跟读录音"></audio>'+
+        ?'<p class="muted small" style="margin:12px 0 0">我的录音'+(recState.forIdx>=0?"（第 "+(recState.forIdx+1)+" 句）":"")+(recState.boosted?" · 已自动调大音量":"")+"："+esc(recState.forText)+"</p>"+
+         '<audio controls playsinline preload="auto" src="'+recState.url+'" aria-label="回放我的跟读录音"></audio>'+
          '<div class="row" style="margin-top:8px"><button class="btn sm ghost" data-act="rec-original" data-role="'+(les.dialogue[recState.forIdx]?les.dialogue[recState.forIdx].who:"")+'" data-text="'+esc(recState.forText)+'">▶ 再听原音对比</button></div>'
         :"")+
       "</div>";
@@ -11818,29 +11922,37 @@ document.addEventListener("click",function(e){
       render(); toast("当前浏览器不支持录音"); return;
     }
     stopSpeak();
-    navigator.mediaDevices.getUserMedia({audio:true}).then(function(stream){
-      recState.stream=stream; recState.chunks=[]; recState.error="";
-      var recorder;
-      try{ recorder=new MediaRecorder(stream); }
-      catch(e1){ recorder=new MediaRecorder(stream,{mimeType:"audio/mp4"}); }
+    try{ document.querySelectorAll("audio").forEach(function(a){ try{a.pause();}catch(e){} }); }catch(e0){}
+    var recConstraints={audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true,
+      channelCount:1,sampleRate:{ideal:48000}}};
+    navigator.mediaDevices.getUserMedia(recConstraints).catch(function(err){
+      if(err&&(err.name==="NotAllowedError"||err.name==="SecurityError"))throw err;
+      return navigator.mediaDevices.getUserMedia({audio:true}); /* 参数不被支持时回退默认 */
+    }).then(function(stream){
+      recState.stream=stream; recState.chunks=[]; recState.error=""; recState.boosted=false;
+      var recorder=recMakeRecorder(stream);
       recState.recorder=recorder;
       recorder.ondataavailable=function(ev){ if(ev.data&&ev.data.size)recState.chunks.push(ev.data); };
       recorder.onstop=function(){
         clearTimeout(recState.stopTimer);
-        recState.recording=false;
+        recState.recording=false; recStopLevel();
         if(recState.stream){ recState.stream.getTracks().forEach(function(tr){try{tr.stop();}catch(e){}}); recState.stream=null; }
         var blob=new Blob(recState.chunks,{type:(recorder.mimeType||"")});
-        if(recState.url){ try{URL.revokeObjectURL(recState.url);}catch(e){} }
-        recState.url=URL.createObjectURL(blob);
         recState.forText=recTarget.en; recState.forIdx=recState.lineIdx;
-        render(); toast("录好了，点播放回放，再听原音对比");
+        if(recState.url){ try{URL.revokeObjectURL(recState.url);}catch(e){} recState.url=""; }
+        render(); toast("录好了，正在调大音量…");
+        recNormalizeBlob(blob,function(out,boosted){
+          if(recState.url){ try{URL.revokeObjectURL(recState.url);}catch(e){} }
+          recState.url=URL.createObjectURL(out); recState.boosted=!!boosted;
+          render(); toast(boosted?"录好了，已自动调大音量，点播放回放":"录好了，点播放回放，再听原音对比");
+        });
       };
-      recorder.start();
+      recorder.start(250);
       recState.recording=true;
       recState.stopTimer=setTimeout(function(){
         if(recState.recording&&recState.recorder){ try{recState.recorder.stop();}catch(e){} }
       },60000);
-      render();
+      render(); recStartLevel(stream);
     }).catch(function(err){
       recState.recording=false;
       recState.error=(err&&(err.name==="NotAllowedError"||err.name==="SecurityError"))
