@@ -1021,7 +1021,7 @@ body.kb-open .sf-ask .vf-wordzone>p.muted:last-child{display:block;font-size:12p
 <div class="wrap">
   <div class="topbar">
     <div class="logo" aria-hidden="true"><svg viewBox="0 0 48 48" width="46" height="46" role="img" aria-label="学习的小屋"><defs><linearGradient id="logoG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b6e5d"/><stop offset="1" stop-color="#1db489"/></linearGradient></defs><rect width="48" height="48" rx="14" fill="url(#logoG)"/><path d="M10 23 L24 11 L38 23" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="19.5" r="2.3" fill="#ffd166"/><path d="M24 37 C20 34.5 15.5 34 12 34.5 V25.5 C15.5 25 20 25.5 24 28 C28 25.5 32.5 25 36 25.5 V34.5 C32.5 34 28 34.5 24 37 Z" fill="#fff"/><path d="M24 28 V37" stroke="#0e7a5f" stroke-width="1.7" stroke-linecap="round"/></svg></div>
-    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.49</div></div>
+    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.50</div></div>
     <div class="sync" id="syncBox" data-act="sync-now" title="点此立即同步 / 重试"><b id="syncState">未连接</b><span id="syncRoom"></span></div>
     <button class="theme-btn" data-act="voice-panel" aria-label="发音设置" title="发音设置">♪</button><button class="theme-btn" data-act="theme-toggle" aria-label="切换主题：深色高级风 / 浅色清爽风" title="切换深色 / 浅色"><svg class="ic-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.2 5.2l1.7 1.7M17.1 17.1l1.7 1.7M18.8 5.2l-1.7 1.7M6.9 17.1l-1.7 1.7"/></svg><svg class="ic-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 14.6A8.4 8.4 0 1 1 9.4 3.8a6.9 6.9 0 0 0 10.8 10.8z"/></svg></button>
   </div>
@@ -3241,7 +3241,7 @@ var speakRateMode=["slow","fast"].indexOf(storeGet("duo:speakRate2"))>=0?storeGe
    匹配不到（正是旧版男女声没效果的原因）。改由用户在语音设置里直接选这台设备
    实际有的发音人并逐个试听确认，选哪个就用哪个。 */
 var wrongHelpOpen=storeGet("duo:wrongHelp")!=="0"; /* 复习说明卡默认展开，收起后本地记住 */
-var spellOpen=false, spellSel={}, spellQuiz=null, spellLastFinished="", spellFocusActive=false, spellScope="today"; /* v40.49 拼写范围 today/past/all */ /* v40.43 拼写独立专注界面开关 */ /* 独立拼写练习（完全可选）：选词/测验状态只存内存，不进同步数据 */
+var spellOpen=false, spellSel={}, spellQuiz=null, spellLastFinished="", spellFocusActive=false, spellScope="today", spellReviewDismissed=false; /* v40.49 拼写范围 today/past/all，v40.50 加 review=刚复习的词 */ /* v40.43 拼写独立专注界面开关 */ /* 独立拼写练习（完全可选）：选词/测验状态只存内存，不进同步数据 */
 var WRONG_PAGE_SIZE=20;
 var listLimit = 20; /* v39.9 单词本默认显示 20 个，显示更多每次 +20 */
 var dailyOpen=false, importOpen=false; /* v39.9 每日新词/导入辅助区默认折叠（界面状态，不进同步） */
@@ -5300,14 +5300,18 @@ function pastWords(p){
   out.sort(function(a,b){ return (b.ts||0)-(a.ts||0)||a.word.localeCompare(b.word); });
   return out;
 }
+function reviewWords(p){ return todayWords(p).filter(function(w){ return w.srcs&&w.srcs.indexOf("错词复习")>=0; }); }
 function spellWords(p){
+  if(spellScope==="review")return reviewWords(p);
   if(spellScope==="past")return pastWords(p);
   if(spellScope==="all")return todayWords(p).concat(pastWords(p));
   return todayWords(p);
 }
 function spellScopeHtml(p){
-  var todayN=todayWords(p).length, pastN=pastWords(p).length;
-  var opts=[["today","今日单词",todayN],["past","以前单词",pastN],["all","全部",todayN+pastN]];
+  var todayN=todayWords(p).length, pastN=pastWords(p).length, reviewN=reviewWords(p).length;
+  var opts=[["today","今日单词",todayN]];
+  if(reviewN||spellScope==="review")opts.push(["review","刚复习的",reviewN]);
+  opts.push(["past","以前单词",pastN],["all","全部",todayN+pastN]);
   return '<div class="chips" style="margin:4px 0 10px" role="group" aria-label="拼写范围">'+opts.map(function(o){
     return '<button class="chip'+(spellScope===o[0]?" on":"")+'" data-act="spell-scope" data-scope="'+o[0]+'" aria-pressed="'+(spellScope===o[0])+'">'+o[1]+" "+o[2]+"</button>";
   }).join("")+"</div>";
@@ -5316,8 +5320,18 @@ function spellDismissed(p){ return storeGet("duo:spellDismiss:"+room+":"+p+":"+t
 function spellDismiss(p){ storeSet("duo:spellDismiss:"+room+":"+p+":"+todayStr(),"1"); }
 /* 背完/复习完的选择提示：去拼写 / 暂时不拼写。选了任一个今天就不再提示，入口卡仍可随时进 */
 function spellPromptHtml(p,kind){
-  if(spellOpen||spellDismissed(p))return "";
+  if(spellOpen)return "";
   if(spellLastFinished&&spellLastFinished!==kind)return "";
+  if(kind==="wrong"){
+    /* v40.50 复习后拼写入口：只拼刚复习的词，不受今日拼写提示关闭影响；点暂时不拼写只关这一次 */
+    if(spellReviewDismissed)return "";
+    var rn=reviewWords(p).length;
+    if(!rn)return "";
+    return '<div class="spell-prompt"><p>刚复习了 '+rn+' 个词，要不要拼一遍巩固？拼对才算真记住。</p>'+
+      '<div class="row"><button class="btn" data-act="spell-go-review">拼刚复习的词</button>'+
+      '<button class="btn line" data-act="spell-skip">暂时不拼写</button></div></div>';
+  }
+  if(spellDismissed(p))return "";
   var n=todayWords(p).length;
   if(!n)return "";
   return '<div class="spell-prompt"><p>今天学过的 '+n+' 个词，要不要拼一遍巩固？拼对才算真记住。</p>'+
@@ -7098,7 +7112,7 @@ function render(){
       }
     }catch(e){}
   }
-  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.49";
+  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.50";
   document.body.classList.toggle("vocab-study",tab==="vocab"); /* v40.3 单词页一屏布局作用域，离开即恢复 */
   if(tab!=="vocab"){vocabFocusExited=false;vocabFocusActive=false;wrongFocusActive=false;spellFocusActive=false;document.body.classList.remove("vocab-focus");}
   renderNav(); renderBanner();
@@ -11325,20 +11339,22 @@ document.addEventListener("click",function(e){
     storeSet("duo:wrongHelp",wrongHelpOpen?"1":"0");
     render();
   }
-  else if(act==="spell-open"||act==="spell-go"){
+  else if(act==="spell-open"||act==="spell-go"||act==="spell-go-review"){
     if(!guardOwn(vocabView))return;
     if(act==="spell-go")spellScope="today"; /* 背完当天直接拼今日单词 */
+    if(act==="spell-go-review")spellScope="review"; /* 复习后只拼刚复习的词 */
     spellOpen=true; spellQuiz=null; spellFocusActive=true; render();
   }
   else if(act==="spell-scope"){
     var sc=el.getAttribute("data-scope");
-    if(["today","past","all"].indexOf(sc)>=0){ spellScope=sc; render(); }
+    if(["today","review","past","all"].indexOf(sc)>=0){ spellScope=sc; render(); }
   }
   else if(act==="spell-focus-enter"){ if(!guardOwn(vocabView))return; spellFocusActive=true; render(); if(spellQuiz&&spellQuiz.phase==="ask"){ focusSpellInput(); speakSpellAuto(); } }
   else if(act==="spell-focus-exit"){ spellFocusActive=false; keepScrollOnce=true; render(); }
   else if(act==="spell-skip"){
-    /* 暂时不拼写：直接结束，今天不再提示；入口卡还在，想拼随时进 */
-    spellDismiss(vocabView); render();
+    /* 暂时不拼写：复习后提示只关这一次；背词后提示今天不再出现。入口卡仍可随时进 */
+    if(spellLastFinished==="wrong")spellReviewDismissed=true; else spellDismiss(vocabView);
+    render();
   }
   else if(act==="spell-close"||act==="spell-exit"){
     spellOpen=false; spellQuiz=null; spellFocusActive=false; render();
@@ -11635,7 +11651,7 @@ document.addEventListener("click",function(e){
     var wDoneId=wrongQueue.shift();
     if(wrongMasteredPending)removeWrong(vocabView,wDoneId);
     else if(wrongRequeuePending){ wrongRequeued[wDoneId]=wrongPicked||"unknown"; wrongQueue.push(wDoneId); }
-    if(!wrongQueue.length)spellLastFinished="wrong";
+    if(!wrongQueue.length){ spellLastFinished="wrong"; spellReviewDismissed=false; }
     wrongPicked=null; wrongGradeMsg=""; wrongMasteredPending=false; wrongRequeuePending=false;
     wrongFlipped=false; cardTab="col"; if(!wrongQueue.length)wrongFocusActive=false;
     saveSoon(); keepScrollOnce=true; aiExPrefetchQueue(); render();
