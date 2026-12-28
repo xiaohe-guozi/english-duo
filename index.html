@@ -1016,7 +1016,7 @@ body.kb-open .sf-ask #spellInput{margin-top:14px}
 <div class="wrap">
   <div class="topbar">
     <div class="logo" aria-hidden="true"><svg viewBox="0 0 48 48" width="46" height="46" role="img" aria-label="学习的小屋"><defs><linearGradient id="logoG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b6e5d"/><stop offset="1" stop-color="#1db489"/></linearGradient></defs><rect width="48" height="48" rx="14" fill="url(#logoG)"/><path d="M10 23 L24 11 L38 23" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="19.5" r="2.3" fill="#ffd166"/><path d="M24 37 C20 34.5 15.5 34 12 34.5 V25.5 C15.5 25 20 25.5 24 28 C28 25.5 32.5 25 36 25.5 V34.5 C32.5 34 28 34.5 24 37 Z" fill="#fff"/><path d="M24 28 V37" stroke="#0e7a5f" stroke-width="1.7" stroke-linecap="round"/></svg></div>
-    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.46</div></div>
+    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.47</div></div>
     <div class="sync" id="syncBox" data-act="sync-now" title="点此立即同步 / 重试"><b id="syncState">未连接</b><span id="syncRoom"></span></div>
     <button class="theme-btn" data-act="voice-panel" aria-label="发音设置" title="发音设置">♪</button><button class="theme-btn" data-act="theme-toggle" aria-label="切换主题：深色高级风 / 浅色清爽风" title="切换深色 / 浅色"><svg class="ic-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.2 5.2l1.7 1.7M17.1 17.1l1.7 1.7M18.8 5.2l-1.7 1.7M6.9 17.1l-1.7 1.7"/></svg><svg class="ic-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 14.6A8.4 8.4 0 1 1 9.4 3.8a6.9 6.9 0 0 0 10.8 10.8z"/></svg></button>
   </div>
@@ -3250,7 +3250,7 @@ function defaultState(){
     settings:{ dailyNew:{a:10,b:10} }, settingsTs:{a:0,b:0},
     checkins:{}, messages:[], vocab:{a:[],b:[]}, vocabDeleted:{},
     achievements:[], achDeleted:{}, reviews:{}, wrong:{a:{},b:{}}, wrongDeleted:{}, course:{}, wordPushes:[],
-    studyTime:{a:{},b:{}}, mastery:{a:{},b:{}}, examRecords:{a:{},b:{}}, listenRecords:{a:{},b:{}}, speakRecords:{a:{},b:{}}, aiRecords:{a:{},b:{}} , aiDeleted:{}, recDeleted:{} }; /* mastery=五级掌握档案（按人隔离）；学习时长（分钟，按日期）：v22 起页面活跃时累加，之前没记录、从 0 起 */
+    studyTime:{a:{},b:{}}, mastery:{a:{},b:{}}, examRecords:{a:{},b:{}}, listenRecords:{a:{},b:{}}, speakRecords:{a:{},b:{}}, aiRecords:{a:{},b:{}} , aiDeleted:{}, recDeleted:{}, aiExamples:{} }; /* mastery=五级掌握档案（按人隔离）；学习时长（分钟，按日期）：v22 起页面活跃时累加，之前没记录、从 0 起 */
 }
 /* v38.6 预设种子 ts=0：种子只是「从未设置过」时的默认值，永远不压过云端
    已修改的奖励（ts>0）或删除墓碑（ts>0）。新设备/清缓存时本地新生成的种子
@@ -3611,6 +3611,21 @@ function normalize(s){
       });
     });
   });
+  /* v40.47 AI 例句固定缓存（双人共享同步）：清洗坏条目，上限 3000 条按 ts 旧的先淘汰 */
+  if(!s.aiExamples||typeof s.aiExamples!=="object"||Array.isArray(s.aiExamples))s.aiExamples={};
+  Object.keys(s.aiExamples).forEach(function(k){
+    var e=s.aiExamples[k];
+    if(!e||typeof e!=="object"||typeof e.en!=="string"||!e.en||typeof e.zh!=="string"||!e.zh){ delete s.aiExamples[k]; return; }
+    e.en=e.en.slice(0,200); e.zh=e.zh.slice(0,200);
+    e.col=(Array.isArray(e.col)?e.col:[]).filter(function(c){return Array.isArray(c)&&c[0]&&c[1];}).slice(0,3)
+      .map(function(c){return [String(c[0]).slice(0,60),String(c[1]).slice(0,40)];});
+    if(!(typeof e.ts==="number"&&isFinite(e.ts)&&e.ts>0))e.ts=0;
+  });
+  var exKeys=Object.keys(s.aiExamples);
+  if(exKeys.length>3000){
+    exKeys.sort(function(x,y){return (s.aiExamples[y].ts||0)-(s.aiExamples[x].ts||0)||(x<y?-1:1);});
+    exKeys.slice(3000).forEach(function(k){delete s.aiExamples[k];});
+  }
   /* v37.4 清洗 AI 删除墓碑，并去掉已被墓碑覆盖的记录（本地缓存/旧版本
      数据里两者并存时，刷新也不复活）。无墓碑的历史记录原样保留。 */
   if(!s.aiDeleted||typeof s.aiDeleted!=="object"||Array.isArray(s.aiDeleted))s.aiDeleted={};
@@ -3821,6 +3836,16 @@ function mergeStates(remote, local){
       var m=!x?y:!y?x:((y.ts||0)>=(x.ts||0)?y:x);
       var tomb=out.aiDeleted[p+":"+d];
       if(!(tomb&&tomb>=(m.ts||0)))out.aiRecords[p][d]=m; }
+  });
+  /* v40.47 AI 例句合并：双人并集；同词冲突取最早生成的一份固定下来（ts 小者胜，
+     同 ts 按英文例句字典序，保证两端合并结果一致），之后不再变化。 */
+  out.aiExamples={};
+  [r.aiExamples||{},l.aiExamples||{}].forEach(function(src){
+    for(var ek in src){ var ev=src[ek], cur=out.aiExamples[ek];
+      if(!cur){ out.aiExamples[ek]=ev; continue; }
+      var evTs=ev.ts||0, curTs=cur.ts||0;
+      if(evTs&&(!curTs||evTs<curTs||(evTs===curTs&&String(ev.en)<String(cur.en))))out.aiExamples[ek]=ev;
+    }
   });
   var weeks={}; for(d in r.reviews)weeks[d]=1; for(d in l.reviews)weeks[d]=1;
   for(d in weeks){ out.reviews[d]={};
@@ -4908,12 +4933,14 @@ function resetQueue(){
   queue=buildQueue(vocabView).map(function(w){return w.id;});
   queueTotal=queue.length; queueDone=0; cardFlipped=false; requeued={};
   vocabQuiz={id:null,owner:null,options:[],picked:null,requeuePending:false}; vocabQuizRound++;
+  if(typeof aiExPrefetchQueue==="function")aiExPrefetchQueue(); /* v40.47 进入队列后台预生成例句 */
 }
 function preserveQueue(targets){
   if(targets&&targets.indexOf(vocabView)<0)return;
   var seen={}; queue.forEach(function(id){seen[id]=1;});
   var add=buildQueue(vocabView).map(function(w){return w.id;}).filter(function(id){return !seen[id];});
   queue=queue.concat(add); queueTotal=queueDone+queue.length;
+  if(typeof aiExPrefetchQueue==="function")aiExPrefetchQueue();
 }
 function wordById(p,id){ return vocabOf(p).filter(function(w){return w.id===id;})[0]||null; }
 /* 旧错词迁移：没有 stage/dueDate 的，按 knownStreak（旧版连续认识次数）与 lastWrong/ts 推算。
@@ -5712,15 +5739,54 @@ function synonymsFor(w,p){
   });
   return out;
 }
-/* v40.41 例句/搭配 AI 生成：走 ai-proxy，缓存本机，失败回退本地模板（只取首义项） */
+/* v40.41 例句/搭配 AI 生成：走 ai-proxy，失败回退本地模板（只取首义项）。
+   v40.47：生成后写入 state.aiExamples 双人同步固定缓存（最早生成者胜出、不再覆盖），
+   本机缓存仅作兜底/旧数据迁移；进入背词/复习队列时后台分批预生成后面词的例句。 */
 var AIEX_KEY="duo:aiExample:v1", aiExCache=null, aiExPending={}, aiExFailed={};
+var aiExPrefetchQ=[], aiExQueued={}, aiExPrefetching=false, aiExCooldown={};
 function aiExLoad(){ if(aiExCache)return aiExCache; aiExCache={};
   try{var r=storeGet(AIEX_KEY); if(r){var o=JSON.parse(r); if(o&&typeof o==="object")aiExCache=o;}}catch(e){} return aiExCache; }
 function aiExSave(){ var c=aiExLoad(),k=Object.keys(c);
   if(k.length>3000)k.slice(0,k.length-3000).forEach(function(x){delete c[x];});
   storeSet(AIEX_KEY,JSON.stringify(c)); }
 function aiExKey(w){ return w.word.trim().toLowerCase()+"|"+firstGloss(w.meaning); }
-function aiExGet(w){ var c=aiExLoad(),k=aiExKey(w); return c[k]||null; }
+function aiExShared(){ if(!state||typeof state!=="object")return null;
+  if(!state.aiExamples||typeof state.aiExamples!=="object"||Array.isArray(state.aiExamples))state.aiExamples={};
+  return state.aiExamples; }
+function aiExGet(w){ var k=aiExKey(w), shared=aiExShared();
+  if(shared&&shared[k])return shared[k];
+  var local=aiExLoad()[k]||null;
+  if(local&&shared){ /* 旧本机例句迁移进双人同步缓存，固定下来 */
+    shared[k]={en:local.en,zh:local.zh,col:local.col||[],ts:local.ts||Date.now()};
+    if(room)saveSoon();
+    return shared[k];
+  }
+  return local; }
+function aiExStore(k,val){
+  var shared=aiExShared();
+  if(shared&&shared[k]){ aiExLoad()[k]=shared[k]; aiExSave(); return shared[k]; } /* 已有固定版不覆盖 */
+  var entry={en:val.en,zh:val.zh,col:val.col||[],ts:Date.now()};
+  if(shared)shared[k]=entry;
+  aiExLoad()[k]=entry; aiExSave();
+  if(room)saveSoon();
+  return entry;
+}
+function aiExClean(o,w){
+  if(!o||!o.en||!o.zh||!wordFormRe(w.word).test(String(o.en)))return null;
+  var col=Array.isArray(o.col)?o.col.filter(function(c){return Array.isArray(c)&&c[0]&&c[1];}).slice(0,3)
+    .map(function(c){return [String(c[0]).slice(0,60),String(c[1]).slice(0,40)];}):[];
+  return {en:String(o.en).slice(0,200),zh:String(o.zh).slice(0,200),col:col};
+}
+function aiExMaybeRender(batchKeys){
+  /* 预生成完成时仅当当前详情正等这批例句才刷新，避免后台刷屏打断操作 */
+  try{
+    if(tab!=="vocab")return;
+    var cur=null, showing=false;
+    if(wrongPicked&&wrongQueue.length){ cur=state.wrong[vocabView][wrongQueue[0]]; showing=true; }
+    else if(vocabQuiz&&vocabQuiz.picked!==null&&queue.length){ cur=wordById(vocabView,queue[0]); showing=true; }
+    if(showing&&cur&&batchKeys.indexOf(aiExKey(cur))>=0){ keepScrollOnce=true; render(); }
+  }catch(e){}
+}
 function aiExFetch(w){
   var k=aiExKey(w);
   if(!room||aiExPending[k]||aiExFailed[k]||aiExGet(w))return;
@@ -5732,13 +5798,58 @@ function aiExFetch(w){
     "中文只用最贴合的一个义项，不要罗列多个释义。";
   aiCall("chat",[{role:"user",content:prompt}]).then(function(reply){
     var m=String(reply).match(/\{[\s\S]*\}/); if(!m)throw new Error("parse");
-    var o=JSON.parse(m[0]);
-    if(!o.en||!o.zh||!wordFormRe(w.word).test(o.en))throw new Error("bad");
-    var col=Array.isArray(o.col)?o.col.filter(function(c){return Array.isArray(c)&&c[0]&&c[1];}).slice(0,3)
-      .map(function(c){return [String(c[0]).slice(0,60),String(c[1]).slice(0,40)];}):[];
-    aiExLoad()[k]={en:String(o.en).slice(0,200),zh:String(o.zh).slice(0,200),col:col};
-    aiExSave(); delete aiExPending[k]; render();
+    var clean=aiExClean(JSON.parse(m[0]),w); if(!clean)throw new Error("bad");
+    aiExStore(k,clean); delete aiExPending[k]; aiExMaybeRender([k]);
   }).catch(function(){ delete aiExPending[k]; aiExFailed[k]=1; });
+}
+/* v40.47 批量预生成：队列前方词分批（每批 10 个）串行请求，缓存后详情直接显示。
+   已缓存/生成中/冷却中的跳过；失败不标记永久失败，60 秒后可再试。 */
+function aiExPrefetch(words){
+  if(!room||!words||!words.length)return;
+  words.forEach(function(w){
+    if(!w||!isValidWordEntry(w)||!/^[A-Za-z][A-Za-z' -]*$/.test(w.word.trim()))return;
+    var k=aiExKey(w);
+    if(aiExGet(w)||aiExPending[k]||aiExQueued[k])return;
+    if(aiExCooldown[k]&&Date.now()-aiExCooldown[k]<60000)return;
+    aiExQueued[k]=1; aiExPrefetchQ.push({word:w.word,meaning:w.meaning||"",key:k});
+  });
+  aiExPrefetchRun();
+}
+function aiExPrefetchRun(){
+  if(aiExPrefetching||!aiExPrefetchQ.length)return;
+  aiExPrefetching=true;
+  var batch=aiExPrefetchQ.splice(0,10), batchKeys=[];
+  batch.forEach(function(it){ delete aiExQueued[it.key]; aiExPending[it.key]=1; batchKeys.push(it.key); });
+  var list=batch.map(function(it,i){ return (i+1)+". "+it.word.trim()+"（释义："+String(it.meaning||"").slice(0,80)+"）"; }).join("\n");
+  var prompt="你是英语词典例句作者。为下面每个单词各写一句例句和3个常用搭配。只输出JSON数组，不要解释，顺序与单词一致：\n"+list+
+    "\n格式：[{\"word\":\"单词原样\",\"en\":\"一句自然英文例句，必须包含该词的正确词形，常用日常场景（生活/学校/工作/出行等），简单自然、口语化，10词以内\",\"zh\":\"例句的自然中文翻译\",\"col\":[[\"常用搭配英文\",\"中文\"],[\"搭配2\",\"中文\"],[\"搭配3\",\"中文\"]]}]。"+
+    "中文只用最贴合的一个义项，不要罗列多个释义。";
+  aiCall("chat",[{role:"user",content:prompt}]).then(function(reply){
+    var m=String(reply).match(/\[[\s\S]*\]/); if(!m)throw new Error("parse");
+    var arr=JSON.parse(m[0]); if(!Array.isArray(arr))throw new Error("bad");
+    var byWord={};
+    arr.forEach(function(o){ if(o&&o.word)byWord[String(o.word).trim().toLowerCase()]=o; });
+    batch.forEach(function(it){
+      var o=byWord[it.word.trim().toLowerCase()];
+      var clean=o?aiExClean(o,it):null;
+      if(clean)aiExStore(it.key,clean); else aiExCooldown[it.key]=Date.now();
+      delete aiExPending[it.key];
+    });
+    aiExMaybeRender(batchKeys);
+  }).catch(function(){
+    batch.forEach(function(it){ delete aiExPending[it.key]; aiExCooldown[it.key]=Date.now(); });
+  }).then(function(){
+    aiExPrefetching=false;
+    if(aiExPrefetchQ.length)setTimeout(aiExPrefetchRun,400);
+  });
+}
+function aiExPrefetchQueue(){
+  /* 背词队列 + 错词队列前方各预生成 24 个，详情打开时例句已备好 */
+  try{
+    if(queue&&queue.length)aiExPrefetch(queue.slice(0,24).map(function(id){return wordById(vocabView,id);}));
+    if(wrongQueue&&wrongQueue.length&&state&&state.wrong[vocabView])
+      aiExPrefetch(wrongQueue.slice(0,24).map(function(id){return state.wrong[vocabView][id];}));
+  }catch(e){}
 }
 function wordDetail(w,p){
   var ai=aiExGet(w);
@@ -6945,7 +7056,7 @@ function render(){
       }
     }catch(e){}
   }
-  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.46";
+  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.47";
   document.body.classList.toggle("vocab-study",tab==="vocab"); /* v40.3 单词页一屏布局作用域，离开即恢复 */
   if(tab!=="vocab"){vocabFocusExited=false;vocabFocusActive=false;wrongFocusActive=false;spellFocusActive=false;document.body.classList.remove("vocab-focus");}
   renderNav(); renderBanner();
@@ -11230,7 +11341,7 @@ document.addEventListener("click",function(e){
   else if(act==="spell-reselect"){
     spellQuiz=null; spellOpen=true; spellFocusActive=true; render();
   }
-  else if(act==="vocab-focus-enter"){ vocabFocusExited=false; keepScrollOnce=true; render(); }
+  else if(act==="vocab-focus-enter"){ vocabFocusExited=false; keepScrollOnce=true; aiExPrefetchQueue(); render(); }
   else if(act==="vocab-focus-exit"){ vocabFocusExited=true; vocabFocusActive=false; keepScrollOnce=true; render(); }
   else if(act==="vocab-grade"||act==="vocab-pick"||act==="vocab-answer"){
     if(!guardOwn(vocabView))return;
@@ -11285,7 +11396,7 @@ document.addEventListener("click",function(e){
     if(vocabQuiz.requeuePending){ requeued[doneId]=1; queue.push(doneId); }
     vocabQuiz={id:null,owner:null,options:[],picked:null,requeuePending:false}; vocabQuizRound++;
     if(!queue.length)spellLastFinished="vocab";
-    cardFlipped=false; cardTab="col"; keepScrollOnce=true; render();
+    cardFlipped=false; cardTab="col"; keepScrollOnce=true; aiExPrefetchQueue(); render();
     /* v40.2 下一词只换卡内内容：不 scrollIntoView、不回顶部，新词出现在原位置；
        卡内滚动区随新 DOM 回到顶部，页面滚动位置由 keepScrollOnce 精确保持 */
     if(!queue.length)toast("🎉 今天的单词背完了");
@@ -11408,6 +11519,7 @@ document.addEventListener("click",function(e){
     wrongTotal=wrongQueue.length; wrongDone=0; wrongFlipped=false; wrongRequeued={}; wrongPicked=null; wrongGradeMsg=""; wrongMasteredPending=false; wrongRequeuePending=false; cardTab="col";
     if(!wrongQueue.length){ toast("今天没有到期的错词，到日子再来"); return; }
     wrongFocusActive=true; keepScrollOnce=true;
+    aiExPrefetchQueue(); /* v40.47 复习队列例句预生成 */
     render();
     autoSpeakReady=true;
     var firstWrong=state.wrong[vocabView][wrongQueue[0]];
@@ -11416,7 +11528,7 @@ document.addEventListener("click",function(e){
   else if(act==="wrong-list-mode"){
     wrongListMode=el.getAttribute("data-mode")==="all"?"all":"due"; wrongPage=1; render();
   }
-  else if(act==="wrong-focus-enter"){ if(wrongQueue.length){ wrongFocusActive=true; keepScrollOnce=true; render(); } }
+  else if(act==="wrong-focus-enter"){ if(wrongQueue.length){ wrongFocusActive=true; keepScrollOnce=true; aiExPrefetchQueue(); render(); } }
   else if(act==="wrong-focus-exit"){
     /* 退出保留本轮队列/进度稍后继续；已判毕业的先落实移除，已完成词不重入今日队列 */
     if(wrongMasteredPending&&wrongQueue[0]){ removeWrong(vocabView,wrongQueue[0]); wrongQueue.shift(); wrongMasteredPending=false; wrongPicked=null; wrongGradeMsg=""; saveSoon(); }
@@ -11478,7 +11590,7 @@ document.addEventListener("click",function(e){
     if(!wrongQueue.length)spellLastFinished="wrong";
     wrongPicked=null; wrongGradeMsg=""; wrongMasteredPending=false; wrongRequeuePending=false;
     wrongFlipped=false; cardTab="col"; if(!wrongQueue.length)wrongFocusActive=false;
-    saveSoon(); keepScrollOnce=true; render();
+    saveSoon(); keepScrollOnce=true; aiExPrefetchQueue(); render();
     if(!wrongQueue.length)toast("🎉 今日到期错词复习完成");
     else { autoSpeakReady=true; var nextWrong=state.wrong[vocabView][wrongQueue[0]]; if(nextWrong)speakAuto(nextWrong.word); }
   }
