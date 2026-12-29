@@ -1024,7 +1024,7 @@ body.kb-open .sf-ask .vf-wordzone>p.muted:last-child{display:block;font-size:12p
 <div class="wrap">
   <div class="topbar">
     <div class="logo" aria-hidden="true"><svg viewBox="0 0 48 48" width="46" height="46" role="img" aria-label="学习的小屋"><defs><linearGradient id="logoG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b6e5d"/><stop offset="1" stop-color="#1db489"/></linearGradient></defs><rect width="48" height="48" rx="14" fill="url(#logoG)"/><path d="M10 23 L24 11 L38 23" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="19.5" r="2.3" fill="#ffd166"/><path d="M24 37 C20 34.5 15.5 34 12 34.5 V25.5 C15.5 25 20 25.5 24 28 C28 25.5 32.5 25 36 25.5 V34.5 C32.5 34 28 34.5 24 37 Z" fill="#fff"/><path d="M24 28 V37" stroke="#0e7a5f" stroke-width="1.7" stroke-linecap="round"/></svg></div>
-    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.54</div></div>
+    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.55</div></div>
     <div class="sync" id="syncBox" data-act="sync-now" title="点此立即同步 / 重试"><b id="syncState">未连接</b><span id="syncRoom"></span></div>
     <button class="theme-btn" data-act="voice-panel" aria-label="发音设置" title="发音设置">♪</button><button class="theme-btn" data-act="theme-toggle" aria-label="切换主题：深色高级风 / 浅色清爽风" title="切换深色 / 浅色"><svg class="ic-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.2 5.2l1.7 1.7M17.1 17.1l1.7 1.7M18.8 5.2l-1.7 1.7M6.9 17.1l-1.7 1.7"/></svg><svg class="ic-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 14.6A8.4 8.4 0 1 1 9.4 3.8a6.9 6.9 0 0 0 10.8 10.8z"/></svg></button>
   </div>
@@ -3374,7 +3374,7 @@ function defaultState(){
     settings:{ dailyNew:{a:10,b:10} }, settingsTs:{a:0,b:0},
     checkins:{}, messages:[], vocab:{a:[],b:[]}, vocabDeleted:{},
     achievements:[], achDeleted:{}, reviews:{}, wrong:{a:{},b:{}}, wrongDeleted:{}, course:{}, wordPushes:[],
-    studyTime:{a:{},b:{}}, mastery:{a:{},b:{}}, examRecords:{a:{},b:{}}, listenRecords:{a:{},b:{}}, speakRecords:{a:{},b:{}}, aiRecords:{a:{},b:{}} , aiDeleted:{}, recDeleted:{}, aiExamples:{} }; /* mastery=五级掌握档案（按人隔离）；学习时长（分钟，按日期）：v22 起页面活跃时累加，之前没记录、从 0 起 */
+    studyTime:{a:{},b:{}}, mastery:{a:{},b:{}}, examRecords:{a:{},b:{}}, listenRecords:{a:{},b:{}}, speakRecords:{a:{},b:{}}, aiRecords:{a:{},b:{}} , aiDeleted:{}, recDeleted:{}, aiExamples:{}, syllableAi:{}, dictCache:{} }; /* mastery=五级掌握档案（按人隔离）；学习时长（分钟，按日期）：v22 起页面活跃时累加，之前没记录、从 0 起 */
 }
 /* v38.6 预设种子 ts=0：种子只是「从未设置过」时的默认值，永远不压过云端
    已修改的奖励（ts>0）或删除墓碑（ts>0）。新设备/清缓存时本地新生成的种子
@@ -3750,6 +3750,35 @@ function normalize(s){
     exKeys.sort(function(x,y){return (s.aiExamples[y].ts||0)-(s.aiExamples[x].ts||0)||(x<y?-1:1);});
     exKeys.slice(3000).forEach(function(k){delete s.aiExamples[k];});
   }
+  /* v40.55 音节拆分双人共享缓存：清洗坏条目，上限 8000 条按 ts 旧的先淘汰 */
+  if(!s.syllableAi||typeof s.syllableAi!=="object"||Array.isArray(s.syllableAi))s.syllableAi={};
+  Object.keys(s.syllableAi).forEach(function(k){
+    var e=s.syllableAi[k];
+    if(!/^[a-z]{3,}$/.test(k)||!e||typeof e!=="object"||typeof e.v!=="string"){ delete s.syllableAi[k]; return; }
+    if(e.v!=="-"){ var segs=e.v.split("·");
+      if(segs.length<2||segs.join("")!==k||segs.some(function(x){return !/^[a-z]+$/.test(x)||!/[aeiouy]/.test(x);})){ delete s.syllableAi[k]; return; } }
+    if(!(typeof e.ts==="number"&&isFinite(e.ts)&&e.ts>0))e.ts=0;
+  });
+  var sylKeys=Object.keys(s.syllableAi);
+  if(sylKeys.length>8000){
+    sylKeys.sort(function(x,y){return (s.syllableAi[y].ts||0)-(s.syllableAi[x].ts||0)||(x<y?-1:1);});
+    sylKeys.slice(8000).forEach(function(k){delete s.syllableAi[k];});
+  }
+  /* v40.55 查词/翻译双人共享缓存：清洗坏条目，上限 1000 条按 ts 旧的先淘汰 */
+  if(!s.dictCache||typeof s.dictCache!=="object"||Array.isArray(s.dictCache))s.dictCache={};
+  Object.keys(s.dictCache).forEach(function(k){
+    var e=s.dictCache[k];
+    if(!k||k.length>520||!e||typeof e!=="object"){ delete s.dictCache[k]; return; }
+    ["word","phonetic","meaning","example","exampleZh","trans","source"].forEach(function(f){
+      e[f]=typeof e[f]==="string"?e[f].slice(0,f==="example"||f==="trans"?600:200):""; });
+    if(!e.meaning&&!e.trans){ delete s.dictCache[k]; return; }
+    if(!(typeof e.ts==="number"&&isFinite(e.ts)&&e.ts>0))e.ts=0;
+  });
+  var dictKeys=Object.keys(s.dictCache);
+  if(dictKeys.length>1000){
+    dictKeys.sort(function(x,y){return (s.dictCache[y].ts||0)-(s.dictCache[x].ts||0)||(x<y?-1:1);});
+    dictKeys.slice(1000).forEach(function(k){delete s.dictCache[k];});
+  }
   /* v37.4 清洗 AI 删除墓碑，并去掉已被墓碑覆盖的记录（本地缓存/旧版本
      数据里两者并存时，刷新也不复活）。无墓碑的历史记录原样保留。 */
   if(!s.aiDeleted||typeof s.aiDeleted!=="object"||Array.isArray(s.aiDeleted))s.aiDeleted={};
@@ -3970,6 +3999,19 @@ function mergeStates(remote, local){
       var evTs=ev.ts||0, curTs=cur.ts||0;
       if(evTs&&(!curTs||evTs<curTs||(evTs===curTs&&String(ev.en)<String(cur.en))))out.aiExamples[ek]=ev;
     }
+  });
+  /* v40.55 音节/查词缓存合并：双人并集；同键冲突取最早生成的一份固定下来
+     （ts 小者胜，同 ts 按内容字典序，保证两端合并结果一致），之后不再变化。 */
+  [["syllableAi",function(v){return String(v.v||"");}],
+   ["dictCache",function(v){return JSON.stringify([v.word||"",v.meaning||"",v.trans||""]);}]].forEach(function(spec){
+    var field=spec[0], tie=spec[1]; out[field]={};
+    [r[field]||{},l[field]||{}].forEach(function(src){
+      for(var ck in src){ var cv=src[ck], cur=out[field][ck];
+        if(!cur){ out[field][ck]=cv; continue; }
+        var cvTs=cv.ts||0, curTs=cur.ts||0;
+        if(cvTs&&(!curTs||cvTs<curTs||(cvTs===curTs&&tie(cv)<tie(cur))))out[field][ck]=cv;
+      }
+    });
   });
   var weeks={}; for(d in r.reviews)weeks[d]=1; for(d in l.reviews)weeks[d]=1;
   for(d in weeks){ out.reviews[d]={};
@@ -4638,31 +4680,97 @@ function speakWordAudio(word,accent,kind,token){
 
 /* v40.33 DeepSeek TTS：句子优先走 tts-proxy（Stella 女声/Tide 男声，Key 在后端 Secrets），
    失败回退本地合格女声；单词仍有道真人录音（speakWordAudio 不变，其失败回退本地女声）。
-   同文本+同音色缓存 blob URL，重播/重复点读不重复请求计费；语速用 playbackRate。 */
-var ttsCache={}, ttsCacheKeys=[];
+   同文本+同音色缓存 blob URL，重播/重复点读不重复请求计费；语速用 playbackRate。
+   v40.55：音频 blob 另存本机 IndexedDB 持久缓存（上限 200 条/约 60MB，按最近使用淘汰），
+   刷新/重开页面后听过的句子直接读本机缓存，不再重复请求计费；IndexedDB 不可用时
+   自动回退原来的内存缓存（上限 60 条），发音功能不受影响。 */
+var ttsCache={}, ttsCacheKeys=[], ttsDbPromise=null;
+function ttsDb(){
+  if(ttsDbPromise)return ttsDbPromise;
+  ttsDbPromise=new Promise(function(resolve){
+    try{
+      if(typeof indexedDB==="undefined"||!indexedDB){ resolve(null); return; }
+      var req=indexedDB.open("duo-tts-cache",1);
+      req.onupgradeneeded=function(){ try{ req.result.createObjectStore("tts",{keyPath:"key"}); }catch(e){} };
+      req.onsuccess=function(){ resolve(req.result); };
+      req.onerror=function(){ resolve(null); };
+      req.onblocked=function(){ resolve(null); };
+    }catch(e){ resolve(null); }
+  });
+  return ttsDbPromise;
+}
+function ttsDbReq(mode,fn){
+  return ttsDb().then(function(db){
+    if(!db)return null;
+    return new Promise(function(resolve){
+      try{
+        var tx=db.transaction("tts",mode), req=fn(tx.objectStore("tts"));
+        if(!req){ resolve(null); return; }
+        req.onsuccess=function(){ resolve(req.result); };
+        req.onerror=function(){ resolve(null); };
+        tx.onabort=function(){ resolve(null); };
+      }catch(e){ resolve(null); }
+    });
+  }).catch(function(){ return null; });
+}
+function ttsPersistGet(key){
+  var get=ttsDbReq("readonly",function(store){ return store.get(key); }).then(function(rec){
+    if(rec&&rec.blob&&rec.blob.size>=100){
+      ttsDbReq("readwrite",function(store){ return store.put({key:key,blob:rec.blob,ts:Date.now()}); }); /* 更新最近使用时间 */
+      return rec.blob;
+    }
+    return null;
+  });
+  /* IndexedDB 卡住时不等它，超时就走网络，免得发音一直没声音 */
+  return Promise.race([get,new Promise(function(res){ setTimeout(function(){res(null);},2000); })]);
+}
+function ttsPersistPrune(){
+  return ttsDbReq("readonly",function(store){ return store.getAll(); }).then(function(all){
+    if(!all||!all.length)return;
+    all.sort(function(x,y){ return (y.ts||0)-(x.ts||0); });
+    var bytes=0, drop=[];
+    all.forEach(function(rec,i){
+      bytes+=(rec.blob&&rec.blob.size)||0;
+      if(i>=200||bytes>60*1024*1024)drop.push(rec.key);
+    });
+    if(drop.length)ttsDbReq("readwrite",function(store){
+      drop.forEach(function(k){ try{store.delete(k);}catch(e){} }); return null; });
+  });
+}
+function ttsPersistPut(key,blob){
+  ttsDbReq("readwrite",function(store){ return store.put({key:key,blob:blob,ts:Date.now()}); })
+    .then(function(){ ttsPersistPrune(); });
+}
+function ttsMemPut(key,url){
+  ttsCache[key]=Promise.resolve(url);
+  if(ttsCacheKeys.indexOf(key)<0)ttsCacheKeys.push(key);
+  if(ttsCacheKeys.length>60){ var old=ttsCacheKeys.shift(); var op=ttsCache[old]; delete ttsCache[old];
+    if(op&&op.then)op.then(function(u){try{URL.revokeObjectURL(u);}catch(e){}}); }
+}
 function ttsFetchUrl(text){
   var key=ttsVoice+"|"+text;
   if(ttsCache[key])return ttsCache[key];
-  var ctl=(typeof AbortController!=="undefined")?new AbortController():null;
-  var timer=ctl?setTimeout(function(){try{ctl.abort();}catch(e){}},20000):null;
-  var pr=fetch(SB_URL+"/functions/v1/tts-proxy",{
-    method:"POST",
-    headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json"},
-    body:JSON.stringify({room:room,text:text,voice:ttsVoice}),
-    signal:ctl?ctl.signal:undefined
-  }).then(function(res){
-    if(timer)clearTimeout(timer);
-    if(!res.ok)throw new Error("tts http "+res.status);
-    return res.blob();
-  }).then(function(blob){
-    if(!blob||blob.size<100)throw new Error("tts empty");
-    var url=URL.createObjectURL(blob);
-    ttsCache[key]=Promise.resolve(url);
-    ttsCacheKeys.push(key);
-    if(ttsCacheKeys.length>60){ var old=ttsCacheKeys.shift(); var op=ttsCache[old]; delete ttsCache[old];
-      if(op&&op.then)op.then(function(u){try{URL.revokeObjectURL(u);}catch(e){}}); }
-    return url;
-  }).catch(function(e){ if(timer)clearTimeout(timer); delete ttsCache[key]; throw e; });
+  var pr=ttsPersistGet(key).then(function(cachedBlob){
+    if(cachedBlob){ var hitUrl=URL.createObjectURL(cachedBlob); ttsMemPut(key,hitUrl); return hitUrl; }
+    var ctl=(typeof AbortController!=="undefined")?new AbortController():null;
+    var timer=ctl?setTimeout(function(){try{ctl.abort();}catch(e){}},20000):null;
+    return fetch(SB_URL+"/functions/v1/tts-proxy",{
+      method:"POST",
+      headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json"},
+      body:JSON.stringify({room:room,text:text,voice:ttsVoice}),
+      signal:ctl?ctl.signal:undefined
+    }).then(function(res){
+      if(timer)clearTimeout(timer);
+      if(!res.ok)throw new Error("tts http "+res.status);
+      return res.blob();
+    }).then(function(blob){
+      if(!blob||blob.size<100)throw new Error("tts empty");
+      var url=URL.createObjectURL(blob);
+      ttsMemPut(key,url);
+      ttsPersistPut(key,blob); /* 存本机持久缓存，刷新后重听不重复计费 */
+      return url;
+    }).catch(function(e){ if(timer)clearTimeout(timer); throw e; });
+  }).catch(function(e){ delete ttsCache[key]; throw e; });
   ttsCache[key]=pr;
   return pr;
 }
@@ -6284,7 +6392,8 @@ function syllableHtml(w){return "";}
 /* v40.5 导入后 AI 补音节拆分：只补映射表与 fallback 都没有可靠拆分的词，
    复用现有 ai-proxy（action=chat），不新建接口、不放 Key、不改后端。
    每批 20 词串行、批间隔 3.2 秒（遵守后端每分钟 20 次限制），不阻塞导入与使用；
-   结果缓存本机 localStorage（duo:syllableAi:v1），同词不反复调用，不进云端同步。
+   v40.55：结果写入 state.syllableAi 双人共享同步缓存（最早生成者胜出、不再覆盖），
+   一台补过的词另一台不再重复调用；本机 localStorage（duo:syllableAi:v1）仅作兜底/旧数据迁移。
    校验：音节数组合并须与原词一致（忽略大小写）、每段含元音字母、可信度>=0.8；
    单音节/无法可靠拆分缓存 "-"（不显示分隔点、不再重复请求）。失败自动重试 2 次，
    仍失败记入失败列表可手动重试，绝不影响导入本身与其他功能。 */
@@ -6296,7 +6405,28 @@ function sylAiCacheLoad(){
   try{ var raw=storeGet(SYL_AI_KEY); if(raw){ var o=JSON.parse(raw); if(o&&typeof o==="object")sylAiCache=o; } }catch(e){}
   return sylAiCache;
 }
-function sylAiCacheGet(w){ var c=sylAiCacheLoad(); return Object.prototype.hasOwnProperty.call(c,w)?c[w]:null; }
+function sylShared(){ if(!state||typeof state!=="object")return null;
+  if(!state.syllableAi||typeof state.syllableAi!=="object"||Array.isArray(state.syllableAi))state.syllableAi={};
+  return state.syllableAi; }
+function sylValidValue(w,v){
+  if(v==="-")return true;
+  if(typeof v!=="string")return false;
+  var segs=v.split("·");
+  return segs.length>=2&&segs.join("")===w&&!segs.some(function(x){return !/^[a-z]+$/.test(x)||!/[aeiouy]/.test(x);});
+}
+function sylAiCacheGet(w){
+  var shared=sylShared();
+  if(shared&&shared[w]&&sylValidValue(w,shared[w].v))return shared[w].v;
+  var c=sylAiCacheLoad();
+  if(!Object.prototype.hasOwnProperty.call(c,w))return null;
+  var v=c[w];
+  if(!sylValidValue(w,v))return null;
+  if(shared&&!shared[w]){ /* 旧本机音节迁移进双人同步缓存，固定下来（ts=1 表示早于新生成） */
+    shared[w]={v:v,ts:1};
+    if(room)saveSoon();
+  }
+  return v;
+}
 function sylAiCacheSave(){
   var c=sylAiCacheLoad(), keys=Object.keys(c);
   if(keys.length>8000){ keys.slice(0,keys.length-8000).forEach(function(k){ delete c[k]; }); }
@@ -6356,6 +6486,8 @@ function sylAiParse(reply){
   try{ var arr=JSON.parse(s.slice(a,b+1)); return Array.isArray(arr)?arr:null; }catch(e){ return null; }
 }
 function sylAiBatch(batch,attempt){
+  batch=batch.filter(function(w){ return sylAiCacheGet(w)===null; }); /* 排队期间对方已补的词不再重复调用 */
+  if(!batch.length)return Promise.resolve();
   var prompt="你是英语词典音节划分专家。给下列英文单词按标准词典音节划分拆分。\n"+
     "只输出 JSON 数组，不要任何解释。每项格式：{\"word\":\"原词\",\"syllables\":[\"音\",\"节\"],\"confidence\":0到1的小数}。\n"+
     "规则：syllables 拼起来必须与原词完全一致；单音节词 syllables 只放原词本身；"+
@@ -6363,10 +6495,13 @@ function sylAiBatch(batch,attempt){
   return aiCall("chat",[{role:"user",content:prompt}]).then(function(reply){
     var arr=sylAiParse(reply);
     if(!arr)throw new Error("AI 返回格式无法解析");
-    var got={}, cache=sylAiCacheLoad();
+    var got={}, cache=sylAiCacheLoad(), shared=sylShared(), now=Date.now();
     arr.forEach(function(item){ var v=sylAiValidate(item); if(v&&batch.indexOf(v.word)>=0)got[v.word]=v.value; });
-    batch.forEach(function(w){ cache[w]=Object.prototype.hasOwnProperty.call(got,w)?got[w]:"-"; });
+    batch.forEach(function(w){ var val=Object.prototype.hasOwnProperty.call(got,w)?got[w]:"-";
+      cache[w]=val;
+      if(shared&&!shared[w])shared[w]={v:val,ts:now}; /* 双人共享固定缓存，已有不覆盖 */ });
     sylAiCacheSave();
+    if(room)saveSoon();
   }).catch(function(e){
     if(attempt<2)return new Promise(function(res){ setTimeout(res,2000*(attempt+1)); })
       .then(function(){ return sylAiBatch(batch,attempt+1); });
@@ -7246,7 +7381,7 @@ function render(){
       }
     }catch(e){}
   }
-  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.54";
+  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.55";
   document.body.classList.toggle("vocab-study",tab==="vocab"); /* v40.3 单词页一屏布局作用域，离开即恢复 */
   if(tab!=="vocab"){vocabFocusExited=false;vocabFocusActive=false;wrongFocusActive=false;spellFocusActive=false;document.body.classList.remove("vocab-focus");}
   renderNav(); renderBanner();
@@ -8362,7 +8497,8 @@ function srHintHtml(){ return srOK()?"":'<p class="explain" role="note">🎤 '+S
 
 /* v40.37 课程中心查词翻译：单词先查本地词库（两人单词本/错词本/课程核心词/常用词，
    含词形还原），查不到再 AI 补；句子/短语/中文走 AI 翻译（ai-proxy，Key 在后端）。
-   结果只存内存不进同步；加入单词本走现有 importWords。 */
+   v40.55：AI 查词/翻译结果写入 state.dictCache 双人共享同步缓存（最早生成者胜出），
+   同词/同句再查直接读缓存不再重复调用；加入单词本走现有 importWords。 */
 var dictQ="", dictBusy=false, dictErr="", dictRes=null, dictSeq=0;
 function dictIsWord(q){ return /^[A-Za-z][A-Za-z'\-]*$/.test(q); }
 function dictParseAi(reply,q){
@@ -8380,6 +8516,31 @@ function dictParseAi(reply,q){
   if(!out.meaning&&!out.trans)out.trans=String(reply||"").trim();
   return out;
 }
+function dictShared(){ if(!state||typeof state!=="object")return null;
+  if(!state.dictCache||typeof state.dictCache!=="object"||Array.isArray(state.dictCache))state.dictCache={};
+  return state.dictCache; }
+function dictCacheKey(q){
+  var t=q.trim().replace(/\s+/g," ");
+  return dictIsWord(t)?("w:"+t.toLowerCase()):("t:"+t);
+}
+function dictCacheGet(q){
+  var shared=dictShared(); if(!shared)return null;
+  var e=shared[dictCacheKey(q)];
+  if(!e||(!e.meaning&&!e.trans))return null;
+  return {query:q,word:e.word||"",phonetic:e.phonetic||"",meaning:e.meaning||"",
+    example:e.example||"",exampleZh:e.exampleZh||"",trans:e.trans||"",source:"AI缓存"};
+}
+function dictCacheStore(q,res){
+  var shared=dictShared(); if(!shared||(!res.meaning&&!res.trans))return;
+  var k=dictCacheKey(q);
+  if(shared[k])return; /* 已有固定版不覆盖 */
+  shared[k]={word:res.word||"",phonetic:res.phonetic||"",meaning:res.meaning||"",
+    example:res.example||"",exampleZh:res.exampleZh||"",trans:res.trans||"",source:"AI",ts:Date.now()};
+  var keys=Object.keys(shared);
+  if(keys.length>1000){ keys.sort(function(x,y){return (shared[y].ts||0)-(shared[x].ts||0)||(x<y?-1:1);});
+    keys.slice(1000).forEach(function(x){delete shared[x];}); }
+  if(room)saveSoon();
+}
 function dictLookup(){
   var q=dictQ.trim(); dictErr="";
   if(!q){ toast("先输入单词或句子"); return; }
@@ -8391,6 +8552,13 @@ function dictLookup(){
       dictRes={query:q,word:hit.word,phonetic:hit.phonetic,meaning:hit.meaning,example:"",exampleZh:"",trans:"",source:hit.source};
       dictBusy=false; render(); speak(hit.word,cardAccent); return;
     }
+  }
+  var cached=dictCacheGet(q);
+  if(cached){ /* 查过的不再重复调用 AI */
+    dictRes=cached; dictBusy=false; render();
+    var sayC=dictIsWord(q)?cached.word:(/[\u4e00-\u9fff]/.test(q)?cached.trans:"");
+    if(sayC)speak(sayC,cardAccent,/[\u4e00-\u9fff]/.test(q)?"course":undefined);
+    return;
   }
   dictBusy=true; dictRes=null; render();
   var isZh=/[\u4e00-\u9fff]/.test(q);
@@ -8406,6 +8574,7 @@ function dictLookup(){
     if(seq!==dictSeq||owner!==me||ownerRoom!==room||ownerGen!==roomGen)return;
     dictBusy=false; dictRes=dictParseAi(reply,q);
     if(dictIsWord(q)&&!dictRes.word)dictRes.word=q;
+    dictCacheStore(q,dictRes); /* 固定缓存双人同步，再查不再花钱 */
     render();
     var say=dictIsWord(q)?dictRes.word:(isZh?dictRes.trans:"");
     if(say)speak(say,cardAccent,isZh?"course":undefined);
