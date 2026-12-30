@@ -540,7 +540,13 @@ input:focus,select:focus,textarea:focus{background:var(--card)}
 }
 
 /* ===== 点词查义 + 改判按钮 + 标题防挤压 + 防回弹 ===== */
-body{overflow-anchor:none}
+/* v40.57 全站滑动防跳防回弹：关浏览器滚动锚定（与手动锚点打架）、关页面橡皮筋回弹与滚动链传递，顶栏文字不换行防高度变化推内容，内层滚动区不把滚动传给整页 */
+html{overflow-anchor:none;overscroll-behavior-y:none}
+body{overflow-anchor:none;overscroll-behavior-y:none}
+.topbar>div:nth-child(2){min-width:0;flex:1 1 auto}
+.topbar .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sync b,.sync span{white-space:nowrap}
+.rec-tabs,.spell-list{overscroll-behavior:contain}
 .card-head h2{flex:1 1 180px}
 .card-head .chip,.card-head .btn{flex:none}
 .wc-actions.two{grid-template-columns:1fr 1.4fr}
@@ -1024,7 +1030,7 @@ body.kb-open .sf-ask .vf-wordzone>p.muted:last-child{display:block;font-size:12p
 <div class="wrap">
   <div class="topbar">
     <div class="logo" aria-hidden="true"><svg viewBox="0 0 48 48" width="46" height="46" role="img" aria-label="学习的小屋"><defs><linearGradient id="logoG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b6e5d"/><stop offset="1" stop-color="#1db489"/></linearGradient></defs><rect width="48" height="48" rx="14" fill="url(#logoG)"/><path d="M10 23 L24 11 L38 23" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="19.5" r="2.3" fill="#ffd166"/><path d="M24 37 C20 34.5 15.5 34 12 34.5 V25.5 C15.5 25 20 25.5 24 28 C28 25.5 32.5 25 36 25.5 V34.5 C32.5 34 28 34.5 24 37 Z" fill="#fff"/><path d="M24 28 V37" stroke="#0e7a5f" stroke-width="1.7" stroke-linecap="round"/></svg></div>
-    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.56</div></div>
+    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.57</div></div>
     <div class="sync" id="syncBox" data-act="sync-now" title="点此立即同步 / 重试"><b id="syncState">未连接</b><span id="syncRoom"></span></div>
     <button class="theme-btn" data-act="voice-panel" aria-label="发音设置" title="发音设置">♪</button><button class="theme-btn" data-act="theme-toggle" aria-label="切换主题：深色高级风 / 浅色清爽风" title="切换深色 / 浅色"><svg class="ic-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.2 5.2l1.7 1.7M17.1 17.1l1.7 1.7M18.8 5.2l-1.7 1.7M6.9 17.1l-1.7 1.7"/></svg><svg class="ic-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 14.6A8.4 8.4 0 1 1 9.4 3.8a6.9 6.9 0 0 0 10.8 10.8z"/></svg></button>
   </div>
@@ -4062,15 +4068,50 @@ function setSync(txt,warn){
   $("syncRoom").textContent=room?("房间 "+room+(warn?" · 点此重试":"")):"";
   renderBanner();
 }
+/* v40.57 滑动防跳：记录用户是否正在滑动/惯性滚动。后台刷新（同步完成、轮询到伙伴数据、
+   例句预生成、音节补充、计时结束）走 renderBg——滑动中先排队，等停稳再渲染，
+   不在滑动中途整页替换 DOM、不用 scrollTo 打断惯性。用户点按触发的 render 不受影响。 */
+var lastScrollAt=0,touchScrolling=false,bgRenderPending=false,bgRenderTimer=0,preserveInnerOnce=false;
+function userScrolling(){ return touchScrolling||(Date.now()-lastScrollAt<220); }
+function scheduleBgFlush(){ if(bgRenderPending&&!bgRenderTimer)bgRenderTimer=setTimeout(flushBgRender,240); }
+function flushBgRender(){
+  bgRenderTimer=0;
+  if(!bgRenderPending)return;
+  if(userScrolling()){ scheduleBgFlush(); return; }
+  bgRenderPending=false; preserveInnerOnce=true; render();
+}
+function renderBg(){
+  if(document.body&&document.body.classList.contains("vocab-focus")){ render(); return; }
+  if(userScrolling()){ bgRenderPending=true; scheduleBgFlush(); return; }
+  preserveInnerOnce=true; render();
+}
+try{
+  window.addEventListener("scroll",function(){ lastScrollAt=Date.now(); scheduleBgFlush(); },{passive:true});
+  document.addEventListener("touchstart",function(){ touchScrolling=true; },{passive:true});
+  document.addEventListener("touchend",function(){ touchScrolling=false; lastScrollAt=Date.now(); scheduleBgFlush(); },{passive:true});
+  document.addEventListener("touchcancel",function(){ touchScrolling=false; lastScrollAt=Date.now(); scheduleBgFlush(); },{passive:true});
+  window.addEventListener("wheel",function(){ lastScrollAt=Date.now(); scheduleBgFlush(); },{passive:true});
+}catch(e){}
+var lastBannerHtml=null,bannerTimer=0;
 function renderBanner(){
-  var b=$("banner");
+  var b=$("banner"); if(!b)return;
+  var html="";
   if(syncStatus==="房间码不对"){
-    b.innerHTML='<div class="banner"><b>同步被拒绝：房间码不对。</b>你的数据先存在本机，不会丢。请确认和伙伴用的是同一个约定房间码，改对后重新进入即可同步；如果房间码没输错，点重新同步再试一次。<br><button class="btn sm" style="margin-top:10px" data-act="switch-identity">重新输房间码</button> <button class="btn sm line" style="margin-top:10px" data-act="sync-now">重新同步</button></div>';
+    html='<div class="banner"><b>同步被拒绝：房间码不对。</b>你的数据先存在本机，不会丢。请确认和伙伴用的是同一个约定房间码，改对后重新进入即可同步；如果房间码没输错，点重新同步再试一次。<br><button class="btn sm" style="margin-top:10px" data-act="switch-identity">重新输房间码</button> <button class="btn sm line" style="margin-top:10px" data-act="sync-now">重新同步</button></div>';
   } else if(syncStatus==="离线待同步"){
-    b.innerHTML='<div class="banner"><b>已进入房间，可以先学。</b>但云端同步没连上，伙伴暂时看不到你的打卡和单词；你的数据先存在本机，不会丢。'+
+    html='<div class="banner"><b>已进入房间，可以先学。</b>但云端同步没连上，伙伴暂时看不到你的打卡和单词；你的数据先存在本机，不会丢。'+
       (lastSyncError?'<br><span class="small">失败原因：'+esc(lastSyncError)+'</span>':"")+
       '<br>换个网络（比如关掉/打开代理、切 Wi-Fi 和流量）或稍等一会儿，点这里重试；还不行就把上面这行失败原因截图发给小何：<br><button class="btn sm" style="margin-top:10px" data-act="sync-now">重新同步</button></div>';
-  } else b.innerHTML="";
+  }
+  if(html===lastBannerHtml)return; /* 内容没变不碰 DOM，免得每次同步都引起重排 */
+  if(userScrolling()){ /* 滑动中横幅出现/消失会把整页推走一截：等停稳再更新 */
+    if(!bannerTimer)bannerTimer=setTimeout(function(){ bannerTimer=0; renderBanner(); },260);
+    return;
+  }
+  var prevH=b.offsetHeight,y=window.scrollY||0;
+  b.innerHTML=html; lastBannerHtml=html;
+  var dh=b.offsetHeight-prevH;
+  if(dh&&y>4)window.scrollTo(0,y+dh); /* 横幅高度变化时补偿滚动，视口内容不动 */
 }
 /* v38.6 稳定序列化比较：判断合并结果与云端内容是否一致。
    合并结果 != 云端 = 本地有云端没有的数据（自己未上传，或被对方整包覆盖抹掉），
@@ -4173,15 +4214,15 @@ function doSave(ctx){
     if(!ctxValid(ctx))return false;
     saving=false; cacheSave();
     if(ok&&localVersion<=syncedVersion&&!saveQueued){
-      clearTimeout(saveTimer); markSynced(); render(); return true;
+      clearTimeout(saveTimer); markSynced(); renderBg(); return true;
     }
     if(ok){
       /* 保存期间又有新修改/排队请求：不报已同步，立即续传最新数据 */
-      dirty=true; setSync("同步中…",false); render(); return doSave();
+      dirty=true; setSync("同步中…",false); renderBg(); return doSave();
     }
     /* 冲突未解决：保持待同步，稍后自动重试，不显示已同步 */
     if(localVersion<=syncedVersion)markDirty();
-    dirty=true; setSync("离线待同步",true); render();
+    dirty=true; setSync("离线待同步",true); renderBg();
     clearTimeout(saveTimer); saveTimer=setTimeout(doSave,8000);
     return false;
   }).catch(function(e){
@@ -4191,7 +4232,7 @@ function doSave(ctx){
     if(localVersion<=syncedVersion)markDirty(); /* 确保恢复网络后一定续传 */
     dirty=true; noteSyncError(e); cacheSave();
     if(e&&e.status===403) renderBanner(); else setSync("离线待同步",true);
-    render();
+    renderBg();
     return false;
   });
 }
@@ -4221,11 +4262,11 @@ function pollRemote(minGap){
       /* v38.6 本地有云端没有的数据（未上传或被整包覆盖）：回推补齐，
          回推确认前不显示已同步 */
       if(syncStatus!=="房间码不对")setSync("同步中…",false);
-      if(changed)render();
+      if(changed)renderBg();
       doSave();
       return;
     }
-    if(changed)render();
+    if(changed)renderBg();
     if(syncWarn||syncStatus!=="房间码不对")markSynced();
   }).catch(function(e){
     if((e&&e.staleCtx)||!ctxValid(ctx))return;
@@ -5083,7 +5124,7 @@ function timerStop(){ timerState.running=false; if(timerState.iv){clearInterval(
 function timerTick(){
   var el=$("speakTimer"), remain=timerRemain();
   if(el)el.textContent=fmtTimer(remain);
-  if(remain<=0&&timerState.running){ timerStop(); timerState.remain=0; toast("⏰ 时间到！这一轮口语完成，交换角色或休息一下"); render(); }
+  if(remain<=0&&timerState.running){ timerStop(); timerState.remain=0; toast("⏰ 时间到！这一轮口语完成，交换角色或休息一下"); renderBg(); }
 }
 function timerStart(sec){
   timerStop(); timerState.remain=sec; timerState.endTs=Date.now()+sec*1000; timerState.running=true;
@@ -6070,7 +6111,7 @@ function aiExMaybeRender(batchKeys){
     var cur=null, showing=false;
     if(wrongPicked&&wrongQueue.length){ cur=state.wrong[vocabView][wrongQueue[0]]; showing=true; }
     else if(vocabQuiz&&vocabQuiz.picked!==null&&queue.length){ cur=wordById(vocabView,queue[0]); showing=true; }
-    if(showing&&cur&&batchKeys.indexOf(aiExKey(cur))>=0){ keepScrollOnce=true; render(); }
+    if(showing&&cur&&batchKeys.indexOf(aiExKey(cur))>=0){ keepScrollOnce=true; renderBg(); }
   }catch(e){}
 }
 function aiExFetch(w){
@@ -6511,7 +6552,7 @@ function sylAiBatch(batch,attempt){
 function sylAiRun(){
   if(!sylAiJob.queue.length){
     sylAiJob.running=false; sylAiProgressPaint();
-    if(tab==="vocab")render();
+    if(tab==="vocab")renderBg();
     if(sylAiJob.total)toast(sylAiJob.failed.length?
       ("音节拆分补充完成，"+sylAiJob.failed.length+" 个失败，可在导入区重试"):
       "音节拆分已补充完成");
@@ -7351,13 +7392,17 @@ var TABS=[["today",svgIcon('<rect x="4" y="5.5" width="16" height="15" rx="2.5"/
 ["course",svgIcon('<path d="M4.5 15.5v-2.7a7.5 7.5 0 0 1 15 0v2.7"/><rect x="3.2" y="14" width="4.2" height="6.4" rx="2.1"/><rect x="16.6" y="14" width="4.2" height="6.4" rx="2.1"/>'),"课程"],
 ["records",svgIcon('<path d="M5.5 20v-6.5"/><path d="M12 20V5"/><path d="M18.5 20v-9.5"/>'),"记录"],
 ["plan",svgIcon('<path d="M9 4.2 3.6 6.2v13.6L9 17.8l6 2 5.4-2V4.2L15 6.2z"/><path d="M9 4.2v13.6"/><path d="M15 6.2v13.6"/>'),"计划"]];
+var lastNavTab=null;
 function renderNav(){
+  if(tab===lastNavTab&&$("nav").firstChild)return; /* v40.57 导航没变不重建，免得滑动/点按中途换掉按钮 */
+  lastNavTab=tab;
   $("nav").innerHTML=TABS.map(function(t){
     return '<button data-act="tab" data-tab="'+t[0]+'" class="'+(tab===t[0]?"on":"")+'"><span class="ic">'+t[1]+"</span>"+t[2]+"</button>";
   }).join("");
 }
+var lastRenderHtml=null,lastRenderTab="";
 function render(){
-  if(!state||!room||!me){ document.body.classList.remove("vocab-study");document.body.classList.remove("vocab-focus");document.body.classList.remove("spell-focus"); renderNav(); $("app").innerHTML=""; showOnboarding(); return; }
+  if(!state||!room||!me){ document.body.classList.remove("vocab-study");document.body.classList.remove("vocab-focus");document.body.classList.remove("spell-focus"); renderNav(); $("app").innerHTML=""; lastRenderHtml=null; showOnboarding(); return; }
   /* 防回弹：记下当前滚动位置和视口内卡片的位置，重渲染后原样恢复，
      点按钮、详情展开、切词、同步刷新都不跳；只有进入新页面才滚顶 */
   var appEl=$("app"), prevY=window.scrollY||0, prevH=appEl.offsetHeight;
@@ -7372,36 +7417,100 @@ function render(){
   }catch(e){}
   var anchorId="", anchorTop=0;
   var keepExact=keepScrollOnce; keepScrollOnce=false;
+  var preserveInner=preserveInnerOnce; preserveInnerOnce=false;
+  /* v40.57 精确锚点：记下视口内元素在 #app 里的结构路径与签名，重渲染后按路径找回同一元素
+     对齐位置。旧办法只锚最近的带 id 祖先（常是整张大卡），卡内内容高度变化时视口仍会跳。 */
+  var anchorPath=null,anchorSig="",anchorPathTop=0;
   if(prevY>4&&!keepExact){
     try{
-      var mid=document.elementFromPoint(window.innerWidth/2,Math.min(window.innerHeight/2,200));
-      var anchorEl=mid&&mid.closest?mid.closest("[id]"):null;
-      if(anchorEl&&anchorEl.id&&anchorEl.id!=="app"&&anchorEl.id!=="wordpop"&&anchorEl.id!=="modal"){
-        anchorId=anchorEl.id; anchorTop=anchorEl.getBoundingClientRect().top;
+      var probeYs=[Math.min(window.innerHeight*0.3,260),Math.min(window.innerHeight*0.5,420),120];
+      for(var pi=0;pi<probeYs.length&&!anchorPath;pi++){
+        var mid=document.elementFromPoint(window.innerWidth/2,probeYs[pi]);
+        if(!mid||!appEl.contains(mid)||mid===appEl)continue;
+        var path=[],node=mid;
+        while(node&&node!==appEl){
+          var par=node.parentNode; if(!par)break;
+          path.unshift(Array.prototype.indexOf.call(par.children,node));
+          node=par;
+        }
+        if(node===appEl&&path.length){
+          anchorPath=path;
+          anchorSig=mid.tagName+"|"+(mid.className&&mid.className.baseVal!==undefined?mid.className.baseVal:(mid.className||""))+"|"+String(mid.textContent||"").slice(0,48);
+          anchorPathTop=mid.getBoundingClientRect().top;
+        }
+        var anchorEl=mid.closest?mid.closest("[id]"):null;
+        if(anchorEl&&anchorEl.id&&anchorEl.id!=="app"&&anchorEl.id!=="wordpop"&&anchorEl.id!=="modal"&&appEl.contains(anchorEl)){
+          anchorId=anchorEl.id; anchorTop=anchorEl.getBoundingClientRect().top;
+        }
       }
     }catch(e){}
   }
-  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.56";
+  /* v40.57 内层滚动区位置保留：横向标签条/拼写选词列表任何 render 都保留；
+     专注页/单词详情内层只在后台刷新时保留（切词时照常回顶） */
+  var innerScrolls=[];
+  try{
+    var innerSels=preserveInner?[".rec-tabs",".spell-list",".vf-body",".wc-body"]:[".rec-tabs",".spell-list"];
+    innerSels.forEach(function(sel){
+      var els=appEl.querySelectorAll(sel);
+      for(var ii=0;ii<els.length;ii++)
+        if(els[ii].scrollTop||els[ii].scrollLeft)innerScrolls.push({sel:sel,idx:ii,top:els[ii].scrollTop,left:els[ii].scrollLeft});
+    });
+  }catch(e){}
+  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.57";
   document.body.classList.toggle("vocab-study",tab==="vocab"); /* v40.3 单词页一屏布局作用域，离开即恢复 */
   if(tab!=="vocab"){vocabFocusExited=false;vocabFocusActive=false;wrongFocusActive=false;spellFocusActive=false;document.body.classList.remove("vocab-focus");}
   renderNav(); renderBanner();
-  if(tab==="today")appEl.innerHTML=viewToday();
-  else if(tab==="vocab")appEl.innerHTML=viewVocab();
-  else if(tab==="course")appEl.innerHTML=viewCourse();
-  else if(tab==="records")appEl.innerHTML=viewRecords();
-  else appEl.innerHTML=viewPlan();
+  var nextHtml;
+  if(tab==="today")nextHtml=viewToday();
+  else if(tab==="vocab")nextHtml=viewVocab();
+  else if(tab==="course")nextHtml=viewCourse();
+  else if(tab==="records")nextHtml=viewRecords();
+  else nextHtml=viewPlan();
+  /* v40.57 内容与上次渲染完全相同时不替换 DOM：同步完成/轮询等后台刷新大多内容没变，
+     以前照样整页重建，滑动中途就会跳一下、惯性被打断、内层滚动和展开状态全丢。
+     跳过替换后滚动、输入、录音播放、展开的 details 都原样保留。 */
+  if(nextHtml===lastRenderHtml&&tab===lastRenderTab&&appEl.firstChild){
+    document.body.classList.toggle("vocab-focus",tab==="vocab"&&(vocabFocusActive||wrongFocusActive||spellFocusActive));
+    document.body.classList.toggle("spell-focus",tab==="vocab"&&spellFocusActive);
+    return;
+  }
+  lastRenderHtml=nextHtml; lastRenderTab=tab;
+  appEl.innerHTML=nextHtml;
+  try{
+    innerScrolls.forEach(function(rec){
+      var els=appEl.querySelectorAll(rec.sel),el=els[rec.idx];
+      if(el){ el.scrollTop=rec.top; el.scrollLeft=rec.left; }
+    });
+  }catch(e){}
   document.body.classList.toggle("vocab-focus",tab==="vocab"&&(vocabFocusActive||wrongFocusActive||spellFocusActive));
   document.body.classList.toggle("spell-focus",tab==="vocab"&&spellFocusActive); /* v40.48 朗读条拼写时移位 */
   /* 内容变矮时先撑住旧高度，避免浏览器把滚动位置钳制回去造成回弹；变高时清掉 */
   if(prevY>4&&appEl.offsetHeight<prevH)appEl.style.minHeight=prevH+"px";
   else if(appEl.offsetHeight>=prevH)appEl.style.minHeight="";
-  if(anchorId){
+  var anchored=false;
+  if(anchorPath){
+    try{
+      var node2=appEl;
+      for(var ai=0;ai<anchorPath.length&&node2;ai++)node2=node2.children[anchorPath[ai]];
+      if(node2){
+        var sig2=node2.tagName+"|"+(node2.className&&node2.className.baseVal!==undefined?node2.className.baseVal:(node2.className||""))+"|"+String(node2.textContent||"").slice(0,48);
+        if(sig2===anchorSig){
+          anchored=true;
+          var delta2=node2.getBoundingClientRect().top-anchorPathTop;
+          if(Math.abs(delta2)>1)window.scrollTo(0,(window.scrollY||0)+delta2);
+        }
+      }
+    }catch(e){}
+  }
+  if(!anchored&&anchorId){
     var nextAnchor=document.getElementById(anchorId);
     if(nextAnchor){
+      anchored=true;
       var delta=nextAnchor.getBoundingClientRect().top-anchorTop;
       if(Math.abs(delta)>1)window.scrollTo(0,(window.scrollY||0)+delta);
     }
-  }else if(prevY>4&&(window.scrollY||0)!==prevY){
+  }
+  if(!anchored&&prevY>4&&(window.scrollY||0)!==prevY){
     window.scrollTo(0,prevY);
   }
   if(tab==="vocab"&&(vocabFocusActive||wrongFocusActive||spellFocusActive)){appEl.style.minHeight="";window.scrollTo(0,0);}
@@ -12648,14 +12757,22 @@ document.addEventListener("focusin",function(e){ var t=e.target; if(!t||t.id==="
   } });
 /* v40.44 visualViewport 适配：键盘弹起时把可见高度/偏移写进 CSS 变量，
    拼写专注容器随之缩到键盘上方，中文/音标固定可见；无 visualViewport 时回退 100dvh */
+var vvLastH=-1,vvLastTop=-1,vvKbWas=null;
 function syncVisualViewport(){
   var vv=window.visualViewport, root=document.documentElement;
   if(!vv){ root.style.removeProperty("--vv-h"); root.style.removeProperty("--vv-top"); document.body.classList.remove("kb-open"); return; }
-  root.style.setProperty("--vv-h",Math.round(vv.height)+"px");
-  root.style.setProperty("--vv-top",Math.round(vv.offsetTop||0)+"px");
+  /* v40.57 iPhone 滑动时地址栏收放会连续触发 visualViewport scroll/resize：
+     值没变不写 CSS 变量（免得每帧重排）；拼写内层回顶只在键盘刚弹起那一次做，
+     以前键盘开着时每次事件都把内层滚回顶部，滑动就跳 */
+  var h=Math.round(vv.height),top=Math.round(vv.offsetTop||0);
+  if(h!==vvLastH){ vvLastH=h; root.style.setProperty("--vv-h",h+"px"); }
+  if(top!==vvLastTop){ vvLastTop=top; root.style.setProperty("--vv-top",top+"px"); }
   var kb=window.innerHeight-vv.height>120;
-  document.body.classList.toggle("kb-open",kb);
-  if(kb){ var b=document.querySelector(".sf-body.sf-ask"); if(b)b.scrollTop=0; }
+  if(kb!==vvKbWas){
+    vvKbWas=kb;
+    document.body.classList.toggle("kb-open",kb);
+    if(kb){ var b=document.querySelector(".sf-body.sf-ask"); if(b)b.scrollTop=0; }
+  }
 }
 if(window.visualViewport){ window.visualViewport.addEventListener("resize",syncVisualViewport); window.visualViewport.addEventListener("scroll",syncVisualViewport); }
 window.addEventListener("resize",syncVisualViewport); syncVisualViewport();
