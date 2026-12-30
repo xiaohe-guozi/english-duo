@@ -1024,7 +1024,7 @@ body.kb-open .sf-ask .vf-wordzone>p.muted:last-child{display:block;font-size:12p
 <div class="wrap">
   <div class="topbar">
     <div class="logo" aria-hidden="true"><svg viewBox="0 0 48 48" width="46" height="46" role="img" aria-label="学习的小屋"><defs><linearGradient id="logoG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b6e5d"/><stop offset="1" stop-color="#1db489"/></linearGradient></defs><rect width="48" height="48" rx="14" fill="url(#logoG)"/><path d="M10 23 L24 11 L38 23" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="19.5" r="2.3" fill="#ffd166"/><path d="M24 37 C20 34.5 15.5 34 12 34.5 V25.5 C15.5 25 20 25.5 24 28 C28 25.5 32.5 25 36 25.5 V34.5 C32.5 34 28 34.5 24 37 Z" fill="#fff"/><path d="M24 28 V37" stroke="#0e7a5f" stroke-width="1.7" stroke-linecap="round"/></svg></div>
-    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.55</div></div>
+    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.56</div></div>
     <div class="sync" id="syncBox" data-act="sync-now" title="点此立即同步 / 重试"><b id="syncState">未连接</b><span id="syncRoom"></span></div>
     <button class="theme-btn" data-act="voice-panel" aria-label="发音设置" title="发音设置">♪</button><button class="theme-btn" data-act="theme-toggle" aria-label="切换主题：深色高级风 / 浅色清爽风" title="切换深色 / 浅色"><svg class="ic-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.2 5.2l1.7 1.7M17.1 17.1l1.7 1.7M18.8 5.2l-1.7 1.7M6.9 17.1l-1.7 1.7"/></svg><svg class="ic-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 14.6A8.4 8.4 0 1 1 9.4 3.8a6.9 6.9 0 0 0 10.8 10.8z"/></svg></button>
   </div>
@@ -7381,7 +7381,7 @@ function render(){
       }
     }catch(e){}
   }
-  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.55";
+  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.56";
   document.body.classList.toggle("vocab-study",tab==="vocab"); /* v40.3 单词页一屏布局作用域，离开即恢复 */
   if(tab!=="vocab"){vocabFocusExited=false;vocabFocusActive=false;wrongFocusActive=false;spellFocusActive=false;document.body.classList.remove("vocab-focus");}
   renderNav(); renderBanner();
@@ -9740,11 +9740,22 @@ function aiSpeakVoice(){
 }
 
 /* ----- 作文 / 翻译 AI 批改 ----- */
+/* v40.56 同稿防重复批改：内容与已有批改结果一模一样时不再重新调用 AI 计费，
+   弹窗提示看已有结果；真想重批二次确认（force）才发请求。 */
+var gradeForcePending=null;
+function gradeNorm(v){ return String(v||"").trim().replace(/\s+/g," "); }
+function gradeDupModal(forceAct){
+  showModal('<h2 style="margin-top:0">这篇已经批改过了</h2><p class="muted">内容和上次批改的一模一样，已有批改结果就在下方，不用再花一次 AI。改过稿子再批；真想重新批改，点下面确认。</p>'+
+    '<div class="row"><button class="btn coral grow" data-act="modal-close">查看已有结果</button>'+
+    '<button class="btn line grow" data-act="'+forceAct+'">仍要重新批改</button></div>');
+}
 function draftStillSame(person,kind,id,submitted,frozenVer){ if(frozenVer===undefined)return false; if(draftVerOf(person,kind,id)!==frozenVer)return false; var cur=draftLoad(person,kind,id); if(!cur)return true; return Object.keys(submitted||{}).every(function(f){return String(cur[f]||"").trim()===String(submitted[f]||"").trim();}); }
-function aiCorrect(W,text){
+function aiCorrect(W,text,force){
   var _dv=draftVerOf(me,"write",W.id);
   var key="correct:"+W.id;
   if(aiBusy[key])return;
+  if(!force){ var _dup=recGet("aiRecords",key);
+    if(_dup&&_dup.report&&gradeNorm(_dup.text)===gradeNorm(text)){ gradeForcePending={kind:"correct",item:W,text:text}; gradeDupModal("grade-force"); return; } }
   var ctx=aiNewCtx(key);
   delete aiErr[key]; aiBusy[key]=ctx; render();
   var content="题目："+W.prompt+"\n这是考研英语二"+W.kind+"，满分 "+W.score+" 分，建议词数 "+W.min+"–"+W.max+" 词，请按满分 "+W.score+" 分评分。\n我的作文：\n"+text;
@@ -9756,10 +9767,12 @@ function aiCorrect(W,text){
     aiDoneBusy(ctx); render(); if(ctx.owner===me)toast("🤖 AI 批改完成，看作文下方");
   }).catch(function(e){ aiFail(key,e,ctx); });
 }
-function aiTranslate(T,text){
+function aiTranslate(T,text,force){
   var _dv=draftVerOf(me,"trans",T.id);
   var key="translate:"+T.id;
   if(aiBusy[key])return;
+  if(!force){ var _dup=recGet("aiRecords",key);
+    if(_dup&&_dup.report&&gradeNorm(_dup.text)===gradeNorm(text)){ gradeForcePending={kind:"translate",item:T,text:text}; gradeDupModal("grade-force"); return; } }
   var ctx=aiNewCtx(key);
   delete aiErr[key]; aiBusy[key]=ctx; render();
   var content="请批改我的英译汉。\n英文原文："+T.en+"\n我的译文："+text;
@@ -10111,9 +10124,12 @@ function essayCardHtml(){
 function essayPayloadFromDraft(){
   return {type:essayType,topic:essayDraft.topic.trim(),req:essayDraft.req.trim(),text:essayDraft.text.trim()};
 }
-function essayGrade(payload){
+function essayGrade(payload,force){
   var _dv=draftVerOf(me,"essay",payload.type);
   if(aiBusy.essay)return;
+  if(!force){ var _dup=recGet("aiRecords","essay:current");
+    if(_dup&&_dup.report&&_dup.type===payload.type&&gradeNorm(_dup.topic)===gradeNorm(payload.topic)&&gradeNorm(_dup.req)===gradeNorm(payload.req)&&gradeNorm(_dup.text)===gradeNorm(payload.text)){
+      gradeForcePending={kind:"essay",payload:payload}; gradeDupModal("grade-force"); return; } }
   var T=essayTypeOf(payload.type);
   if(payload.text.length<30){ toast("作文太短了，至少写几句完整的话再批改"); return; }
   essayLastPayload=payload; essayLocalMsg="";
@@ -10311,9 +10327,12 @@ function trgCardHtml(){
 function trgPayloadFromDraft(){
   return {type:trgType,src:trgDraft.src.trim(),dst:trgDraft.dst.trim()};
 }
-function trgGrade(payload){
+function trgGrade(payload,force){
   var _dv=draftVerOf(me,"trg",payload.type);
   if(aiBusy.trg)return;
+  if(!force){ var _dup=recGet("aiRecords","trans:current");
+    if(_dup&&_dup.report&&_dup.type===payload.type&&gradeNorm(_dup.src)===gradeNorm(payload.src)&&gradeNorm(_dup.dst)===gradeNorm(payload.dst)){
+      gradeForcePending={kind:"trg",payload:payload}; gradeDupModal("grade-force"); return; } }
   var T=trgTypeOf(payload.type);
   if(payload.src.length<10){ toast("英文原文太短了，至少贴一整句再批改"); return; }
   if(!payload.dst){ toast("先写下你的中文译文再批改"); return; }
@@ -12493,6 +12512,13 @@ document.addEventListener("click",function(e){
   else if(act==="trg-new"){
     trgDraftFor=me; trgDraft={src:"",dst:""}; draftSave(me,"trg",trgType,null); delete aiErr.trg;
     render(); scrollTopNow(); toast("新一篇：选类型、贴原文，开始译吧");
+  }
+  else if(act==="grade-force"){
+    var _gp=gradeForcePending; gradeForcePending=null; closeModal();
+    if(_gp){ if(_gp.kind==="essay")essayGrade(_gp.payload,true);
+      else if(_gp.kind==="trg")trgGrade(_gp.payload,true);
+      else if(_gp.kind==="correct")aiCorrect(_gp.item,_gp.text,true);
+      else if(_gp.kind==="translate")aiTranslate(_gp.item,_gp.text,true); }
   }
   else if(act==="ai-clear"){
     var ck=el.getAttribute("data-key");
