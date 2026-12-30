@@ -1030,7 +1030,7 @@ body.kb-open .sf-ask .vf-wordzone>p.muted:last-child{display:block;font-size:12p
 <div class="wrap">
   <div class="topbar">
     <div class="logo" aria-hidden="true"><svg viewBox="0 0 48 48" width="46" height="46" role="img" aria-label="学习的小屋"><defs><linearGradient id="logoG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b6e5d"/><stop offset="1" stop-color="#1db489"/></linearGradient></defs><rect width="48" height="48" rx="14" fill="url(#logoG)"/><path d="M10 23 L24 11 L38 23" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="19.5" r="2.3" fill="#ffd166"/><path d="M24 37 C20 34.5 15.5 34 12 34.5 V25.5 C15.5 25 20 25.5 24 28 C28 25.5 32.5 25 36 25.5 V34.5 C32.5 34 28 34.5 24 37 Z" fill="#fff"/><path d="M24 28 V37" stroke="#0e7a5f" stroke-width="1.7" stroke-linecap="round"/></svg></div>
-    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.58</div></div>
+    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.59</div></div>
     <div class="sync" id="syncBox" data-act="sync-now" title="点此立即同步 / 重试"><b id="syncState">未连接</b><span id="syncRoom"></span></div>
     <button class="theme-btn" data-act="voice-panel" aria-label="发音设置" title="发音设置">♪</button><button class="theme-btn" data-act="theme-toggle" aria-label="切换主题：深色高级风 / 浅色清爽风" title="切换深色 / 浅色"><svg class="ic-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.2 5.2l1.7 1.7M17.1 17.1l1.7 1.7M18.8 5.2l-1.7 1.7M6.9 17.1l-1.7 1.7"/></svg><svg class="ic-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 14.6A8.4 8.4 0 1 1 9.4 3.8a6.9 6.9 0 0 0 10.8 10.8z"/></svg></button>
   </div>
@@ -3368,6 +3368,75 @@ function groupSizeHtml(kind){
       return '<button class="chip'+(groupSizes[kind]===n?" on":"")+'" data-act="group-size" data-kind="'+kind+'" data-n="'+n+'" aria-pressed="'+(groupSizes[kind]===n)+'">'+(n?n+" 个":"全部")+"</button>";
     }).join("")+"</span></div>";
 }
+
+/* v40.59 分组进度保留：背词/复习/拼写进度存本机（房间+人+日期隔离，不进同步）。
+   此前拼写拼完一组点「完成」就清掉剩余组，重进选词从头拼；复习点「先停一下」
+   后重开会把已判「忘记了」（到期日=今天）的词重新排进新组；背词刷新后本组
+   顺序/已答状态也丢。现退出/刷新/切视角后重进都接上次进度，组练完才清。 */
+function progKey(kind,owner){ return "duo:progress:v1:"+encodeURIComponent(room||"")+":"+(owner||me)+":"+kind+":"+todayStr(); }
+function progSave(kind,owner,data){
+  if(!room||(owner!=="a"&&owner!=="b"))return;
+  var k=progKey(kind,owner);
+  try{
+    if(data){ storeSet(k,JSON.stringify(data)); }
+    else { delete memStore[k]; try{localStorage.removeItem(k);}catch(e){} }
+  }catch(e){}
+}
+function progLoad(kind,owner){
+  if(!room||(owner!=="a"&&owner!=="b"))return null;
+  try{ var o=JSON.parse(storeGet(progKey(kind,owner))||"null"); return (o&&typeof o==="object")?o:null; }catch(e){ return null; }
+}
+function saveVocabProgress(){
+  if(!state||vocabView!==me||!queue.length)return;
+  progSave("vocab",me,{queue:queue.slice(),queueTotal:queueTotal,queueDone:queueDone,requeued:requeued,quiz:vocabQuiz});
+}
+function saveWrongProgress(){
+  if(!state||vocabView!==me||!wrongQueue.length)return;
+  progSave("wrong",me,{queue:wrongQueue.slice(),total:wrongTotal,done:wrongDone,requeued:wrongRequeued,
+    picked:wrongPicked,msg:wrongGradeMsg,masteredPending:wrongMasteredPending,requeuePending:wrongRequeuePending});
+}
+function saveSpellProgress(){
+  if(!spellQuiz||spellQuiz.owner!==me)return;
+  progSave("spell",me,{scope:spellScope,quiz:spellQuiz});
+}
+function saveAllProgress(){ saveVocabProgress(); saveWrongProgress(); saveSpellProgress(); }
+function restoreVocabProgress(){
+  if(!state||vocabView!==me)return false;
+  var sv=progLoad("vocab",me);
+  if(!sv||!Array.isArray(sv.queue)||!sv.queue.length)return false;
+  var q=sv.queue.filter(function(id){ return !!wordById(me,id); });
+  if(!q.length){ progSave("vocab",me,null); return false; }
+  queue=q; queueDone=Math.max(0,sv.queueDone|0);
+  queueTotal=Math.max(queueDone+queue.length,sv.queueTotal|0);
+  requeued=(sv.requeued&&typeof sv.requeued==="object")?sv.requeued:{};
+  vocabQuiz=(sv.quiz&&sv.quiz.id===queue[0])?sv.quiz:{id:null,owner:null,options:[],picked:null,requeuePending:false};
+  cardFlipped=false;
+  return true;
+}
+function restoreWrongProgress(){
+  if(!state||vocabView!==me||wrongQueue.length)return false;
+  var sv=progLoad("wrong",me);
+  if(!sv||!Array.isArray(sv.queue)||!sv.queue.length)return false;
+  var q=sv.queue.filter(function(id){ var w=state.wrong[me]&&state.wrong[me][id]; return !!(w&&isPracticeWord(w.word)); });
+  if(!q.length){ progSave("wrong",me,null); return false; }
+  wrongQueue=q; wrongDone=Math.max(0,sv.done|0);
+  wrongTotal=Math.max(wrongDone+wrongQueue.length,sv.total|0);
+  wrongRequeued=(sv.requeued&&typeof sv.requeued==="object")?sv.requeued:{};
+  wrongPicked=sv.picked||null; wrongGradeMsg=sv.msg||"";
+  wrongMasteredPending=!!sv.masteredPending; wrongRequeuePending=!!sv.requeuePending;
+  wrongFlipped=!!wrongPicked;
+  return true;
+}
+function restoreSpellProgress(){
+  if(spellQuiz||!state)return false;
+  var sv=progLoad("spell",me);
+  if(!sv||!sv.quiz||sv.quiz.owner!==me||!Array.isArray(sv.quiz.list)||!sv.quiz.list.length)return false;
+  spellQuiz=sv.quiz;
+  if(!Array.isArray(spellQuiz.remain))spellQuiz.remain=[];
+  if(!Array.isArray(spellQuiz.results))spellQuiz.results=[];
+  if(["today","review","past","all"].indexOf(sv.scope)>=0)spellScope=sv.scope;
+  return true;
+}
 var listLimit = 20; /* v39.9 单词本默认显示 20 个，显示更多每次 +20 */
 var dailyOpen=false, importOpen=false; /* v39.9 每日新词/导入辅助区默认折叠（界面状态，不进同步） */
 var vocabSearch = ""; /* 单词本搜索，只存内存 */
@@ -5202,7 +5271,9 @@ function buildQueue(p){
     .slice(0,quota);
   return reviews.concat(fresh);
 }
-function resetQueue(){
+function resetQueue(force){
+  if(force)progSave("vocab",me,null);
+  else if(restoreVocabProgress()){ if(typeof aiExPrefetchQueue==="function")aiExPrefetchQueue("vocab"); return; }
   queue=sliceGroup(buildQueue(vocabView).map(function(w){return w.id;}),"vocab");
   queueTotal=queue.length; queueDone=0; cardFlipped=false; requeued={};
   vocabQuiz={id:null,owner:null,options:[],picked:null,requeuePending:false}; vocabQuizRound++;
@@ -5620,12 +5691,16 @@ function reviewHelpHtml(){
   return h+"</div>";
 }
 function spellCardHtml(p){
+  if(p===me)restoreSpellProgress();
   var words=spellWords(p), h='<div class="card spell-card" id="spellCard">';
   h+='<div class="spell-head"><div class="spell-badge" aria-hidden="true">Aa</div><div class="grow"><h2>拼写练习</h2>'+
      '<p class="muted small">可选，不强制。背完当天可直接拼今日单词，也可拼以前的：看中文和音标拼英文，拼错进错词本。</p></div></div>';
   if(spellQuiz&&spellQuiz.owner===p){
-    h+='<div class="row" style="margin-top:12px"><span class="badge amber">拼写进行中 '+(spellQuiz.phase==="done"?spellQuiz.list.length:spellQuiz.idx+1)+' / '+spellQuiz.list.length+'</span>'+
-       '<button class="btn" data-act="spell-focus-enter">▶ 继续拼写</button></div>';
+    var spellRemainN=(spellQuiz.remain||[]).length;
+    h+='<div class="row" style="margin-top:12px"><span class="badge amber">'+(spellQuiz.phase==="done"?"这一组拼完了":"拼写进行中 "+(spellQuiz.idx+1)+" / "+spellQuiz.list.length)+(spellRemainN?" · 还剩 "+spellRemainN+" 个":"")+'</span>'+
+       (spellQuiz.phase==="done"&&spellRemainN
+         ?'<button class="btn" data-act="spell-next-group">▶ 拼下一组（还剩 '+spellRemainN+' 个）</button>'
+         :'<button class="btn" data-act="spell-focus-enter">▶ 继续拼写</button>')+'</div>';
   }else if(spellOpen&&p===me){
     h+=spellScopeHtml(p)+groupSizeHtml("spell")+'<div class="row" style="margin-top:12px"><span class="badge amber">可拼 '+words.length+' 个词</span>'+
        '<button class="btn" data-act="spell-focus-enter">▶ 继续选词拼写</button></div>';
@@ -7402,6 +7477,7 @@ function renderNav(){
 }
 var lastRenderHtml=null,lastRenderTab="";
 function render(){
+  if(state&&room&&me)saveAllProgress(); /* v40.59 每次渲染落盘三处分组进度，退出/刷新不丢 */
   if(!state||!room||!me){ document.body.classList.remove("vocab-study");document.body.classList.remove("vocab-focus");document.body.classList.remove("spell-focus"); renderNav(); $("app").innerHTML=""; lastRenderHtml=null; showOnboarding(); return; }
   /* 防回弹：记下当前滚动位置和视口内卡片的位置，重渲染后原样恢复，
      点按钮、详情展开、切词、同步刷新都不跳；只有进入新页面才滚顶 */
@@ -7456,7 +7532,7 @@ function render(){
         if(els[ii].scrollTop||els[ii].scrollLeft)innerScrolls.push({sel:sel,idx:ii,top:els[ii].scrollTop,left:els[ii].scrollLeft});
     });
   }catch(e){}
-  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.57";
+  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.59";
   document.body.classList.toggle("vocab-study",tab==="vocab"); /* v40.3 单词页一屏布局作用域，离开即恢复 */
   if(tab!=="vocab"){vocabFocusExited=false;vocabFocusActive=false;wrongFocusActive=false;spellFocusActive=false;document.body.classList.remove("vocab-focus");}
   renderNav(); renderBanner();
@@ -7928,7 +8004,10 @@ function viewVocab(){
     }
     h+='<button class="btn sm line" style="width:100%;margin-top:8px" data-act="wrong-stop">先停一下，稍后再复习</button>';
   }else if(dueWrongs.length){
-    h+='<button class="btn coral" style="width:100%;margin-top:12px" data-act="wrong-start">'+(wrongDone>0?"▶ 复习下一组":"开始今日错词复习")+'（本组 '+Math.min(dueWrongs.length,groupSizes.wrong||dueWrongs.length)+' 个，还剩 '+dueWrongs.length+' 个到期'+(overdueCount?"，逾期优先":"")+'）</button>'+
+    var wrongSaved=p===me?progLoad("wrong",me):null;
+    h+='<button class="btn coral" style="width:100%;margin-top:12px" data-act="wrong-start">'+(wrongSaved&&Array.isArray(wrongSaved.queue)&&wrongSaved.queue.length
+      ?"▶ 继续复习本组（"+(wrongSaved.done|0)+" / "+(wrongSaved.total|0)+"，还剩 "+wrongSaved.queue.length+" 个）"
+      :(wrongDone>0?"▶ 复习下一组":"开始今日错词复习")+'（本组 '+Math.min(dueWrongs.length,groupSizes.wrong||dueWrongs.length)+' 个，还剩 '+dueWrongs.length+' 个到期'+(overdueCount?"，逾期优先":"")+'）')+'</button>'+
        '<p class="muted small" style="text-align:center">不用一次练完：练过的会自动排到下次日期，中途停下明天接着练剩下的。</p>';
   }else if(wrongs.length){
     var nextDue=wrongs[0].dueDate, nextCount=wrongs.filter(function(w){return w.dueDate===nextDue;}).length;
@@ -11637,7 +11716,7 @@ document.addEventListener("click",function(e){
   else if(act==="practice-mode"){
     var pmode=el.getAttribute("data-mode");
     if(pmode==="en2zh"){ var vc=$("vocabCard"); if(vc)try{vc.scrollIntoView({behavior:"smooth",block:"start"});}catch(e){vc.scrollIntoView();} toast("英译中就是下面的背单词卡"); }
-    else if(pmode==="spell"){ if(!guardOwn(vocabView))return; spellOpen=true; spellQuiz=null; spellFocusActive=true; render(); }
+    else if(pmode==="spell"){ if(!guardOwn(vocabView))return; restoreSpellProgress(); spellOpen=true; spellFocusActive=true; render(); }
     else startPractice(pmode);
   }
   else if(act==="practice-pick"){
@@ -11786,16 +11865,29 @@ document.addEventListener("click",function(e){
     if(["vocab","wrong","spell"].indexOf(gk)<0||[0,10,20,30].indexOf(gn)<0)return;
     groupSizes[gk]=gn; storeSet("duo:groupSize:"+gk,String(gn));
     if(gk==="vocab"){
+      if(!queue.length)resetQueue();
       if(gn&&queue.length>gn){ queue=queue.slice(0,gn); queueTotal=queueDone+queue.length; }
-      else if(!queue.length)resetQueue();
       else preserveQueue([vocabView]);
     }
-    if(gk==="wrong"&&gn&&wrongQueue.length>gn){ wrongQueue=wrongQueue.slice(0,gn); wrongTotal=wrongDone+wrongQueue.length; }
+    if(gk==="wrong"){
+      if(!wrongQueue.length)restoreWrongProgress();
+      if(gn&&wrongQueue.length>gn){ wrongQueue=wrongQueue.slice(0,gn); wrongTotal=wrongDone+wrongQueue.length; }
+    }
+    if(gk==="spell"){
+      restoreSpellProgress();
+      if(gn&&spellQuiz&&spellQuiz.phase!=="done"){
+        var keepN=Math.max(spellQuiz.idx+1,gn);
+        if(spellQuiz.list.length>keepN){
+          spellQuiz.remain=spellQuiz.list.slice(keepN).concat(spellQuiz.remain||[]);
+          spellQuiz.list=spellQuiz.list.slice(0,keepN);
+        }
+      }
+    }
     render(); toast("每组 "+(gn?gn+" 个":"全部")+"，已生效");
   }
   else if(act==="vocab-next-group"){
     if(!guardOwn(vocabView))return;
-    resetQueue(); vocabFocusExited=false; keepScrollOnce=true; render();
+    resetQueue(true); vocabFocusExited=false; keepScrollOnce=true; render();
     autoSpeakReady=true; var ngW=queue[0]?wordById(vocabView,queue[0]):null; if(ngW)speakAuto(ngW.word);
   }
   else if(act==="spell-next-group"){
@@ -11806,9 +11898,9 @@ document.addEventListener("click",function(e){
   }
   else if(act==="spell-open"||act==="spell-go"||act==="spell-go-review"){
     if(!guardOwn(vocabView))return;
-    if(act==="spell-go")spellScope="today"; /* 背完当天直接拼今日单词 */
-    if(act==="spell-go-review")spellScope="review"; /* 复习后只拼刚复习的词 */
-    spellOpen=true; spellQuiz=null; spellFocusActive=true; render();
+    restoreSpellProgress(); /* 有未拼完的组先接上，不从头选词 */
+    if(!spellQuiz){ if(act==="spell-go")spellScope="today"; if(act==="spell-go-review")spellScope="review"; }
+    spellOpen=true; spellFocusActive=true; render();
   }
   else if(act==="spell-scope"){
     var sc=el.getAttribute("data-scope");
@@ -11822,7 +11914,10 @@ document.addEventListener("click",function(e){
     render();
   }
   else if(act==="spell-close"||act==="spell-exit"){
-    spellOpen=false; spellQuiz=null; spellFocusActive=false; render();
+    spellOpen=false; spellFocusActive=false;
+    if(spellQuiz&&spellQuiz.phase==="done"&&!(spellQuiz.remain||[]).length){ progSave("spell",me,null); spellQuiz=null; }
+    else saveSpellProgress(); /* v40.59 退出保留本组与剩余组，重进接下一组 */
+    render();
   }
   else if(act==="spell-all"||act==="spell-none"){
     var allWords=spellWords(vocabView), selVal=act==="spell-all";
@@ -11868,7 +11963,7 @@ document.addEventListener("click",function(e){
     render(); focusSpellInput(); speakSpellAuto();
   }
   else if(act==="spell-reselect"){
-    spellQuiz=null; spellOpen=true; spellFocusActive=true; render();
+    progSave("spell",me,null); spellQuiz=null; spellOpen=true; spellFocusActive=true; render();
   }
   else if(act==="vocab-focus-enter"){ vocabFocusExited=false; keepScrollOnce=true; aiExPrefetchQueue("vocab"); render(); }
   else if(act==="vocab-focus-exit"){ vocabFocusExited=true; vocabFocusActive=false; keepScrollOnce=true; render(); }
@@ -11924,7 +12019,7 @@ document.addEventListener("click",function(e){
     var doneId=queue.shift();
     if(vocabQuiz.requeuePending){ requeued[doneId]=1; queue.push(doneId); }
     vocabQuiz={id:null,owner:null,options:[],picked:null,requeuePending:false}; vocabQuizRound++;
-    if(!queue.length)spellLastFinished="vocab";
+    if(!queue.length){ spellLastFinished="vocab"; progSave("vocab",me,null); }
     cardFlipped=false; cardTab="col"; keepScrollOnce=true; aiExPrefetchQueue("vocab"); render();
     /* v40.2 下一词只换卡内内容：不 scrollIntoView、不回顶部，新词出现在原位置；
        卡内滚动区随新 DOM 回到顶部，页面滚动位置由 keepScrollOnce 精确保持 */
@@ -11936,7 +12031,7 @@ document.addEventListener("click",function(e){
     var n=act==="daily-target"?+el.getAttribute("data-n"):parseInt($("customTarget").value,10);
     if(!n||n<1||n>200){ toast("请输入 1–200 的数字"); return; }
     state.settings.dailyNew[vocabView]=n; state.settingsTs[vocabView]=Date.now();
-    resetQueue(); saveSoon(); render(); toast(NAMES[vocabView]+" 每天背 "+n+" 个新词，已立刻生效");
+    resetQueue(true); saveSoon(); render(); toast(NAMES[vocabView]+" 每天背 "+n+" 个新词，已立刻生效");
   }
   else if(act==="import-target"){ importOpen=true; importTarget=el.getAttribute("data-sel"); render(); }
   else if(act==="syl-ai-retry"){ importOpen=true; var retryWords=sylAiJob.failed.slice(); sylAiJob.failed=[]; sylAiJob.done-=retryWords.length; sylAiJob.total-=retryWords.length; queueSyllableAi(retryWords); render(); }
@@ -12038,14 +12133,18 @@ document.addEventListener("click",function(e){
     if(!guardOwn(vocabView))return;
     if((($("clearConfirmInput")||{}).value||"").trim()!=="清空"){ toast("先输入「清空」二字确认"); return; }
     vocabOf(vocabView).forEach(function(w){ state.vocabDeleted[w.id]=Math.max(Date.now(),(w.ts||0)+1,(state.vocabDeleted[w.id]||0)+1); });
-    state.vocab[vocabView]=[]; closeModal(); resetQueue(); saveSoon(); render(); toast("已清空 "+NAMES[vocabView]+" 的单词本");
+    state.vocab[vocabView]=[]; closeModal(); resetQueue(true); saveSoon(); render(); toast("已清空 "+NAMES[vocabView]+" 的单词本");
   }
   else if(act==="list-more"){ listLimit+=20; render(); }
   else if(act==="wrong-start"){
     if(!guardOwn(vocabView))return;
-    /* 今日队列只含到期/逾期词，逾期越久越靠前（wrongDueList 已排序） */
-    wrongQueue=sliceGroup(wrongDueList(vocabView).map(function(w){return w.id;}),"wrong");
-    wrongTotal=wrongQueue.length; wrongDone=0; wrongFlipped=false; wrongRequeued={}; wrongPicked=null; wrongGradeMsg=""; wrongMasteredPending=false; wrongRequeuePending=false; cardTab="col";
+    /* v40.59 有未练完的组先接上（已判忘记了的词到期日=今天，重排会重复练） */
+    if(!restoreWrongProgress()){
+      /* 今日队列只含到期/逾期词，逾期越久越靠前（wrongDueList 已排序） */
+      wrongQueue=sliceGroup(wrongDueList(vocabView).map(function(w){return w.id;}),"wrong");
+      wrongTotal=wrongQueue.length; wrongDone=0; wrongFlipped=false; wrongRequeued={}; wrongPicked=null; wrongGradeMsg=""; wrongMasteredPending=false; wrongRequeuePending=false;
+    }
+    cardTab="col";
     if(!wrongQueue.length){ toast("今天没有到期的错词，到日子再来"); return; }
     wrongFocusActive=true; keepScrollOnce=true;
     aiExPrefetchQueue("wrong"); /* v40.52 只预生成当前复习队列前方10个 */
@@ -12064,8 +12163,8 @@ document.addEventListener("click",function(e){
     wrongFocusActive=false; keepScrollOnce=true; render();
   }
   else if(act==="wrong-stop"){
-    /* 详情页停下：已判分的毕业移除先落实，本轮再练随本次复习结束作罢 */
-    if(wrongMasteredPending&&wrongQueue[0]){ removeWrong(vocabView,wrongQueue[0]); saveSoon(); }
+    /* v40.59 停下保留本组进度（含本轮再练），重进接上，不从头排组 */
+    saveWrongProgress();
     wrongQueue=[]; wrongFlipped=false; wrongPicked=null; wrongGradeMsg=""; wrongMasteredPending=false; wrongRequeuePending=false; wrongFocusActive=false; render();
   }
   else if(act==="wrong-grade"){
@@ -12116,7 +12215,7 @@ document.addEventListener("click",function(e){
     var wDoneId=wrongQueue.shift();
     if(wrongMasteredPending)removeWrong(vocabView,wDoneId);
     else if(wrongRequeuePending){ wrongRequeued[wDoneId]=wrongPicked||"unknown"; wrongQueue.push(wDoneId); }
-    if(!wrongQueue.length){ spellLastFinished="wrong"; spellReviewDismissed=false; }
+    if(!wrongQueue.length){ spellLastFinished="wrong"; spellReviewDismissed=false; progSave("wrong",me,null); }
     wrongPicked=null; wrongGradeMsg=""; wrongMasteredPending=false; wrongRequeuePending=false;
     wrongFlipped=false; cardTab="col"; if(!wrongQueue.length)wrongFocusActive=false;
     saveSoon(); keepScrollOnce=true; aiExPrefetchQueue("wrong"); render();
@@ -12150,7 +12249,7 @@ document.addEventListener("click",function(e){
     if(!guardOwn(vocabView))return;
     if((($("clearConfirmInput")||{}).value||"").trim()!=="清空"){ toast("先输入「清空」二字确认"); return; }
     wrongList(vocabView).forEach(function(w){ removeWrong(vocabView,w.id); });
-    wrongQueue=[]; wrongPicked=null; wrongMasteredPending=false; wrongRequeuePending=false; wrongPage=1; closeModal(); saveSoon(); render(); toast("已清空 "+NAMES[vocabView]+" 的错词本");
+    wrongQueue=[]; wrongPicked=null; wrongMasteredPending=false; wrongRequeuePending=false; wrongPage=1; progSave("wrong",me,null); closeModal(); saveSoon(); render(); toast("已清空 "+NAMES[vocabView]+" 的错词本");
   }
   /* course */
   else if(act==="course-open"){ stopSpeak();
@@ -12710,7 +12809,7 @@ document.addEventListener("input",function(e){
     var okClear=e.target.value.trim()==="清空";
     document.querySelectorAll('[data-act="clear-confirm"],[data-act="clear-wrong-confirm"]').forEach(function(b){ b.disabled=!okClear; });
   }
-  if(e.target&&e.target.id==="spellInput"&&spellQuiz)spellQuiz.draft=e.target.value;
+  if(e.target&&e.target.id==="spellInput"&&spellQuiz){ spellQuiz.draft=e.target.value; saveSpellProgress(); }
   if(e.target&&e.target.id==="obRoom"){
     e.target.classList.remove("ob-bad");
     var oe=$("obError"); if(oe)oe.style.display="none";
