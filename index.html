@@ -1030,7 +1030,7 @@ body.kb-open .sf-ask .vf-wordzone>p.muted:last-child{display:block;font-size:12p
 <div class="wrap">
   <div class="topbar">
     <div class="logo" aria-hidden="true"><svg viewBox="0 0 48 48" width="46" height="46" role="img" aria-label="学习的小屋"><defs><linearGradient id="logoG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b6e5d"/><stop offset="1" stop-color="#1db489"/></linearGradient></defs><rect width="48" height="48" rx="14" fill="url(#logoG)"/><path d="M10 23 L24 11 L38 23" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="19.5" r="2.3" fill="#ffd166"/><path d="M24 37 C20 34.5 15.5 34 12 34.5 V25.5 C15.5 25 20 25.5 24 28 C28 25.5 32.5 25 36 25.5 V34.5 C32.5 34 28 34.5 24 37 Z" fill="#fff"/><path d="M24 28 V37" stroke="#0e7a5f" stroke-width="1.7" stroke-linecap="round"/></svg></div>
-    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.59</div></div>
+    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.60</div></div>
     <div class="sync" id="syncBox" data-act="sync-now" title="点此立即同步 / 重试"><b id="syncState">未连接</b><span id="syncRoom"></span></div>
     <button class="theme-btn" data-act="voice-panel" aria-label="发音设置" title="发音设置">♪</button><button class="theme-btn" data-act="theme-toggle" aria-label="切换主题：深色高级风 / 浅色清爽风" title="切换深色 / 浅色"><svg class="ic-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.2 5.2l1.7 1.7M17.1 17.1l1.7 1.7M18.8 5.2l-1.7 1.7M6.9 17.1l-1.7 1.7"/></svg><svg class="ic-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 14.6A8.4 8.4 0 1 1 9.4 3.8a6.9 6.9 0 0 0 10.8 10.8z"/></svg></button>
   </div>
@@ -4768,8 +4768,10 @@ function speakWordAudio(word,accent,kind,token){
     if(done||token!==speakSeqId||voiceUI.paused)return; /* 已被新的点读取代/已暂停，不回退抢声 */
     done=true; stopWordAudio();
     if(Date.now()-(speakWordAudio._toastAt||0)>30000){ speakWordAudio._toastAt=Date.now();
-      toast("真人音频加载失败，已切换系统"+(accent==="gb"?"英式":"美式")+"发音"); }
-    try{ speakOne(word,accentLang(accent),kind,token); }catch(e){ voiceDone(token); }
+      toast("真人音频没播出来，已切换在线发音"); }
+    /* v40.60 此前回退本地女声：iPhone 上常无合格女声（尤其英式），回退等于静默，
+       表现为有些词自动发音不读。改先走在线 TTS（有缓存、失败再回退本地女声），保证出声 */
+    try{ speakTTS(word,accent,kind,token,null); }catch(e){ voiceDone(token); }
   }
   try{
     stopWordAudio();
@@ -4779,12 +4781,13 @@ function speakWordAudio(word,accent,kind,token){
     a.playbackRate=speakRateMode==="slow"?0.85:speakRateMode==="fast"?1.1:1;
     try{ a.preservesPitch=true; }catch(e){}
     a.onplaying=function(){ started=true; };
-    a.onended=function(){ done=true; if(wordAudio===a)wordAudio=null; voiceDone(token); };
+    a.onloadedmetadata=function(){ if(isFinite(a.duration)&&a.duration>0&&a.duration<0.12)fallback(); }; /* v40.60 极短/空音频视为无声文件，回退 */
+    a.onended=function(){ if(!started){ fallback(); return; } done=true; if(wordAudio===a)wordAudio=null; voiceDone(token); };
     a.onerror=fallback;
     voiceUI.resumeFn=function(){ if(token===speakSeqId){ var p=a.play(); if(p&&p.catch)p.catch(fallback); } };
     var p=a.play();
     if(p&&p.catch)p.catch(fallback);
-    setTimeout(function(){ if(!started&&!voiceUI.paused&&a.readyState<2)fallback(); },3000);
+    setTimeout(function(){ if(!started&&!voiceUI.paused)fallback(); },2500); /* v40.60 此前 readyState>=2 就不回退：加载了却不播/无声的词会一直静默 */
   }catch(e){ fallback(); }
 }
 
@@ -7532,7 +7535,7 @@ function render(){
         if(els[ii].scrollTop||els[ii].scrollLeft)innerScrolls.push({sel:sel,idx:ii,top:els[ii].scrollTop,left:els[ii].scrollLeft});
     });
   }catch(e){}
-  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.59";
+  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.60";
   document.body.classList.toggle("vocab-study",tab==="vocab"); /* v40.3 单词页一屏布局作用域，离开即恢复 */
   if(tab!=="vocab"){vocabFocusExited=false;vocabFocusActive=false;wrongFocusActive=false;spellFocusActive=false;document.body.classList.remove("vocab-focus");}
   renderNav(); renderBanner();
@@ -9822,7 +9825,7 @@ function aiSpeakInner(scen){
             :"")+
      '<button class="btn coral grow" data-act="ai-speak-send" '+(busy?"disabled":"")+">"+(busy?"🤖 AI 思考中…":"发送回答")+"</button></div>"+
      '<div class="row" style="margin-top:10px">'+
-     '<button class="btn grow" data-act="ai-speak-end" '+(busy?"disabled":"")+'>🏁 结束练习 · 生成总结</button>'+
+     '<button class="btn grow" data-act="ai-speak-end" '+(busy?"disabled":"")+'>'+(rec.summary?"🏁 查看练习总结":"🏁 结束练习 · 生成总结")+'</button>'+
      '<button class="btn line" data-act="ai-clear" data-key="'+esc(key)+'" '+(busy?"disabled":"")+">重新开始</button></div>"+
      '<p class="muted small">'+(srOK()?"语音识别输入是浏览器把你的声音转成文字（可修改后再发送）；":"键盘听写是手机系统把你的声音转成文字（可修改后再发送）；")+'AI 朗读是语音合成，不是真人录音。</p>';
   return h;
@@ -9873,6 +9876,15 @@ function aiSendSpeak(text){
 function aiEndSpeak(){
   var scen=ROLEPLAYS[rpState.scen], key=aiSpeakKey(scen);
   if(aiBusy[key])return;
+  /* v40.60 防重复总结：已有总结且对话没新内容（继续聊会清掉旧总结）时直接显示已有总结，
+     不再整套重发重新计费；继续聊过后旧总结已作废，结束时照常重新生成 */
+  var existRec=recGet("aiRecords",key)||{};
+  if(existRec.summary){
+    render();
+    setTimeout(function(){ var el=$("aiSummary"); if(el)try{el.scrollIntoView({behavior:"smooth",block:"center"});}catch(e){} },60);
+    toast("这段对话已经生成过总结了，就在上方；继续聊过再结束会重新生成");
+    return;
+  }
   var log=aiLogOf(key);
   var mine=log.filter(function(m){return m.role==="user"&&!m.hidden;});
   if(!mine.length){ toast("先和 AI 聊几轮，再结束生成总结"); return; }
@@ -11716,7 +11728,7 @@ document.addEventListener("click",function(e){
   else if(act==="practice-mode"){
     var pmode=el.getAttribute("data-mode");
     if(pmode==="en2zh"){ var vc=$("vocabCard"); if(vc)try{vc.scrollIntoView({behavior:"smooth",block:"start"});}catch(e){vc.scrollIntoView();} toast("英译中就是下面的背单词卡"); }
-    else if(pmode==="spell"){ if(!guardOwn(vocabView))return; restoreSpellProgress(); spellOpen=true; spellFocusActive=true; render(); }
+    else if(pmode==="spell"){ if(!guardOwn(vocabView))return; restoreSpellProgress(); spellOpen=true; spellFocusActive=true; render(); if(spellQuiz&&spellQuiz.phase==="ask"){ focusSpellInput(); speakSpellAuto(); } }
     else startPractice(pmode);
   }
   else if(act==="practice-pick"){
@@ -11841,8 +11853,10 @@ document.addEventListener("click",function(e){
     storeSet("duo:speakRate2",speakRateMode);
     render();
     var curR=whereR==="wrong"?(wrongQueue[0]?state.wrong[vocabView][wrongQueue[0]]:null)
+                             :whereR==="spell"?(spellQuiz&&spellQuiz.list[spellQuiz.idx]?spellQuiz.list[spellQuiz.idx]:null)
                              :(queue[0]?wordById(vocabView,queue[0]):null);
-    if(curR)speak(curR.word,cardAccent); /* 立刻用新语速读当前词，听得出差别 */
+    if(curR)speak(curR.word,cardAccent); /* 立刻用新语速读当前词，听得出差别；v40.60 拼写此前误读背词队列的词 */
+    if(whereR==="spell"&&spellQuiz&&spellQuiz.phase==="ask")focusSpellInput();
     toast("语速已调为"+speakRateLabel(speakRateMode)+(speakRateMode==="slow"?"，发音更清楚":""));
   }
   else if(act==="speak-rate-set"){
@@ -11901,6 +11915,7 @@ document.addEventListener("click",function(e){
     restoreSpellProgress(); /* 有未拼完的组先接上，不从头选词 */
     if(!spellQuiz){ if(act==="spell-go")spellScope="today"; if(act==="spell-go-review")spellScope="review"; }
     spellOpen=true; spellFocusActive=true; render();
+    if(spellQuiz&&spellQuiz.phase==="ask"){ focusSpellInput(); speakSpellAuto(); } /* v40.60 接上未拼完的组也自动读词 */
   }
   else if(act==="spell-scope"){
     var sc=el.getAttribute("data-scope");
@@ -11965,7 +11980,7 @@ document.addEventListener("click",function(e){
   else if(act==="spell-reselect"){
     progSave("spell",me,null); spellQuiz=null; spellOpen=true; spellFocusActive=true; render();
   }
-  else if(act==="vocab-focus-enter"){ vocabFocusExited=false; keepScrollOnce=true; aiExPrefetchQueue("vocab"); render(); }
+  else if(act==="vocab-focus-enter"){ vocabFocusExited=false; keepScrollOnce=true; aiExPrefetchQueue("vocab"); render(); autoSpeakReady=true; var vfW=queue[0]?wordById(vocabView,queue[0]):null; if(vfW&&vocabQuiz.picked===null)speakAuto(vfW.word); } /* v40.60 继续背词进入也自动读当前词 */
   else if(act==="vocab-focus-exit"){ vocabFocusExited=true; vocabFocusActive=false; keepScrollOnce=true; render(); }
   else if(act==="vocab-grade"||act==="vocab-pick"||act==="vocab-answer"){
     if(!guardOwn(vocabView))return;
@@ -12156,7 +12171,7 @@ document.addEventListener("click",function(e){
   else if(act==="wrong-list-mode"){
     wrongListMode=el.getAttribute("data-mode")==="all"?"all":"due"; wrongPage=1; render();
   }
-  else if(act==="wrong-focus-enter"){ if(wrongQueue.length){ wrongFocusActive=true; keepScrollOnce=true; aiExPrefetchQueue("wrong"); render(); } }
+  else if(act==="wrong-focus-enter"){ if(wrongQueue.length){ wrongFocusActive=true; keepScrollOnce=true; aiExPrefetchQueue("wrong"); render(); autoSpeakReady=true; var wfW=state.wrong[vocabView][wrongQueue[0]]; if(wfW&&!wrongPicked)speakAuto(wfW.word); } } /* v40.60 继续复习进入也自动读当前词 */
   else if(act==="wrong-focus-exit"){
     /* 退出保留本轮队列/进度稍后继续；已判毕业的先落实移除，已完成词不重入今日队列 */
     if(wrongMasteredPending&&wrongQueue[0]){ removeWrong(vocabView,wrongQueue[0]); wrongQueue.shift(); wrongMasteredPending=false; wrongPicked=null; wrongGradeMsg=""; saveSoon(); }
