@@ -376,3 +376,10 @@ C真机待验:iPhone发音与悬浮条位置
 - 未动：localStorage/duo:state:* 格式、合并规则、业务逻辑、房间码1225、后端 sync-proxy。所有 ?v= 统一 463，版本标注 v40.63。
 - 测试：node --check app.js 通过；node 模拟抽取同步函数实测 7 项通过——正常保存只 preCheck+push 两请求且 push 后无 check、轮询版本不一致走 pull 合并且不闪同步中、push 失败 dirty 保留+离线提示、退避序列 8/16/32/60/60 与重置、syncCall 超时延时 8000ms、hidden 暂停轮询/回可见立即 check、静默 saveSoon 不闪/用户 saveSoon 显示同步中。iPhone 真机、双机同步未测试。
 - 按用户新规自动合并部署 main。
+
+## v40.64 同步 op 合并（正常保存 1 请求）+ sync-proxy 计时日志
+- 基线：main v40.63（86e9f275）、muse-review 4e9d190，GitHub 核对一致。事实澄清：项目 english-duo-sg 数据库在新加坡 ap-southeast-1；x-sb-edge-region ap-northeast-1 是 Edge Function 边缘执行区域（东京），两者不矛盾，不建议换机房。
+- 前端（app.js/index.html）：push 带 known_updated_at=remoteUpdatedAt；收到 conflict 时 mergeStates 合并云端数据、带新 known 再 push，最多重试 2 轮；ok 推进 syncedVersion、记录 remoteUpdatedAt 结束。preCheck 只在首次进入房间/无 remoteUpdatedAt 时保留，正常保存不再 preCheck。正常保存请求数改前 2 个（preCheck+push）→ 改后 1 个（push）。合并规则 ts/墓碑/按人隔离、数据格式、房间码1225 不变；push 失败 dirty 保留。旧后端忽略 known_updated_at 照常写入，前端先上线不坏，但请求数要等后端部署后才真正降到 1。所有 ?v= 统一 464，版本标注 v40.64。
+- 后端：新版 sync-proxy 代码在 workspace/goals/goal-3/files/sync-proxy-edge-function-v464.ts，待主代理浏览器部署。push 先只查 updated_at 列比对：与 known 相同或没带 known（旧客户端）直接写入返回 {ok:true,updated_at}；不一致不写入、再查完整 data 返回 {conflict:true,data,updated_at}。正常路径不查 data 列（避免整包读耗 Egress）；代价是 push 正常路径 2 次数据库往返（查 updated_at+写入），冲突再多 1 次查 data。check 一次往返只查 updated_at，pull 一次往返；无 Supabase 客户端初始化（直接 fetch REST），verify_jwt 保持关闭。加 console.log 计时（op/parse/query/write/total ms，不记录 data/房间码/密钥），各阶段真实耗时待部署后看 Supabase 函数日志确认。
+- 测试：node --check app.js 通过；前端 node 模拟 7 项通过——正常保存只 1 个 push 无 preCheck 且带 known、syncedVersion/remoteUpdatedAt 推进、conflict 合并带新 known 再推、conflict 最多重试 2 轮后抛错且 dirty 保留、首次无 remoteUpdatedAt 走 preCheck+pull+push、旧后端忽略 known 兼容、push 失败 dirty 保留不误报已同步。后端 node 模拟 5 项通过——known 相同写入、known 不一致 conflict 不写入并返回 data、没带 known 直接写（1 次往返）、check 只查 updated_at、错房间码 403 不查库。iPhone 真机、双机同步、后端部署后真实耗时与请求数未测试。
+- 按用户新规自动合并部署 main（前端）；后端由主代理随后部署。
