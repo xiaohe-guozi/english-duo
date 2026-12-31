@@ -349,3 +349,12 @@ C真机待验:iPhone发音与悬浮条位置
 - 追加 AI 口语总结防重复：已有总结且对话无新内容时再点结束，直接滚到已有总结并提示，不再整套重发重新计费，按钮改「查看练习总结」；继续聊会清掉旧总结，结束时照常重新生成。记录/同步逻辑不变，未改后端。
 - 测试：JS 语法通过（2 script 块）；node 模拟有道音频卡住/报错/无声播完回退在线 TTS、正常播放不回退、被取代不回退，通过；静态核对各自动发音入口与总结防重复，通过。iPhone 真机听感未测试。
 - 按用户新规自动合并部署 main。
+
+## v40.61 同步流量优化（轮询先 check，不拉整包）
+- 基线：main v40.60（80e7283）、muse-review d8a4e50，GitHub 核对一致。背景：Supabase 免费额度 Egress 本周期已用 9.28/5GB，1月29日后项目可能受限。原因：前端每10秒轮询 sync-proxy 拉整包约1.57MB，且每次保存 pull→push→pull 回读两次整包。
+- 前端修改（index.html）：新增 checkRemote 轻量检查（op:"check" 只回 updated_at）；轮询先 check，版本与本地已知一致就不拉整包（本地有新数据则直接推）；版本变了才 pull 合并。保存时先 check，云端版本未变跳过保存前整包 pull 直接 push；push 带回 updated_at 时用 check 回读校验，版本仍是自己刚推的就跳过整包回读，版本变了（对方写过）才整包回读合并。回读合并结果落到本地 state（防 remoteUpdatedAt 已更新而本地缺对方数据）。切房间清 remoteUpdatedAt/lastCheckAt。页面不可见不轮询逻辑保留，轮询间隔仍10秒（check 只有几十字节）。
+- 向后兼容：旧版 sync-proxy 不认识 check 返回400时，前端捕获后回退原整包 pull 流程；后端若把 check 当 pull 返回整包，前端直接当 pull 处理。前端先上线、后端后部署也不会断同步，只是部署后端前流量不降。房间码1225、数据结构、合并规则、其他功能不变；整包无CAS已知风险不扩大（并发覆盖仍由回读/轮询合并补回）。
+- 后端：新版 sync-proxy 代码已准备在 workspace/goals/goal-3/files/sync-proxy-edge-function-v461.ts（新增 check 只查 updated_at 列、push 返回 updated_at、pull 不变、SUPABASE_SERVICE_ROLE_KEY 写法不变），待主代理部署到 Supabase english-duo-sg。旧副本与前端调用字段（op/pull/push/data/updated_at）核对一致；线上函数源码未直接读取，不确定项：线上是否与旧副本逐字一致，部署时以新版整体替换为准。
+- 测试：JS 语法通过（2 script 块，node --check）；node 模拟5项通过：check一致只发check不拉整包、check不一致才pull并合并、旧后端check400回退pull、保存check→push→check全程无整包pull、对方窗口内覆盖时回读pull合并且对方数据落本地。iPhone 真机、双机同步、后端部署后实际 Egress 降幅未测试。
+- 预计流量：轮询整包（约1.57MB/10秒/台）降为几十字节 check；保存两次整包回读降为 check。无数据变化时同步流量降幅约99%以上；有变化时仍按需拉整包一次。
+- 按用户新规自动合并部署 main。
