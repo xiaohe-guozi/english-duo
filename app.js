@@ -9,7 +9,7 @@ function dataReady(){ for(var i=0;i<arguments.length;i++) if(!_dataLoaded[argume
 function loadData(name){
   if(_dataLoaded[name])return Promise.resolve(true);
   if(_dataPromises[name])return _dataPromises[name];
-  _dataPromises[name]=fetch("data/"+DATA_FILES[name]+".json?v=463").then(function(r){
+  _dataPromises[name]=fetch("data/"+DATA_FILES[name]+".json?v=464").then(function(r){
     if(!r.ok)throw new Error("HTTP "+r.status); return r.json();
   }).then(function(d){
     if(name==="WEEKS")WEEKS=d; else if(name==="WORD_PACKS")WORD_PACKS=d;
@@ -1195,10 +1195,10 @@ function scheduleSyncRetry(){
   clearTimeout(saveTimer); saveTimer=setTimeout(function(){ doSave(); },d);
   return d;
 }
-function syncCall(op,data,ctx){
+function syncCall(op,data,ctx,extra){
   ctx=ctx||roomCtx();
   var payload={room:ctx.room,op:op};
-  if(op==="push")payload.data=data;
+  if(op==="push"){ payload.data=data; if(extra&&extra.known_updated_at)payload.known_updated_at=extra.known_updated_at; }
   var ctl=(typeof AbortController!=="undefined")?new AbortController():null;
   /* v40.63 单次请求超时 8 秒：跨境延迟抖动时快速失败走退避重试，不挂 20 秒 */
   var timer=ctl?setTimeout(function(){ try{ ctl.abort(); }catch(e){} },8000):null;
@@ -1313,17 +1313,29 @@ function remoteFromBody(body){
   if(d&&typeof d==="object"&&!Array.isArray(d)&&Object.keys(d).length)return d;
   return null;
 }
-function pushRemote(ctx){
-  ctx=ctx||roomCtx();
+function pushRemote(ctx,round){
+  ctx=ctx||roomCtx(); round=round||0;
   if(!ctxValid(ctx))return Promise.reject(staleCtxError());
-  /* v40.62 新版 sync-proxy push 返回 {ok:true,updated_at}：记下自己刚推的版本，
-     轮询 check 到同一时间戳就不再拉整包。旧版只返回 {ok:true} 时 updated_at 为空，
-     保持原行为（下次轮询合并一次）。
-     v37.1：调用瞬间 body 即序列化，记下此刻 localVersion 为本次实际上传版本；
-     成功后才把 syncedVersion 推进到它，保存期间的新修改版本更高、不会被误报已同步。 */
+  /* v40.64 op 合并：push 带 known_updated_at（本地已知的云端版本），后端先比对
+     云端 updated_at：一致直接写、不一致返回 {conflict:true,data,updated_at} 不写入。
+     正常保存因此只有 1 个 push 请求（不再 preCheck）。冲突时 mergeStates 合并
+     云端数据后带新 known 再 push，最多重试 2 轮。旧后端忽略 known_updated_at
+     照常写入、返回 ok，前端行为不变（请求数要等后端部署后才真正降到 1）。
+     v37.1：记下调用瞬间 localVersion 为本次实际上传版本，成功后才推进
+     syncedVersion，保存期间的新修改版本更高、不会被误报已同步。 */
   var uploadVersion=localVersion;
-  return syncCall("push",state,ctx).then(function(body){
+  var known=remoteUpdatedAt||"";
+  return syncCall("push",state,ctx,known?{known_updated_at:known}:null).then(function(body){
     if(!ctxValid(ctx))throw staleCtxError();
+    if(body&&body.conflict){
+      if(round>=2)throw new Error("同步冲突，请稍后再试");
+      var remote=remoteFromBody(body);
+      if(remote) state=mergeStates(remote,state);
+      initSharedDefaults();
+      remoteUpdatedAt=body.updated_at||"";
+      cacheSave();
+      return pushRemote(ctx,round+1);
+    }
     if(uploadVersion>syncedVersion)syncedVersion=uploadVersion;
     dirty=localVersion>syncedVersion;
     var ua=(body&&body.updated_at)||"";
@@ -1347,16 +1359,22 @@ function saveSoon(quiet){
   if(!quiet){ syncUserPending=true; if(syncStatus!=="房间码不对") setSync("同步中…",false); }
   clearTimeout(saveTimer); saveTimer=setTimeout(function(){ doSave(); },300);
 }
-/* v38.6 保存 pull→按数据项合并→push；v40.63 起 push 后不再立即回读校验
-   （省 1~2 个串行请求），窗口内被对方整包覆盖的数据由轮询 check 发现
-   版本不一致后 pull 合并、本地持有方回推补齐。合并规则沿用 mergeStates 的
-   逐数据项规则（时间戳最后操作胜、删除墓碑优先、两人数据按人分开）。 */
+/* v38.6 保存合并规则沿用 mergeStates 逐数据项规则（时间戳最后操作胜、
+   删除墓碑优先、两人数据按人分开）；v40.64 起正常保存 1 个 push 完成，
+   冲突由后端返回云端数据、前端合并再推，轮询 check 继续兜底。 */
 function syncAttempt(attempt,ctx){
   ctx=ctx||roomCtx();
-  /* v40.63 正常保存只走 preCheck + push 两个请求：preCheck 轻量 check 防覆盖对方
-     新数据（版本不一致才 pull 合并）；push 成功即结束，不再 push 后 check/回读校验。
-     push 窗口内对方若写过，轮询 check 发现 updated_at 不一致会 pull→合并→回推，
-     ts 合并机制保留，只是从立即校验改为轮询兜底（最迟下一次轮询补齐）。 */
+  /* v40.64 正常保存只走 1 个 push（带 known_updated_at，后端比对版本，冲突返回
+     云端数据前端合并再推）。preCheck 只在首次进入房间、尚无 remoteUpdatedAt
+     时做（先确认云端状态再初始化共同设置/合并）；已有已知版本时不再 preCheck。 */
+  if(remoteUpdatedAt){
+    initSharedDefaults();
+    if(!ctxValid(ctx))return Promise.reject(staleCtxError());
+    return pushRemote(ctx).then(function(){
+      if(!ctxValid(ctx))throw staleCtxError();
+      return true;
+    });
+  }
   var preCheck=checkRemote(ctx).then(function(body){
     if(!ctxValid(ctx))throw staleCtxError();
     if(body&&"data" in body){ /* 后端把 check 当 pull 返回整包：直接当 pull 用 */
@@ -1377,8 +1395,6 @@ function syncAttempt(attempt,ctx){
     return pushRemote(ctx);
   }).then(function(pushRes){
     if(!ctxValid(ctx))throw staleCtxError();
-    /* pushRemote 已推进 syncedVersion 并记录 remoteUpdatedAt；保存期间的新修改
-       版本更高，dirty 仍为真，由 doSave 续传，不误报已同步 */
     return true;
   });
 }
@@ -4603,7 +4619,7 @@ function render(){
         if(els[ii].scrollTop||els[ii].scrollLeft)innerScrolls.push({sel:sel,idx:ii,top:els[ii].scrollTop,left:els[ii].scrollLeft});
     });
   }catch(e){}
-  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.63";
+  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.64";
   document.body.classList.toggle("vocab-study",tab==="vocab"); /* v40.3 单词页一屏布局作用域，离开即恢复 */
   if(tab!=="vocab"){vocabFocusExited=false;vocabFocusActive=false;wrongFocusActive=false;spellFocusActive=false;document.body.classList.remove("vocab-focus");}
   renderNav(); renderBanner();
