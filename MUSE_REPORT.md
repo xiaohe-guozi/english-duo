@@ -358,3 +358,12 @@ C真机待验:iPhone发音与悬浮条位置
 - 测试：JS 语法通过（2 script 块，node --check）；node 模拟5项通过：check一致只发check不拉整包、check不一致才pull并合并、旧后端check400回退pull、保存check→push→check全程无整包pull、对方窗口内覆盖时回读pull合并且对方数据落本地。iPhone 真机、双机同步、后端部署后实际 Egress 降幅未测试。
 - 预计流量：轮询整包（约1.57MB/10秒/台）降为几十字节 check；保存两次整包回读降为 check。无数据变化时同步流量降幅约99%以上；有变化时仍按需拉整包一次。
 - 按用户新规自动合并部署 main。
+
+## v40.62 首屏加载性能优化（数据拆分 + JS/CSS 外抽 + 站点基础文件）
+- 基线：main v40.61（ccddb376）、muse-review 32a425f，GitHub 核对一致。用户转来完整指令执行；robots 按私用定位选不收录（Disallow: /），两人私用、不公开推广。
+- 第1步数据拆分：WEEKS、WORD_PACKS、WEEK1_LESSONS、WEEK_LESSONS、COURSE_EXTRA、WORD_DETAIL、LISTEN_SETS、ROLEPLAYS、EXAM_GRAMMAR 共 9 个变量拆到 data/*.json，用到时 fetch('data/xxx.json?v=462')，Promise 缓存防重复请求，加载中显示「加载中…」占位。GRAMMAR_RULES 未拆：它是正则数组（15 条、约1KB），JSON 无法表达正则，硬拆会改变行为。首屏连击/今日任务不依赖 JSON；首页用到的词包与课程启动后并行加载、到达后重渲染补齐（今日课程名加载前显示「加载中…」、每日新词池为空时返回空不报错）；课程页进入时加载全部课程数据并显示占位，计划页 12 周表、记录统计、单词页词详情分别触发加载。数据到达后清 DAILY_POOL/COURSE_WORD_INDEX/_packSets 缓存并重建 PHONETIC_LOOKUP，专注界面（拼写/背词/复习）中不重渲染打断。同步机制（sync-proxy check）、业务逻辑、localStorage/云端数据结构、房间码1225 未动。
+- 第2步外抽：内联 style 抽 app.css?v=462 用 link 引入，防主题闪烁小内联脚本保留在最前；大 script 抽 app.js?v=462 用 defer 引入，#app/#toast 等 DOM 依赖顺序不变。页面无 onclick 内联事件（data-act 委托），全局函数保持全局、未模块化。所有 ?v= 统一 462，相对路径。
+- 第3步基础文件：robots.txt（User-agent: * / Disallow: /，不收录）；manifest.json（name/short_name 学习的小屋、theme_color #0e7a5f、background_color #14171c、display standalone、start_url ./、192/512 PNG 图标）；图标由现有 favicon 图案导出 192/512 PNG 内嵌 manifest（data URI，GitHub 连接器快照推送不支持二进制文件，实测 PNG 直推被拒、单文件接口存为文本已删除），另附 icons/icon.svg 供 apple-touch-icon 引用；head 加 manifest link、apple-touch-icon、meta description、og:title/description/type。无 CDN/外部字体/第三方库。
+- 大小：index.html 1,133,321 → 3,947 字节；app.js 836,400；app.css 77,190；data/*.json 合计 227,962；首屏 index+app.js+app.css gzip 约 1,753+280,424+18,131 ≈ 300KB（原 index.html gzip 380,571），且 app.js/app.css/JSON 可独立缓存，二次打开首屏只下 index.html。
+- 测试：JSON 与原变量 deep-equal 逐项通过（9/9，含非 JSON 值扫描为 0）；node --check app.js 通过；node 沙箱模拟启动只 fetch 首页 3 个 JSON、课程页未加载显示占位、加载后 WEEKS=12/课程18节/每日新词20/词池337/音标查询/课程页与计划页渲染正常、Promise 缓存去重、单词页触发 WORD_DETAIL 加载（63 条）、今日页与记录页渲染正常，通过。iPhone 真机未测试。
+- 按用户新规自动合并部署 main。
