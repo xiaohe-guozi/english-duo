@@ -9,7 +9,7 @@ function dataReady(){ for(var i=0;i<arguments.length;i++) if(!_dataLoaded[argume
 function loadData(name){
   if(_dataLoaded[name])return Promise.resolve(true);
   if(_dataPromises[name])return _dataPromises[name];
-  _dataPromises[name]=fetch("data/"+DATA_FILES[name]+".json?v=462").then(function(r){
+  _dataPromises[name]=fetch("data/"+DATA_FILES[name]+".json?v=463").then(function(r){
     if(!r.ok)throw new Error("HTTP "+r.status); return r.json();
   }).then(function(d){
     if(name==="WEEKS")WEEKS=d; else if(name==="WORD_PACKS")WORD_PACKS=d;
@@ -282,7 +282,7 @@ function markDirty(){ localVersion++; dirty = localVersion > syncedVersion; }
 var lastSyncError = "";
 function describeSyncError(e){
   if(!e) return "未知错误";
-  if(e.name==="AbortError") return "AbortError：请求超过 20 秒没响应（服务器在爱尔兰，网络太慢或被拦截）";
+  if(e.name==="AbortError") return "AbortError：请求超过 8 秒没响应（网络太慢或被拦截）";
   if(e.status===403) return "HTTP 403：房间码不对，同步中转拒绝了请求";
   if(e.status) return "HTTP "+e.status+"：同步中转返回了错误";
   if(e.name==="TypeError") return "TypeError: "+(e.message||"Failed to fetch")+"（浏览器没能连上 supabase.co：可能是页面安全策略/跨域拦截，或当前网络直连不上这个域名）";
@@ -1184,13 +1184,24 @@ function mergeStates(remote, local){
    由它校验房间码后在后端读写数据。房间码和使用方式不变，合并逻辑、离线兜底、
    同步状态提示不变。pull 返回 {data, updated_at}；push 传 {room,op:"push",data}。 */
 var syncPolling=false, lastPullAt=0, lastCheckAt=0; /* v40.62 lastCheckAt: 上次轻量 check 时间 */
+/* v40.63 同步链路调优：失败重试指数退避 8→16→32→60s 上限；online/回可见/手动同步重置。
+   syncUserPending 标记本次保存由用户主动操作触发，只有这类才显示「同步中…」，
+   后台轮询/check/缓存迁移/学习时长等静默保存不闪提示。 */
+var syncRetryDelay=8000, syncUserPending=false;
+function resetSyncBackoff(){ syncRetryDelay=8000; }
+function scheduleSyncRetry(){
+  var d=syncRetryDelay;
+  syncRetryDelay=Math.min(60000,syncRetryDelay*2);
+  clearTimeout(saveTimer); saveTimer=setTimeout(function(){ doSave(); },d);
+  return d;
+}
 function syncCall(op,data,ctx){
   ctx=ctx||roomCtx();
   var payload={room:ctx.room,op:op};
   if(op==="push")payload.data=data;
   var ctl=(typeof AbortController!=="undefined")?new AbortController():null;
-  /* 服务器在爱尔兰且数据量大，给请求设超时，避免一直挂着没反应 */
-  var timer=ctl?setTimeout(function(){ try{ ctl.abort(); }catch(e){} },20000):null;
+  /* v40.63 单次请求超时 8 秒：跨境延迟抖动时快速失败走退避重试，不挂 20 秒 */
+  var timer=ctl?setTimeout(function(){ try{ ctl.abort(); }catch(e){} },8000):null;
   return fetch(SB_URL+"/functions/v1/sync-proxy",{
       method:"POST",
       headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json"},
@@ -1324,30 +1335,28 @@ function markSynced(){
   /* 还有未上传的本地修改时绝不显示已同步 */
   if(localVersion>syncedVersion){
     dirty=true;
-    if(syncStatus!=="房间码不对") setSync("同步中…",false);
+    if(syncUserPending&&syncStatus!=="房间码不对") setSync("同步中…",false);
     return;
   }
-  dirty=false; saveQueued=false; lastSyncError=""; var d=new Date();
+  dirty=false; saveQueued=false; lastSyncError=""; resetSyncBackoff(); var d=new Date();
   lastSyncAt=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");
   setSync("已同步 "+lastSyncAt,false);
 }
-function saveSoon(){
+function saveSoon(quiet){
   cacheSave(); markDirty();
-  if(syncStatus!=="房间码不对") setSync("同步中…",false);
-  clearTimeout(saveTimer); saveTimer=setTimeout(doSave,300);
+  if(!quiet){ syncUserPending=true; if(syncStatus!=="房间码不对") setSync("同步中…",false); }
+  clearTimeout(saveTimer); saveTimer=setTimeout(function(){ doSave(); },300);
 }
-/* v38.6 保存改为 pull→按数据项合并→push→回读校验 的闭环：
-   后端是整包覆盖且无版本校验（CAS），两人同时保存时后写会抹掉先写。
-   前端能做的最强保证：push 后立即回读，若云端内容与本地合并结果不一致
-   （对方在窗口内写过、或自己的数据被覆盖），重新合并再推，最多 3 轮；
-   仍不一致或失败则保持待同步状态并安排重试，绝不显示已同步。
-   轮询同理：合并结果与云端不一致就回推（见 pollRemote），被覆盖的数据
-   最迟在下一次轮询被本地持有方补回云端。合并规则沿用 mergeStates 的
+/* v38.6 保存 pull→按数据项合并→push；v40.63 起 push 后不再立即回读校验
+   （省 1~2 个串行请求），窗口内被对方整包覆盖的数据由轮询 check 发现
+   版本不一致后 pull 合并、本地持有方回推补齐。合并规则沿用 mergeStates 的
    逐数据项规则（时间戳最后操作胜、删除墓碑优先、两人数据按人分开）。 */
 function syncAttempt(attempt,ctx){
   ctx=ctx||roomCtx();
-  /* v40.62 先轻量 check：云端版本与本地已知一致（本地已合并过该版本）就跳过
-     保存前的整包 pull，直接 push；不一致/未知/旧后端不支持 check 时回退原 pull 合并。 */
+  /* v40.63 正常保存只走 preCheck + push 两个请求：preCheck 轻量 check 防覆盖对方
+     新数据（版本不一致才 pull 合并）；push 成功即结束，不再 push 后 check/回读校验。
+     push 窗口内对方若写过，轮询 check 发现 updated_at 不一致会 pull→合并→回推，
+     ts 合并机制保留，只是从立即校验改为轮询兜底（最迟下一次轮询补齐）。 */
   var preCheck=checkRemote(ctx).then(function(body){
     if(!ctxValid(ctx))throw staleCtxError();
     if(body&&"data" in body){ /* 后端把 check 当 pull 返回整包：直接当 pull 用 */
@@ -1368,50 +1377,19 @@ function syncAttempt(attempt,ctx){
     return pushRemote(ctx);
   }).then(function(pushRes){
     if(!ctxValid(ctx))throw staleCtxError();
-    var vAtVerify=localVersion;
-    function verifyByPull(){
-      return pullRemote(ctx).then(function(verify){
-        if(!ctxValid(ctx))throw staleCtxError();
-        if(!verify) throw new Error("push 后回读云端为空");
-        var chk=mergedDiffersFromRemote(verify);
-        state=chk.merged; cacheSave(); /* v40.62 回读合并结果必须落到本地：否则 remoteUpdatedAt 已更新、本地却缺对方数据，之后 check 一致就再也不会拉 */
-        if(!chk.differs){
-          if(localVersion===vAtVerify&&vAtVerify>syncedVersion)syncedVersion=vAtVerify;
-          dirty=localVersion>syncedVersion;
-          return true;
-        }
-        state=chk.merged; cacheSave();
-        if(attempt<2) return syncAttempt(attempt+1,ctx);
-        return false; /* 3 轮仍冲突：保持待同步，由 doSave 安排重试 */
-      });
-    }
-    /* v40.62 push 带回 updated_at 时先轻量 check 回读：版本还是自己刚推的，
-       说明窗口内没人覆盖，跳过整包回读；版本变了（对方写过）才整包回读合并。
-       check 失败或旧后端无 updated_at 时走原整包回读，校验强度不降。 */
-    if(pushRes&&pushRes.updated_at){
-      return checkRemote(ctx).then(function(body){
-        if(!ctxValid(ctx))throw staleCtxError();
-        if(body&&body.updated_at===pushRes.updated_at&&!("data" in body)){
-          if(localVersion===vAtVerify&&vAtVerify>syncedVersion)syncedVersion=vAtVerify;
-          dirty=localVersion>syncedVersion;
-          return true;
-        }
-        return verifyByPull();
-      }).catch(function(e){
-        if((e&&e.staleCtx)||!ctxValid(ctx))throw e;
-        return verifyByPull();
-      });
-    }
-    return verifyByPull();
+    /* pushRemote 已推进 syncedVersion 并记录 remoteUpdatedAt；保存期间的新修改
+       版本更高，dirty 仍为真，由 doSave 续传，不误报已同步 */
+    return true;
   });
 }
 function doSave(ctx){
   ctx=ctx||roomCtx();
   if(!room||!state||!ctxValid(ctx)) return Promise.resolve(false);
   if(saving){ saveQueued=true; return Promise.resolve(false); } /* 保存进行中：记队列，结束后由下面续传，不并发推送 */
-  if(syncPolling){ saveQueued=true; clearTimeout(saveTimer); saveTimer=setTimeout(doSave,900); return Promise.resolve(false); }
+  if(syncPolling){ saveQueued=true; clearTimeout(saveTimer); saveTimer=setTimeout(function(){ doSave(); },900); return Promise.resolve(false); }
   saving=true; savingGen=ctx.gen; saveQueued=false;
-  if(syncStatus!=="房间码不对") setSync("同步中…",false);
+  var showSync=syncUserPending; syncUserPending=false;
+  if(showSync&&syncStatus!=="房间码不对") setSync("同步中…",false);
   return syncAttempt(0,ctx).then(function(ok){
     if(!ctxValid(ctx))return false;
     saving=false; cacheSave();
@@ -1420,21 +1398,22 @@ function doSave(ctx){
     }
     if(ok){
       /* 保存期间又有新修改/排队请求：不报已同步，立即续传最新数据 */
-      dirty=true; setSync("同步中…",false); renderBg(); return doSave();
+      dirty=true; if(showSync)setSync("同步中…",false); renderBg(); return doSave();
     }
-    /* 冲突未解决：保持待同步，稍后自动重试，不显示已同步 */
+    /* 未解决：保持待同步，指数退避重试，不显示已同步 */
     if(localVersion<=syncedVersion)markDirty();
     dirty=true; setSync("离线待同步",true); renderBg();
-    clearTimeout(saveTimer); saveTimer=setTimeout(doSave,8000);
+    scheduleSyncRetry();
     return false;
   }).catch(function(e){
     if((e&&e.staleCtx)||!ctxValid(ctx))return false; /* 旧房间响应丢弃，不碰新房间状态 */
-    /* 失败保留本地数据与待同步标记，不回滚；online/手动同步/轮询/定时会再触发 doSave 重试 */
+    /* 失败保留本地数据与待同步标记，不回滚；退避重试，online/手动/回可见立即重试 */
     saving=false;
     if(localVersion<=syncedVersion)markDirty(); /* 确保恢复网络后一定续传 */
     dirty=true; noteSyncError(e); cacheSave();
     if(e&&e.status===403) renderBanner(); else setSync("离线待同步",true);
     renderBg();
+    if(!(e&&e.status===403))scheduleSyncRetry(); /* 房间码不对不自动重试，等用户改码/手动同步 */
     return false;
   });
 }
@@ -1454,7 +1433,6 @@ function applyPolledRemote(remote,ctx){
   if(chk.differs||dirty||localVersion>syncedVersion){
     /* v38.6 本地有云端没有的数据（未上传或被整包覆盖）：回推补齐，
        回推确认前不显示已同步 */
-    if(syncStatus!=="房间码不对")setSync("同步中…",false);
     if(changed)renderBg();
     doSave();
     return;
@@ -1466,7 +1444,7 @@ function pollRemote(minGap){
   var ctx=roomCtx();
   if(!room||!state||saving||syncPolling) return;
   if(typeof document!=="undefined"&&document.hidden) return;
-  var gap=(typeof minGap==="number")?minGap:10000;
+  var gap=(typeof minGap==="number")?minGap:20000;
   if(Date.now()-lastCheckAt<gap){ if(dirty)doSave(); return; }
   syncPolling=true; pollingGen=ctx.gen;
   /* v40.62 轮询先轻量 check（只回 updated_at，几十字节）：版本没变就不拉整包；
@@ -1501,7 +1479,7 @@ function joinRoom(newRoom,newMe){
   var roomChanged=newRoom!==room;
   if(roomChanged&&state&&room)cacheSave(room,state); /* 切房前落盘旧房间 */
   clearTimeout(saveTimer);
-  if(roomChanged){ roomGen++; saving=false; syncPolling=false; saveQueued=false; localVersion=0; syncedVersion=0; dirty=false; lastPullAt=0; lastCheckAt=0; remoteUpdatedAt=""; importPreview=null; pasteBusy=false; pasteReady=false; pasteOwner=""; pasteOwnerRoom=""; if(typeof aiBusy!=="undefined")aiBusy={}; }
+  if(roomChanged){ roomGen++; saving=false; syncPolling=false; saveQueued=false; localVersion=0; syncedVersion=0; dirty=false; lastPullAt=0; lastCheckAt=0; remoteUpdatedAt=""; resetSyncBackoff(); syncUserPending=false; importPreview=null; pasteBusy=false; pasteReady=false; pasteOwner=""; pasteOwnerRoom=""; if(typeof aiBusy!=="undefined")aiBusy={}; }
   room=newRoom; me=newMe; urlRoom=newRoom; urlRoomMismatch=false;
   /* v37.5 切换身份时清掉上一身份的 AI 错误/重试载荷/草稿，
      避免新身份点到旧身份的重试、把旧内容存进自己名下；
@@ -3253,7 +3231,7 @@ function aiExGet(w){ var k=aiExKey(w), shared=aiExShared();
   var local=aiExLoad()[k]||null;
   if(local&&shared){ /* 旧本机例句迁移进双人同步缓存，固定下来 */
     shared[k]={en:local.en,zh:local.zh,col:local.col||[],ts:local.ts||Date.now()};
-    if(room)saveSoon();
+    if(room)saveSoon(true);
     return shared[k];
   }
   return local; }
@@ -3632,7 +3610,7 @@ function sylAiCacheGet(w){
   if(!sylValidValue(w,v))return null;
   if(shared&&!shared[w]){ /* 旧本机音节迁移进双人同步缓存，固定下来（ts=1 表示早于新生成） */
     shared[w]={v:v,ts:1};
-    if(room)saveSoon();
+    if(room)saveSoon(true);
   }
   return v;
 }
@@ -3710,7 +3688,7 @@ function sylAiBatch(batch,attempt){
       cache[w]=val;
       if(shared&&!shared[w])shared[w]={v:val,ts:now}; /* 双人共享固定缓存，已有不覆盖 */ });
     sylAiCacheSave();
-    if(room)saveSoon();
+    if(room)saveSoon(true);
   }).catch(function(e){
     if(attempt<2)return new Promise(function(res){ setTimeout(res,2000*(attempt+1)); })
       .then(function(){ return sylAiBatch(batch,attempt+1); });
@@ -4625,7 +4603,7 @@ function render(){
         if(els[ii].scrollTop||els[ii].scrollLeft)innerScrolls.push({sel:sel,idx:ii,top:els[ii].scrollTop,left:els[ii].scrollLeft});
     });
   }catch(e){}
-  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.62";
+  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.63";
   document.body.classList.toggle("vocab-study",tab==="vocab"); /* v40.3 单词页一屏布局作用域，离开即恢复 */
   if(tab!=="vocab"){vocabFocusExited=false;vocabFocusActive=false;wrongFocusActive=false;spellFocusActive=false;document.body.classList.remove("vocab-focus");}
   renderNav(); renderBanner();
@@ -5828,7 +5806,7 @@ function dictCacheStore(q,res){
   var keys=Object.keys(shared);
   if(keys.length>1000){ keys.sort(function(x,y){return (shared[y].ts||0)-(shared[x].ts||0)||(x<y?-1:1);});
     keys.slice(1000).forEach(function(x){delete shared[x];}); }
-  if(room)saveSoon();
+  if(room)saveSoon(true);
 }
 function dictLookup(){
   var q=dictQ.trim(); dictErr="";
@@ -8573,7 +8551,7 @@ document.addEventListener("click",function(e){
     copyText("学习的小屋：打开我发的链接，输入房间码「"+room+"」，选「我是"+NAMES[partner()]+"」，就能和我同步打卡、背单词啦。","邀请已复制，发到微信给"+NAMES[partner()]+"吧");
   }
   else if(act==="switch-identity"){ obMe=me; showOnboarding(); }
-  else if(act==="sync-now"){ setSync("同步中…",false); toast("正在重新同步…"); doSave(); }
+  else if(act==="sync-now"){ resetSyncBackoff(); clearTimeout(saveTimer); syncUserPending=true; setSync("同步中…",false); toast("正在重新同步…"); doSave(); }
   else if(act==="save-start"){
     var v=$("startDate").value; if(!v)return;
     state.startDate=v; state.startTs=Date.now(); courseWeek=null; saveSoon(); render(); toast("开始日期已保存");
@@ -9775,7 +9753,7 @@ document.addEventListener("change",function(e){
     reader.readAsText(file);
   }
 });
-window.addEventListener("online",function(){ if(dirty)doSave(); else pollRemote(0); });
+window.addEventListener("online",function(){ resetSyncBackoff(); clearTimeout(saveTimer); if(dirty)doSave(); else pollRemote(0); });
 /* v39.3 只对需键盘输入的文本框/文本域做聚焦滚动，日期/文件/复选/单选等控件不滚动；
    延迟执行前确认焦点仍在原输入框，快速切换时不滚错位置 */
 /* v40.46 点拼写发音/自动发音开关时阻止默认失焦：输入框保持焦点，键盘不撤下去；
@@ -9811,7 +9789,7 @@ function syncVisualViewport(){
 if(window.visualViewport){ window.visualViewport.addEventListener("resize",syncVisualViewport); window.visualViewport.addEventListener("scroll",syncVisualViewport); }
 window.addEventListener("resize",syncVisualViewport); syncVisualViewport();
 function flushOnHide(){ if(room&&state){ cacheSave(); if(dirty||localVersion>syncedVersion)doSave(); } }
-document.addEventListener("visibilitychange",function(){ if(document.hidden){ stopSpeak(); flushOnHide(); } else pollRemote(0); });
+document.addEventListener("visibilitychange",function(){ if(document.hidden){ stopSpeak(); flushOnHide(); } else { resetSyncBackoff(); pollRemote(0); } });
 window.addEventListener("pagehide",function(){ stopSpeak(); flushOnHide(); });
 
 loadDataAll(["WORD_PACKS","WEEK1_LESSONS","WEEK_LESSONS"]);
@@ -9827,7 +9805,7 @@ if(room&&me&&!urlRoomMismatch){
 }else{
   state=defaultState(); render();
 }
-setInterval(pollRemote,10000);
+setInterval(pollRemote,25000); /* v40.63 轮询 25 秒一次 check，hidden 时 pollRemote 内暂停 */
 window.addEventListener("offline",function(){ if(room)setSync("离线待同步",true); });
 /* 学习时长计时：页面打开且可见时累积秒数，满 60 秒记 1 分钟进同步状态（只记自己那份）。
    不满一分钟的余数存本机，下次打开接着算；正在输入（复盘/拼写等）时先攒着不落盘，
@@ -9857,7 +9835,7 @@ function studyTick(){
   if(!state.studyTime[me])state.studyTime[me]={};
   var t=todayStr();
   state.studyTime[me][t]=Math.min(1440,(state.studyTime[me][t]||0)+mins);
-  saveSoon();
+  saveSoon(true); /* 学习时长后台记账，静默保存不闪同步中 */
 }
 setInterval(studyTick,10000);
 

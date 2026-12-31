@@ -367,3 +367,12 @@ C真机待验:iPhone发音与悬浮条位置
 - 大小：index.html 1,133,321 → 3,947 字节；app.js 836,400；app.css 77,190；data/*.json 合计 227,962；首屏 index+app.js+app.css gzip 约 1,753+280,424+18,131 ≈ 300KB（原 index.html gzip 380,571），且 app.js/app.css/JSON 可独立缓存，二次打开首屏只下 index.html。
 - 测试：JSON 与原变量 deep-equal 逐项通过（9/9，含非 JSON 值扫描为 0）；node --check app.js 通过；node 沙箱模拟启动只 fetch 首页 3 个 JSON、课程页未加载显示占位、加载后 WEEKS=12/课程18节/每日新词20/词池337/音标查询/课程页与计划页渲染正常、Promise 缓存去重、单词页触发 WORD_DETAIL 加载（63 条）、今日页与记录页渲染正常，通过。iPhone 真机未测试。
 - 按用户新规自动合并部署 main。
+
+## v40.63 同步链路速度与稳定性（2026-12-31）
+- 基线：main v40.62（05c62da）、muse-review 05491f8，GitHub 核对一致。只做指令第1~3步；第4步 check+push 合并 op 未做（后端 sync-proxy 本轮未改，风险评估后单独决定）。
+- 第1步减少保存请求：push 成功后不再立即 check/回读校验，pushRemote 已记录 remoteUpdatedAt 并推进 syncedVersion 直接结束；preCheck 保留防覆盖对方。正常保存请求数改前 3 个（preCheck+push+push后check，版本不一致时再加 pull 回读、冲突每轮再加 2 个）→ 改后 2 个（preCheck+push）。push 窗口内对方写过时，轮询 check 发现 updated_at 不一致走 pull→合并→回推，ts 合并/墓碑/按人隔离规则不变。
+- 第2步调优：syncCall 超时 20s→8s；失败重试固定 8s→指数退避 8→16→32→60s 上限（403 房间码不对不自动重试）；online、visibilitychange 回可见、手动立即同步重置退避并立即重试；轮询 10s→25s 一次 check（pollRemote 默认最小间隔 20s），document.hidden 暂停、切回立即 check；首次进入房间 check+pull 不变。
+- 第3步提示：saveSoon 300ms 防抖保留；「同步中…」只在用户主动操作时显示，后台轮询/check、缓存迁移、音节/查词共享缓存、学习时长记账静默保存不闪；真正失败才显示「离线待同步」和 banner。push 失败 dirty 保留、不误报已同步。
+- 未动：localStorage/duo:state:* 格式、合并规则、业务逻辑、房间码1225、后端 sync-proxy。所有 ?v= 统一 463，版本标注 v40.63。
+- 测试：node --check app.js 通过；node 模拟抽取同步函数实测 7 项通过——正常保存只 preCheck+push 两请求且 push 后无 check、轮询版本不一致走 pull 合并且不闪同步中、push 失败 dirty 保留+离线提示、退避序列 8/16/32/60/60 与重置、syncCall 超时延时 8000ms、hidden 暂停轮询/回可见立即 check、静默 saveSoon 不闪/用户 saveSoon 显示同步中。iPhone 真机、双机同步未测试。
+- 按用户新规自动合并部署 main。
