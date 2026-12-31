@@ -383,3 +383,11 @@ C真机待验:iPhone发音与悬浮条位置
 - 后端：新版 sync-proxy 代码在 workspace/goals/goal-3/files/sync-proxy-edge-function-v464.ts，待主代理浏览器部署。push 先只查 updated_at 列比对：与 known 相同或没带 known（旧客户端）直接写入返回 {ok:true,updated_at}；不一致不写入、再查完整 data 返回 {conflict:true,data,updated_at}。正常路径不查 data 列（避免整包读耗 Egress）；代价是 push 正常路径 2 次数据库往返（查 updated_at+写入），冲突再多 1 次查 data。check 一次往返只查 updated_at，pull 一次往返；无 Supabase 客户端初始化（直接 fetch REST），verify_jwt 保持关闭。加 console.log 计时（op/parse/query/write/total ms，不记录 data/房间码/密钥），各阶段真实耗时待部署后看 Supabase 函数日志确认。
 - 测试：node --check app.js 通过；前端 node 模拟 7 项通过——正常保存只 1 个 push 无 preCheck 且带 known、syncedVersion/remoteUpdatedAt 推进、conflict 合并带新 known 再推、conflict 最多重试 2 轮后抛错且 dirty 保留、首次无 remoteUpdatedAt 走 preCheck+pull+push、旧后端忽略 known 兼容、push 失败 dirty 保留不误报已同步。后端 node 模拟 5 项通过——known 相同写入、known 不一致 conflict 不写入并返回 data、没带 known 直接写（1 次往返）、check 只查 updated_at、错房间码 403 不查库。iPhone 真机、双机同步、后端部署后真实耗时与请求数未测试。
 - 按用户新规自动合并部署 main（前端）；后端由主代理随后部署。
+
+## v40.65 sync-proxy 条件写入（后端往返 2→1）
+- 基线：main v40.64（e4f9f88）、muse-review 091402a，GitHub 核对一致。背景实测：check 计时 parse 约0-1ms、query 1.05-1.69s，慢在边缘函数到数据库往返；v40.64 push 正常路径 2 次 DB 往返（查 updated_at+写入）。
+- 前端：只改版本号标注与所有 ?v= 到 465，业务/同步前端逻辑未改。
+- 后端：新版 sync-proxy 代码在 workspace/goals/goal-3/files/sync-proxy-edge-function-v465.ts，待主代理浏览器部署。push 带 known_updated_at 时单次条件写入 PATCH duo_state?room=eq.<room>&updated_at=eq.<known>&select=updated_at，Prefer: return=representation（只回 updated_at 列不带整包 data），body {data,updated_at:新时间}；返回 1 行 {ok:true,updated_at:新}，0 行冲突再查 data,updated_at 返回 {conflict:true,data,updated_at}（冲突路径 2 次往返）。没带 known（旧客户端，含 null/空）原 upsert POST 一次往返。check/pull 不变各 1 次往返。计时日志保留 op/parse/query/write/total（条件写入计 write、冲突查 data 计 query），不记 data/房间码/密钥。known 原样透传 URL 编码，DB 格式与前端 ISO 格式由 PostgREST 按 timestamptz 解析。房间码403、数据格式400、verify_jwt 关闭、合并规则/数据格式/房间码1225 不变。数据库新加坡 ap-southeast-1、边缘执行区域东京 ap-northeast-1 不矛盾。
+- 后端往返：正常 push 改前 2 次（查+写）→ 改后 1 次（条件 PATCH）；冲突 2 次；check/pull 1 次不变。
+- 测试：node --check app.js 通过；后端 node 模拟 10 项通过——known 匹配单次 PATCH 成功且带条件/select/representation、known 不匹配 PATCH 空后查 data conflict、DB 格式与 ISO 格式时间戳原样编码透传、没带 known upsert 一次、known null 按没带、check 只查 updated_at 一次、pull 一次、错房间 403 不查库、数据格式 400 不查库。iPhone 真机、真实 DB 条件写入未测试（部署后主代理用 check 计时验证，不拿真实数据做 push 测试）。
+- 按用户新规自动合并部署 main（前端）；后端由主代理随后部署。

@@ -9,7 +9,7 @@ function dataReady(){ for(var i=0;i<arguments.length;i++) if(!_dataLoaded[argume
 function loadData(name){
   if(_dataLoaded[name])return Promise.resolve(true);
   if(_dataPromises[name])return _dataPromises[name];
-  _dataPromises[name]=fetch("data/"+DATA_FILES[name]+".json?v=464").then(function(r){
+  _dataPromises[name]=fetch("data/"+DATA_FILES[name]+".json?v=465").then(function(r){
     if(!r.ok)throw new Error("HTTP "+r.status); return r.json();
   }).then(function(d){
     if(name==="WEEKS")WEEKS=d; else if(name==="WORD_PACKS")WORD_PACKS=d;
@@ -1316,7 +1316,7 @@ function remoteFromBody(body){
 function pushRemote(ctx,round){
   ctx=ctx||roomCtx(); round=round||0;
   if(!ctxValid(ctx))return Promise.reject(staleCtxError());
-  /* v40.64 op 合并：push 带 known_updated_at（本地已知的云端版本），后端先比对
+  /* v40.65 op 合并：push 带 known_updated_at（本地已知的云端版本），后端先比对
      云端 updated_at：一致直接写、不一致返回 {conflict:true,data,updated_at} 不写入。
      正常保存因此只有 1 个 push 请求（不再 preCheck）。冲突时 mergeStates 合并
      云端数据后带新 known 再 push，最多重试 2 轮。旧后端忽略 known_updated_at
@@ -1360,11 +1360,11 @@ function saveSoon(quiet){
   clearTimeout(saveTimer); saveTimer=setTimeout(function(){ doSave(); },300);
 }
 /* v38.6 保存合并规则沿用 mergeStates 逐数据项规则（时间戳最后操作胜、
-   删除墓碑优先、两人数据按人分开）；v40.64 起正常保存 1 个 push 完成，
+   删除墓碑优先、两人数据按人分开）；v40.65 起正常保存 1 个 push 完成，
    冲突由后端返回云端数据、前端合并再推，轮询 check 继续兜底。 */
 function syncAttempt(attempt,ctx){
   ctx=ctx||roomCtx();
-  /* v40.64 正常保存只走 1 个 push（带 known_updated_at，后端比对版本，冲突返回
+  /* v40.65 正常保存只走 1 个 push（带 known_updated_at，后端比对版本，冲突返回
      云端数据前端合并再推）。preCheck 只在首次进入房间、尚无 remoteUpdatedAt
      时做（先确认云端状态再初始化共同设置/合并）；已有已知版本时不再 preCheck。 */
   if(remoteUpdatedAt){
@@ -4619,7 +4619,7 @@ function render(){
         if(els[ii].scrollTop||els[ii].scrollLeft)innerScrolls.push({sel:sel,idx:ii,top:els[ii].scrollTop,left:els[ii].scrollLeft});
     });
   }catch(e){}
-  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.64";
+  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.65";
   document.body.classList.toggle("vocab-study",tab==="vocab"); /* v40.3 单词页一屏布局作用域，离开即恢复 */
   if(tab!=="vocab"){vocabFocusExited=false;vocabFocusActive=false;wrongFocusActive=false;spellFocusActive=false;document.body.classList.remove("vocab-focus");}
   renderNav(); renderBanner();
