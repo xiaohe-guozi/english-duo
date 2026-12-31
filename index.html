@@ -1030,7 +1030,7 @@ body.kb-open .sf-ask .vf-wordzone>p.muted:last-child{display:block;font-size:12p
 <div class="wrap">
   <div class="topbar">
     <div class="logo" aria-hidden="true"><svg viewBox="0 0 48 48" width="46" height="46" role="img" aria-label="学习的小屋"><defs><linearGradient id="logoG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b6e5d"/><stop offset="1" stop-color="#1db489"/></linearGradient></defs><rect width="48" height="48" rx="14" fill="url(#logoG)"/><path d="M10 23 L24 11 L38 23" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="19.5" r="2.3" fill="#ffd166"/><path d="M24 37 C20 34.5 15.5 34 12 34.5 V25.5 C15.5 25 20 25.5 24 28 C28 25.5 32.5 25 36 25.5 V34.5 C32.5 34 28 34.5 24 37 Z" fill="#fff"/><path d="M24 28 V37" stroke="#0e7a5f" stroke-width="1.7" stroke-linecap="round"/></svg></div>
-    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.60</div></div>
+    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.61</div></div>
     <div class="sync" id="syncBox" data-act="sync-now" title="点此立即同步 / 重试"><b id="syncState">未连接</b><span id="syncRoom"></span></div>
     <button class="theme-btn" data-act="voice-panel" aria-label="发音设置" title="发音设置">♪</button><button class="theme-btn" data-act="theme-toggle" aria-label="切换主题：深色高级风 / 浅色清爽风" title="切换深色 / 浅色"><svg class="ic-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.2 5.2l1.7 1.7M17.1 17.1l1.7 1.7M18.8 5.2l-1.7 1.7M6.9 17.1l-1.7 1.7"/></svg><svg class="ic-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 14.6A8.4 8.4 0 1 1 9.4 3.8a6.9 6.9 0 0 0 10.8 10.8z"/></svg></button>
   </div>
@@ -4104,7 +4104,7 @@ function mergeStates(remote, local){
    前端不再直连数据库表：所有读写和轮询都 POST 到 Edge Function sync-proxy，
    由它校验房间码后在后端读写数据。房间码和使用方式不变，合并逻辑、离线兜底、
    同步状态提示不变。pull 返回 {data, updated_at}；push 传 {room,op:"push",data}。 */
-var syncPolling=false, lastPullAt=0;
+var syncPolling=false, lastPullAt=0, lastCheckAt=0; /* v40.61 lastCheckAt: 上次轻量 check 时间 */
 function syncCall(op,data,ctx){
   ctx=ctx||roomCtx();
   var payload={room:ctx.room,op:op};
@@ -4199,7 +4199,7 @@ function pullRemote(ctx){
   ctx=ctx||roomCtx();
   return syncCall("pull",null,ctx).then(function(body){
     if(!ctxValid(ctx))throw staleCtxError();
-    lastPullAt=Date.now();
+    lastPullAt=Date.now(); lastCheckAt=lastPullAt;
     remoteUpdatedAt=body.updated_at||"";
     var d=body.data;
     /* 中转在无数据时返回 {data:{},updated_at:null}，按「云端还没有数据」处理 */
@@ -4207,19 +4207,38 @@ function pullRemote(ctx){
     return null;
   });
 }
+/* v40.61 轻量 check：只问云端 updated_at，不拉整包（整包约1.5MB，每10秒轮询是
+   Supabase Egress 超限主因）。新版 sync-proxy 对 op:"check" 只返回 {updated_at}；
+   旧版后端不认识 check 会返回400，调用方捕获后回退原 pull 流程，同步不断。 */
+function checkRemote(ctx){
+  ctx=ctx||roomCtx();
+  return syncCall("check",null,ctx).then(function(body){
+    if(!ctxValid(ctx))throw staleCtxError();
+    lastCheckAt=Date.now();
+    return body||{};
+  });
+}
+function remoteFromBody(body){
+  var d=body&&body.data;
+  if(d&&typeof d==="object"&&!Array.isArray(d)&&Object.keys(d).length)return d;
+  return null;
+}
 function pushRemote(ctx){
   ctx=ctx||roomCtx();
   if(!ctxValid(ctx))return Promise.reject(staleCtxError());
-  /* push 只返回 {ok:true}、不带 updated_at，保留上次 pull 的时间戳；
-     下次轮询看到新时间戳会合并一次，内容相同则不重渲染（见 pollRemote）。
+  /* v40.61 新版 sync-proxy push 返回 {ok:true,updated_at}：记下自己刚推的版本，
+     轮询 check 到同一时间戳就不再拉整包。旧版只返回 {ok:true} 时 updated_at 为空，
+     保持原行为（下次轮询合并一次）。
      v37.1：调用瞬间 body 即序列化，记下此刻 localVersion 为本次实际上传版本；
      成功后才把 syncedVersion 推进到它，保存期间的新修改版本更高、不会被误报已同步。 */
   var uploadVersion=localVersion;
-  return syncCall("push",state,ctx).then(function(){
+  return syncCall("push",state,ctx).then(function(body){
     if(!ctxValid(ctx))throw staleCtxError();
     if(uploadVersion>syncedVersion)syncedVersion=uploadVersion;
     dirty=localVersion>syncedVersion;
-    return uploadVersion;
+    var ua=(body&&body.updated_at)||"";
+    if(ua){ remoteUpdatedAt=ua; lastCheckAt=Date.now(); }
+    return {version:uploadVersion,updated_at:ua};
   });
 }
 function markSynced(){
@@ -4248,28 +4267,63 @@ function saveSoon(){
    逐数据项规则（时间戳最后操作胜、删除墓碑优先、两人数据按人分开）。 */
 function syncAttempt(attempt,ctx){
   ctx=ctx||roomCtx();
-  return pullRemote(ctx).then(function(remote){
+  /* v40.61 先轻量 check：云端版本与本地已知一致（本地已合并过该版本）就跳过
+     保存前的整包 pull，直接 push；不一致/未知/旧后端不支持 check 时回退原 pull 合并。 */
+  var preCheck=checkRemote(ctx).then(function(body){
+    if(!ctxValid(ctx))throw staleCtxError();
+    if(body&&"data" in body){ /* 后端把 check 当 pull 返回整包：直接当 pull 用 */
+      lastPullAt=Date.now(); remoteUpdatedAt=body.updated_at||"";
+      return remoteFromBody(body);
+    }
+    if(body&&body.updated_at&&remoteUpdatedAt&&body.updated_at===remoteUpdatedAt)return null;
+    return pullRemote(ctx);
+  }).catch(function(e){
+    if((e&&e.staleCtx)||(e&&e.status===403)||!ctxValid(ctx))throw e;
+    return pullRemote(ctx); /* 旧后端 check 报错：回退原整包 pull，同步不断 */
+  });
+  return preCheck.then(function(remote){
     if(!ctxValid(ctx))throw staleCtxError();
     if(remote) state=mergeStates(remote,state);
     initSharedDefaults(); /* pull 已确认云端后才初始化缺失的共同设置 */
     if(!ctxValid(ctx))throw staleCtxError();
     return pushRemote(ctx);
-  }).then(function(){
+  }).then(function(pushRes){
     if(!ctxValid(ctx))throw staleCtxError();
     var vAtVerify=localVersion;
-    return pullRemote(ctx).then(function(verify){
-      if(!ctxValid(ctx))throw staleCtxError();
-      if(!verify) throw new Error("push 后回读云端为空");
-      var chk=mergedDiffersFromRemote(verify);
-      if(!chk.differs){
-        if(localVersion===vAtVerify&&vAtVerify>syncedVersion)syncedVersion=vAtVerify;
-        dirty=localVersion>syncedVersion;
-        return true;
-      }
-      state=chk.merged; cacheSave();
-      if(attempt<2) return syncAttempt(attempt+1,ctx);
-      return false; /* 3 轮仍冲突：保持待同步，由 doSave 安排重试 */
-    });
+    function verifyByPull(){
+      return pullRemote(ctx).then(function(verify){
+        if(!ctxValid(ctx))throw staleCtxError();
+        if(!verify) throw new Error("push 后回读云端为空");
+        var chk=mergedDiffersFromRemote(verify);
+        state=chk.merged; cacheSave(); /* v40.61 回读合并结果必须落到本地：否则 remoteUpdatedAt 已更新、本地却缺对方数据，之后 check 一致就再也不会拉 */
+        if(!chk.differs){
+          if(localVersion===vAtVerify&&vAtVerify>syncedVersion)syncedVersion=vAtVerify;
+          dirty=localVersion>syncedVersion;
+          return true;
+        }
+        state=chk.merged; cacheSave();
+        if(attempt<2) return syncAttempt(attempt+1,ctx);
+        return false; /* 3 轮仍冲突：保持待同步，由 doSave 安排重试 */
+      });
+    }
+    /* v40.61 push 带回 updated_at 时先轻量 check 回读：版本还是自己刚推的，
+       说明窗口内没人覆盖，跳过整包回读；版本变了（对方写过）才整包回读合并。
+       check 失败或旧后端无 updated_at 时走原整包回读，校验强度不降。 */
+    if(pushRes&&pushRes.updated_at){
+      return checkRemote(ctx).then(function(body){
+        if(!ctxValid(ctx))throw staleCtxError();
+        if(body&&body.updated_at===pushRes.updated_at&&!("data" in body)){
+          if(localVersion===vAtVerify&&vAtVerify>syncedVersion)syncedVersion=vAtVerify;
+          dirty=localVersion>syncedVersion;
+          return true;
+        }
+        return verifyByPull();
+      }).catch(function(e){
+        if((e&&e.staleCtx)||!ctxValid(ctx))throw e;
+        return verifyByPull();
+      });
+    }
+    return verifyByPull();
   });
 }
 function doSave(ctx){
@@ -4307,36 +4361,57 @@ function doSave(ctx){
 }
 /* 轮询也走中转 pull（全量数据），所以节流：默认距上次拉取至少 45 秒才再拉，
    切回页面时至少间隔 15 秒；页面隐藏时不拉。手动「立即同步」不受节流影响。 */
+function applyPolledRemote(remote,ctx){
+  if(!remote){
+    /* 云端为空但本地有数据/待同步：推上去（doSave 内会初始化缺失设置） */
+    if(dirty||localVersion>syncedVersion){ doSave(); return; }
+    if(syncWarn&&syncStatus!=="房间码不对")markSynced();
+    return;
+  }
+  var chk=mergedDiffersFromRemote(remote);
+  var before=canonStr(state);
+  state=chk.merged; cacheSave();
+  var changed=canonStr(state)!==before;
+  if(chk.differs||dirty||localVersion>syncedVersion){
+    /* v38.6 本地有云端没有的数据（未上传或被整包覆盖）：回推补齐，
+       回推确认前不显示已同步 */
+    if(syncStatus!=="房间码不对")setSync("同步中…",false);
+    if(changed)renderBg();
+    doSave();
+    return;
+  }
+  if(changed)renderBg();
+  if(syncWarn||syncStatus!=="房间码不对")markSynced();
+}
 function pollRemote(minGap){
   var ctx=roomCtx();
   if(!room||!state||saving||syncPolling) return;
   if(typeof document!=="undefined"&&document.hidden) return;
   var gap=(typeof minGap==="number")?minGap:10000;
-  if(Date.now()-lastPullAt<gap){ if(dirty)doSave(); return; }
+  if(Date.now()-lastCheckAt<gap){ if(dirty)doSave(); return; }
   syncPolling=true; pollingGen=ctx.gen;
-  pullRemote(ctx).then(function(remote){
-    if(!ctxValid(ctx))return;
+  /* v40.61 轮询先轻量 check（只回 updated_at，几十字节）：版本没变就不拉整包；
+     变了才 pull 合并。旧后端不支持 check（400）或返回整包时回退原 pull 流程。 */
+  checkRemote(ctx).then(function(body){
+    if(!ctxValid(ctx))return null;
+    if(body&&"data" in body){
+      lastPullAt=Date.now(); remoteUpdatedAt=body.updated_at||"";
+      return remoteFromBody(body);
+    }
+    if(body&&body.updated_at&&remoteUpdatedAt&&body.updated_at===remoteUpdatedAt){
+      syncPolling=false;
+      if(dirty||localVersion>syncedVersion)doSave(); /* 云端没变、本地有新数据：直接推，不拉整包 */
+      else if(syncWarn&&syncStatus!=="房间码不对")markSynced();
+      return undefined; /* 版本一致：本轮结束，不拉整包 */
+    }
+    return pullRemote(ctx);
+  }).catch(function(e){
+    if((e&&e.staleCtx)||(e&&e.status===403)||!ctxValid(ctx))throw e;
+    return pullRemote(ctx); /* 旧后端 check 报错：回退整包 pull */
+  }).then(function(remote){
+    if(remote===undefined||!ctxValid(ctx))return;
     syncPolling=false;
-    if(!remote){
-      /* 云端为空但本地有数据/待同步：推上去（doSave 内会初始化缺失设置） */
-      if(dirty||localVersion>syncedVersion){ doSave(); return; }
-      if(syncWarn&&syncStatus!=="房间码不对")markSynced();
-      return;
-    }
-    var chk=mergedDiffersFromRemote(remote);
-    var before=canonStr(state);
-    state=chk.merged; cacheSave();
-    var changed=canonStr(state)!==before;
-    if(chk.differs||dirty||localVersion>syncedVersion){
-      /* v38.6 本地有云端没有的数据（未上传或被整包覆盖）：回推补齐，
-         回推确认前不显示已同步 */
-      if(syncStatus!=="房间码不对")setSync("同步中…",false);
-      if(changed)renderBg();
-      doSave();
-      return;
-    }
-    if(changed)renderBg();
-    if(syncWarn||syncStatus!=="房间码不对")markSynced();
+    applyPolledRemote(remote,ctx);
   }).catch(function(e){
     if((e&&e.staleCtx)||!ctxValid(ctx))return;
     syncPolling=false; noteSyncError(e);
@@ -4347,7 +4422,7 @@ function joinRoom(newRoom,newMe){
   var roomChanged=newRoom!==room;
   if(roomChanged&&state&&room)cacheSave(room,state); /* 切房前落盘旧房间 */
   clearTimeout(saveTimer);
-  if(roomChanged){ roomGen++; saving=false; syncPolling=false; saveQueued=false; localVersion=0; syncedVersion=0; dirty=false; lastPullAt=0; importPreview=null; pasteBusy=false; pasteReady=false; pasteOwner=""; pasteOwnerRoom=""; if(typeof aiBusy!=="undefined")aiBusy={}; }
+  if(roomChanged){ roomGen++; saving=false; syncPolling=false; saveQueued=false; localVersion=0; syncedVersion=0; dirty=false; lastPullAt=0; lastCheckAt=0; remoteUpdatedAt=""; importPreview=null; pasteBusy=false; pasteReady=false; pasteOwner=""; pasteOwnerRoom=""; if(typeof aiBusy!=="undefined")aiBusy={}; }
   room=newRoom; me=newMe; urlRoom=newRoom; urlRoomMismatch=false;
   /* v37.5 切换身份时清掉上一身份的 AI 错误/重试载荷/草稿，
      避免新身份点到旧身份的重试、把旧内容存进自己名下；
@@ -7535,7 +7610,7 @@ function render(){
         if(els[ii].scrollTop||els[ii].scrollLeft)innerScrolls.push({sel:sel,idx:ii,top:els[ii].scrollTop,left:els[ii].scrollLeft});
     });
   }catch(e){}
-  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.60";
+  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.61";
   document.body.classList.toggle("vocab-study",tab==="vocab"); /* v40.3 单词页一屏布局作用域，离开即恢复 */
   if(tab!=="vocab"){vocabFocusExited=false;vocabFocusActive=false;wrongFocusActive=false;spellFocusActive=false;document.body.classList.remove("vocab-focus");}
   renderNav(); renderBanner();
