@@ -400,3 +400,11 @@ C真机待验:iPhone发音与悬浮条位置
 - 未动：退避重试、轮询25秒、后台不闪同步中、合并规则、数据格式、房间码、后端。
 - 测试：node --check 通过；模拟 check=8000ms/pull=25000ms/push=25000ms/未知=8000ms，超时文案分别显示8秒/25秒，通过。iPhone真机未测试。
 - v40.66 追加（同轮）：详情页底部四标签（词组搭配/派生/词根/近义）固定。原因各标签内容高度不同（3行/4行/词根/空态）推动标签栏。app.css 末尾覆盖：.wc-panel flex列、.wc-tabcontent 定高116px内部滚动 overscroll contain、.wc-tabs flex none；切换只换内容区，标签栏位置不变。背词/复习共用 detailHtml 同类一并生效；专注布局/键盘未动。测试：CSS规则核查+detailHtml调用点核查（背词/复习4处），真机未测试。
+
+## v40.67 课程句型例句加中文（2027-01-01）
+- 基线：main v40.66（15791e5）、muse-review 746d12f，GitHub 核对一致。
+- 范围统计：日常18节句型卡共144个模板、288条例句（data/course-extra.json patterns 数组 [模板,模板中文,例句1,例句2]）此前无例句中文；同类核查课程对话、整句跟读、语法例句、听力、考研语法例句均已有中文，未动。另发现角色扮演反馈「更自然的说法」32句（data/roleplays.json steps.natural）无中文，一并补 naturalZh。
+- 修改：course-extra patterns 扩展为 [模板,模板中文,例句1,例句2,例句1中文,例句2中文] 静态补齐288条（非AI现场生成，无token/等待）；app.js enrichLesson 读 p[4]/p[5] 为 exampleZh，旧缓存无字段时为空不报错；句型卡例句下方加 .zh 中文小字（与整句跟读/对话现有样式一致）。角色扮演反馈自然句下方同样加中文。版本号 v40.67，?v=467 统一。
+- 未动：业务逻辑、同步、云端数据结构、房间码1225。
+- 测试：node --check app.js 通过；覆盖率例句中文288/288、角色扮演32/32；抽查翻译（Are you free this Saturday afternoon?→你这周六下午有空吗？等）准确；渲染代码核查 exampleZh 注入 .zh span。iPhone真机未测试。
+- 按用户新规自动合并部署 main。
