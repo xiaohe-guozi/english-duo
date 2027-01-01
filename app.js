@@ -9,7 +9,7 @@ function dataReady(){ for(var i=0;i<arguments.length;i++) if(!_dataLoaded[argume
 function loadData(name){
   if(_dataLoaded[name])return Promise.resolve(true);
   if(_dataPromises[name])return _dataPromises[name];
-  _dataPromises[name]=fetch("data/"+DATA_FILES[name]+".json?v=465").then(function(r){
+  _dataPromises[name]=fetch("data/"+DATA_FILES[name]+".json?v=466").then(function(r){
     if(!r.ok)throw new Error("HTTP "+r.status); return r.json();
   }).then(function(d){
     if(name==="WEEKS")WEEKS=d; else if(name==="WORD_PACKS")WORD_PACKS=d;
@@ -282,7 +282,7 @@ function markDirty(){ localVersion++; dirty = localVersion > syncedVersion; }
 var lastSyncError = "";
 function describeSyncError(e){
   if(!e) return "未知错误";
-  if(e.name==="AbortError") return "AbortError：请求超过 8 秒没响应（网络太慢或被拦截）";
+  if(e.name==="AbortError") return "AbortError：请求超过 "+(e.timeoutSec||8)+" 秒没响应（网络太慢或被拦截）";
   if(e.status===403) return "HTTP 403：房间码不对，同步中转拒绝了请求";
   if(e.status) return "HTTP "+e.status+"：同步中转返回了错误";
   if(e.name==="TypeError") return "TypeError: "+(e.message||"Failed to fetch")+"（浏览器没能连上 supabase.co：可能是页面安全策略/跨域拦截，或当前网络直连不上这个域名）";
@@ -1200,8 +1200,10 @@ function syncCall(op,data,ctx,extra){
   var payload={room:ctx.room,op:op};
   if(op==="push"){ payload.data=data; if(extra&&extra.known_updated_at)payload.known_updated_at=extra.known_updated_at; }
   var ctl=(typeof AbortController!=="undefined")?new AbortController():null;
-  /* v40.63 单次请求超时 8 秒：跨境延迟抖动时快速失败走退避重试，不挂 20 秒 */
-  var timer=ctl?setTimeout(function(){ try{ ctl.abort(); }catch(e){} },8000):null;
+  /* v40.66 超时按 op 分档：check 轻量保持 8 秒快速失败走退避；pull/push 传整包
+     约1.57MB，用户网络下 8 秒容易误杀，放宽到 25 秒。未知 op 按轻量 8 秒。 */
+  var timeoutMs=(op==="pull"||op==="push")?25000:8000;
+  var timer=ctl?setTimeout(function(){ try{ ctl.abort(); }catch(e){} },timeoutMs):null;
   return fetch(SB_URL+"/functions/v1/sync-proxy",{
       method:"POST",
       headers:{apikey:SB_KEY,Authorization:"Bearer "+SB_KEY,"Content-Type":"application/json"},
@@ -1218,7 +1220,7 @@ function syncCall(op,data,ctx,extra){
         }
         return body||{};
       });
-    }).catch(function(e){ if(timer)clearTimeout(timer); throw e; });
+    }).catch(function(e){ if(timer)clearTimeout(timer); if(e&&e.name==="AbortError")e.timeoutSec=timeoutMs/1000; throw e; });
 }
 function setSync(txt,warn){
   syncStatus=txt; syncWarn=!!warn;
@@ -4619,7 +4621,7 @@ function render(){
         if(els[ii].scrollTop||els[ii].scrollLeft)innerScrolls.push({sel:sel,idx:ii,top:els[ii].scrollTop,left:els[ii].scrollLeft});
     });
   }catch(e){}
-  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.65";
+  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.66";
   document.body.classList.toggle("vocab-study",tab==="vocab"); /* v40.3 单词页一屏布局作用域，离开即恢复 */
   if(tab!=="vocab"){vocabFocusExited=false;vocabFocusActive=false;wrongFocusActive=false;spellFocusActive=false;document.body.classList.remove("vocab-focus");}
   renderNav(); renderBanner();
