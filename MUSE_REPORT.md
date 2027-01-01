@@ -391,3 +391,11 @@ C真机待验:iPhone发音与悬浮条位置
 - 后端往返：正常 push 改前 2 次（查+写）→ 改后 1 次（条件 PATCH）；冲突 2 次；check/pull 1 次不变。
 - 测试：node --check app.js 通过；后端 node 模拟 10 项通过——known 匹配单次 PATCH 成功且带条件/select/representation、known 不匹配 PATCH 空后查 data conflict、DB 格式与 ISO 格式时间戳原样编码透传、没带 known upsert 一次、known null 按没带、check 只查 updated_at 一次、pull 一次、错房间 403 不查库、数据格式 400 不查库。iPhone 真机、真实 DB 条件写入未测试（部署后主代理用 check 计时验证，不拿真实数据做 push 测试）。
 - 按用户新规自动合并部署 main（前端）；后端由主代理随后部署。
+
+## v40.66 同步超时按 op 分档（2027-01-01）
+- 基线：main ed38584 / muse-review fdb15de（v40.65），已核对 GitHub。
+- 问题：用户截图 v40.65 离线待同步，AbortError 请求超过8秒；服务器 check 实测正常。v40.63 统一8秒超时误杀 pull/push 整包（约1.57MB）传输。
+- 修改（app.js/index.html）：syncCall 超时分档 check/未知op 8秒、pull/push 25秒；AbortError 携带 timeoutSec，describeSyncError 文案写实际秒数不再写死8秒。版本号 v40.66，?v=466 统一。
+- 同类核查：ai-proxy 60秒、ocr-proxy 120秒、tts-proxy 20秒，均未被8秒误杀，无需改。data/*.json fetch 无超时（静态文件，不在本轮范围）。
+- 未动：退避重试、轮询25秒、后台不闪同步中、合并规则、数据格式、房间码、后端。
+- 测试：node --check 通过；模拟 check=8000ms/pull=25000ms/push=25000ms/未知=8000ms，超时文案分别显示8秒/25秒，通过。iPhone真机未测试。
