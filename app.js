@@ -9,7 +9,7 @@ function dataReady(){ for(var i=0;i<arguments.length;i++) if(!_dataLoaded[argume
 function loadData(name){
   if(_dataLoaded[name])return Promise.resolve(true);
   if(_dataPromises[name])return _dataPromises[name];
-  _dataPromises[name]=fetch("data/"+DATA_FILES[name]+".json?v=466").then(function(r){
+  _dataPromises[name]=fetch("data/"+DATA_FILES[name]+".json?v=467").then(function(r){
     if(!r.ok)throw new Error("HTTP "+r.status); return r.json();
   }).then(function(d){
     if(name==="WEEKS")WEEKS=d; else if(name==="WORD_PACKS")WORD_PACKS=d;
@@ -1200,7 +1200,7 @@ function syncCall(op,data,ctx,extra){
   var payload={room:ctx.room,op:op};
   if(op==="push"){ payload.data=data; if(extra&&extra.known_updated_at)payload.known_updated_at=extra.known_updated_at; }
   var ctl=(typeof AbortController!=="undefined")?new AbortController():null;
-  /* v40.66 超时按 op 分档：check 轻量保持 8 秒快速失败走退避；pull/push 传整包
+  /* v40.67 超时按 op 分档：check 轻量保持 8 秒快速失败走退避；pull/push 传整包
      约1.57MB，用户网络下 8 秒容易误杀，放宽到 25 秒。未知 op 按轻量 8 秒。 */
   var timeoutMs=(op==="pull"||op==="push")?25000:8000;
   var timer=ctl?setTimeout(function(){ try{ ctl.abort(); }catch(e){} },timeoutMs):null;
@@ -4621,7 +4621,7 @@ function render(){
         if(els[ii].scrollTop||els[ii].scrollLeft)innerScrolls.push({sel:sel,idx:ii,top:els[ii].scrollTop,left:els[ii].scrollLeft});
     });
   }catch(e){}
-  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.66";
+  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.67";
   document.body.classList.toggle("vocab-study",tab==="vocab"); /* v40.3 单词页一屏布局作用域，离开即恢复 */
   if(tab!=="vocab"){vocabFocusExited=false;vocabFocusActive=false;wrongFocusActive=false;spellFocusActive=false;document.body.classList.remove("vocab-focus");}
   renderNav(); renderBanner();
@@ -5276,7 +5276,7 @@ function enrichLesson(week,day){
   function addWord(wd){ var k=wd.word.toLowerCase(); if(seen[k]||/\s/.test(wd.word.trim()))return; seen[k]=1; words.push(wd); }
   base.words.forEach(addWord);
   extra.words.split(";").forEach(function(s){ var p=s.split("|"); if(p.length>=3)addWord({word:p[0],phonetic:p[1],meaning:p[2]}); });
-  var patterns=extra.patterns.map(function(p){return {template:p[0],zh:p[1],examples:[p[2],p[3]]};});
+  var patterns=extra.patterns.map(function(p){return {template:p[0],zh:p[1],examples:[p[2],p[3]],exampleZh:[p[4]||"",p[5]||""]};}); /* v40.67 例句中文 p[4]/p[5]，旧缓存无此字段时为空不报错 */
   var dialogue=base.dialogue.concat(extra.dialogue.map(function(d){return {who:d[0],en:d[1],zh:d[2]};}));
   /* v40.58 听力答案对不上修复：此前每题只播对话中截取的 4 句（第 i 题播第 i*3 起 4 句），
      部分题答案所在句不在所播片段里（如时间课 Q1 答案在第5句、只播前4句），听到的和答案对不上。
@@ -5594,8 +5594,9 @@ function courseSectionHtml(les){
     h+=les.patterns.map(function(p,i){
       return '<div class="pattern-card"><p style="margin:0"><b>'+(i+1)+". "+tapWords(p.template)+'</b> <span class="muted">'+esc(p.zh)+(p.scene?" · 场景："+esc(p.scene):"")+'</span> '+
         '<button class="chip auto-speak" data-act="speak" data-kind="course" data-text="'+esc(p.template)+'" aria-label="朗读句型模板">'+SPK+' 读模板</button></p>'+
-        p.examples.map(function(ex){
-          return '<button class="line-say" data-act="speak" data-kind="course" data-text="'+esc(ex)+'"><span class="grow"><span class="en">'+tapWords(ex)+'</span></span><span class="spk-btn" aria-hidden="true">'+SPK+'</span></button>';
+        p.examples.map(function(ex,ei){
+          var ezh=(p.exampleZh&&p.exampleZh[ei])||"";
+          return '<button class="line-say" data-act="speak" data-kind="course" data-text="'+esc(ex)+'"><span class="grow"><span class="en">'+tapWords(ex)+'</span>'+(ezh?'<span class="zh">'+esc(ezh)+'</span>':"")+'</span><span class="spk-btn" aria-hidden="true">'+SPK+'</span></button>';
         }).join("")+"</div>";
     }).join("");
     h+="<h3>整句跟读（本节核心句）</h3>"+les.coreSentences.map(function(p){
@@ -6150,7 +6151,7 @@ function roleplayInner(embedded){
       }).join("");
       else h+='<p><span class="badge">未检测到常见语法问题，继续保持完整句表达 🎉</span></p>';
       h+="<p class=\"muted\">本场景更自然的说法（建议跟读重练）：</p>"+scen.steps.map(function(s){
-        return '<button class="line-say" data-act="speak" data-kind="course" data-role="A" data-text="'+esc(s.natural)+'"><span class="grow"><span class="en">'+esc(s.natural)+'</span></span><span class="spk-btn" aria-hidden="true">'+SPK+"</span></button>";
+        return '<button class="line-say" data-act="speak" data-kind="course" data-role="A" data-text="'+esc(s.natural)+'"><span class="grow"><span class="en">'+esc(s.natural)+'</span>'+(s.naturalZh?'<span class="zh">'+esc(s.naturalZh)+'</span>':"")+'</span><span class="spk-btn" aria-hidden="true">'+SPK+"</span></button>";
       }).join("")+
       '<div class="row" style="margin-top:12px"><button class="btn grow" data-act="rp-start">再练一遍这个场景</button>'+
       (embedded?'<button class="btn ghost grow" data-act="course-section" data-s="quiz">去课后测试</button>'
