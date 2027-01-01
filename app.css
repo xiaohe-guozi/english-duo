@@ -1014,3 +1014,8 @@ body.spell-focus .voice-bar{top:calc(70px + env(safe-area-inset-top,0px));bottom
 body.kb-open.spell-focus .voice-bar{top:calc(58px + env(safe-area-inset-top,0px))}
 body.kb-open .sf-ask .vf-wordzone>p.muted:last-child{display:block;font-size:12px;margin:2px 0 0}
 #aiTeacherCard,#essayCard,#trgCard,#listenCard,#roleplayCard{scroll-margin-top:88px}
+/* v40.66 详情页标签栏固定：内容区定高内部滚动，切换词组搭配/派生/词根/近义时
+   内容高度不再变化，底部四标签位置不动、页面不跳（背词/复习详情共用 detailHtml） */
+.wc-panel{display:flex;flex-direction:column}
+.wc-tabcontent{height:116px;min-height:116px;max-height:116px;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.wc-tabs{flex:none}
