@@ -9,7 +9,7 @@ function dataReady(){ for(var i=0;i<arguments.length;i++) if(!_dataLoaded[argume
 function loadData(name){
   if(_dataLoaded[name])return Promise.resolve(true);
   if(_dataPromises[name])return _dataPromises[name];
-  _dataPromises[name]=fetch("data/"+DATA_FILES[name]+".json?v=467").then(function(r){
+  _dataPromises[name]=fetch("data/"+DATA_FILES[name]+".json?v=468").then(function(r){
     if(!r.ok)throw new Error("HTTP "+r.status); return r.json();
   }).then(function(d){
     if(name==="WEEKS")WEEKS=d; else if(name==="WORD_PACKS")WORD_PACKS=d;
@@ -4621,7 +4621,7 @@ function render(){
         if(els[ii].scrollTop||els[ii].scrollLeft)innerScrolls.push({sel:sel,idx:ii,top:els[ii].scrollTop,left:els[ii].scrollLeft});
     });
   }catch(e){}
-  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.67";
+  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.68";
   document.body.classList.toggle("vocab-study",tab==="vocab"); /* v40.3 单词页一屏布局作用域，离开即恢复 */
   if(tab!=="vocab"){vocabFocusExited=false;vocabFocusActive=false;wrongFocusActive=false;spellFocusActive=false;document.body.classList.remove("vocab-focus");}
   renderNav(); renderBanner();
@@ -5408,6 +5408,22 @@ function scoreOf(key,kind,questions){
 function progBar(pct,label){
   return '<div class="progrow"><span class="proglabel">'+esc(label)+'</span><div class="bar grow"><i style="width:'+pct+'%"></i></div><b class="progpct">'+pct+"%</b></div>";
 }
+/* v40.68 听力写完查看原文：未做完不给入口（防偷看），做完可展开/收起逐句原文；
+   展开状态只存界面变量不进同步，重做后完成判定失效自动重新隐藏。
+   与独立听力的字幕开关区分：字幕是播放时逐句显隐，原文是做完后整段复盘（英文+中文）。 */
+var transcriptOpen={};
+function transcriptHtml(tkey,lines,done,hint){
+  if(!done)return '<div class="row" style="margin-top:14px"><button class="btn sm line" disabled>查看原文（做完可看）</button>'+
+    '<span class="muted small">'+esc(hint||"先做完这组听力，再看原文对答案")+"</span></div>";
+  var open=!!transcriptOpen[tkey];
+  var h='<div class="row" style="margin-top:14px"><button class="btn sm ghost" data-act="transcript-toggle" data-key="'+esc(tkey)+'" aria-expanded="'+open+'">'+(open?"收起原文":"查看原文")+"</button>"+
+    '<span class="muted small">做完了，对照原文复盘</span></div>';
+  if(open)h+='<div class="qcard" style="margin-top:10px"><h3 style="margin-top:0">听力原文</h3>'+lines.map(function(l,i){
+    return '<p style="margin:8px 0"><span class="badge">'+esc(l.who||"")+'</span> <span class="muted small">第 '+(i+1)+' 句</span><br>'+
+      '<span style="font-size:16.5px">'+esc(l.en)+"</span>"+(l.zh?'<br><span class="muted">'+esc(l.zh)+"</span>":"")+"</p>";
+  }).join("")+"</div>";
+  return h;
+}
 function quizHtml(kind,questions,lessonKey){
   var h="",st=scoreOf(lessonKey,kind,questions);
   questions.forEach(function(q,qi){
@@ -5647,6 +5663,7 @@ function courseSectionHtml(les){
       '<p class="muted">'+esc(les.listeningTip)+" 每题先点播放听音频，选项才会出现；答错看解析，再听一遍原句。</p>"+
       (lst.answered?'<p><span class="badge">当前得分 '+lst.score+" / "+lst.total+"</span></p>":"")+
       quizHtml("listen",les.listening,key);
+    h+=transcriptHtml("course-"+key,les.dialogue,lst.total>0&&lst.answered===lst.total,"答完 "+lst.total+" 题后可看原文（现在已答 "+lst.answered+" 题）");
     h+=sectionDoneBtn(key,"listening");
   }
   else if(s==="grammar"){
@@ -6060,6 +6077,9 @@ function listenInner(embedded){
     '<button class="btn" style="width:100%;margin-top:10px" data-act="ls-dict-check"'+(drec?" disabled":"")+'>'+(drec?"已判分（首次成绩）":"判分")+'</button>'+
     (drec?'<p class="explain">'+(drec.ok?"✅ 全对！":"得分 "+drec.score+"%（词对 "+drec.hit+" / "+drec.total+"）")+"<br>原句："+esc(dline[1])+"<br>"+esc(dline[2])+"</p>":"")+"</div>";
   h+="<h3>理解测试</h3>"+recQuizHtml("listenRecords",set.id+"-quiz",set.quiz);
+  var lsQuiz=recScore("listenRecords",set.id+"-quiz",set.quiz,me);
+  var lsDone=set.blanks.every(function(b,i){return !!recGet("listenRecords",set.id+"-fill-"+i);})&&!!drec&&lsQuiz.done===lsQuiz.total;
+  h+=transcriptHtml("ls-"+set.id,set.lines.map(function(l){return {who:l[0],en:l[1],zh:l[2]};}),lsDone,"填空、听写、理解测试都做完后可看原文");
   var pa=recScore("listenRecords",set.id+"-quiz",set.quiz,partner());
   h+='<p class="muted small">'+NAMES[partner()]+" 理解测试："+(pa.done?pa.score+" / "+pa.total:"还没做")+"（两人题目相同、记录独立）</p>";
   return h;
@@ -9318,6 +9338,7 @@ document.addEventListener("click",function(e){
       writeRecTomb(me,"course",rkey+":"+k,rprog.answers[k]&&rprog.answers[k].ts); delete rprog.answers[k]; } });
     Object.keys(listened).forEach(function(k){ if(k.indexOf(rkey+"-"+rkind+"-")===0)delete listened[k]; });
     Object.keys(quizWrongCounted).forEach(function(k){ if(k.indexOf(rkey+"-"+rkind+"-")===0)delete quizWrongCounted[k]; });
+    if(rkind==="listen")delete transcriptOpen["course-"+rkey];
     rprog.ts=Date.now(); saveSoon(); render(); toast("已清空这组答案，重新做一遍");
   }
   else if(act==="timer-start"){ timerStart((+el.getAttribute("data-min"))*60); render(); toast("计时开始，专心说英文！"); }
@@ -9409,8 +9430,10 @@ document.addEventListener("click",function(e){
   else if(act==="rec-reset"){
     var rf2=el.getAttribute("data-field"), rp2=el.getAttribute("data-prefix");
     if(state[rf2]&&state[rf2][me])Object.keys(state[rf2][me]).forEach(function(k){ if(k.indexOf(rp2+"-")===0)recDelete(rf2,k); });
+    if(rf2==="listenRecords")delete transcriptOpen["ls-"+rp2.replace(/-quiz$/,"")];
     saveSoon(); render(); toast("已清空这组答案，重新做一遍");
   }
+  else if(act==="transcript-toggle"){ var tk=el.getAttribute("data-key"); transcriptOpen[tk]=!transcriptOpen[tk]; render(); }
   else if(act==="ls-set"){ lsState.set=+el.getAttribute("data-i"); lsState.paused=false; stopSpeak(); render(); }
   else if(act==="ls-toggle"){ var lk=el.getAttribute("data-k"); lsState[lk]=!lsState[lk]; render(); }
   else if(act==="ls-play-all"){
