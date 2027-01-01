@@ -399,3 +399,4 @@ C真机待验:iPhone发音与悬浮条位置
 - 同类核查：ai-proxy 60秒、ocr-proxy 120秒、tts-proxy 20秒，均未被8秒误杀，无需改。data/*.json fetch 无超时（静态文件，不在本轮范围）。
 - 未动：退避重试、轮询25秒、后台不闪同步中、合并规则、数据格式、房间码、后端。
 - 测试：node --check 通过；模拟 check=8000ms/pull=25000ms/push=25000ms/未知=8000ms，超时文案分别显示8秒/25秒，通过。iPhone真机未测试。
+- v40.66 追加（同轮）：详情页底部四标签（词组搭配/派生/词根/近义）固定。原因各标签内容高度不同（3行/4行/词根/空态）推动标签栏。app.css 末尾覆盖：.wc-panel flex列、.wc-tabcontent 定高116px内部滚动 overscroll contain、.wc-tabs flex none；切换只换内容区，标签栏位置不变。背词/复习共用 detailHtml 同类一并生效；专注布局/键盘未动。测试：CSS规则核查+detailHtml调用点核查（背词/复习4处），真机未测试。
