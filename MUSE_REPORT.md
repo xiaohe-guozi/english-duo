@@ -436,3 +436,11 @@ C真机待验:iPhone发音与悬浮条位置
 - 未动：同步机制、云端结构（仅新增course84标记字段随state合并取max）、房间码1225、考研区。
 - 测试：node --check app.js通过；数据校验84节各模块数量/字段/选项不重复/答案下标/extra单词单字/例句中文覆盖0错误；迁移模拟14条映射+同键保留通过；flatLessons 84唯一键通过。iPhone真机、双机同步、两人刷新新版后进度显示未测试（旧版设备仍写旧键，两人需都刷新v40.70）。
 - 按用户新规自动合并部署 main。
+
+## v40.71 iPhone Safari 首屏空白紧急修复（2027-01-02）
+- 基线：main v40.70（09ca66c）、muse-review 0396270。用户截图：v40.70 浅色顶栏正常，下方整页空白无底部导航，每次进去卡住显示不出来（iPhone 浏览器）。
+- 根因（已复现）：v40.70 在 init 之前执行 loadDataAll([...,dailyDataName(coursePosition().week)])，coursePosition 读 state.startDate，而 state 此时为 null，抛 TypeError 后整个脚本中断，init/render 从未执行，只剩 index.html 静态顶栏。旧版 app.js 在 DOM stub harness 中四种场景全部抛 "Cannot read properties of null (reading 'startDate')"。
+- 修复（app.js/index.html）：①coursePosition 对 state 未就绪做空守卫；②预加载移到 init 渲染之后，首屏先用本地数据渲染，数据/同步后台加载不阻塞；③init 包 try/catch，异常显示兜底卡+重新加载，本地数据不动；④render 的 view 生成包 try/catch，渲染异常显示兜底卡+重新加载而非空白，并置 window.__duoBooted；⑤index.html #app/#nav 静态骨架（正在打开/加载中），12 秒看门狗：脚本慢/失败/被缓存旧版时显示「打开得有点慢」+重新加载；⑥loadData 加 15 秒超时（AbortController）与失败标记，dataLoadingHtml 失败时显示「重新加载」按钮（retry-data 重拉未加载数据），计划页加载占位同步改用该组件；课程/计划等按需加载全部84天失败不再无限加载中。版本号 v40.71，?v=471 统一。
+- 未动：用户数据（不清 localStorage/云端）、房间码1225、同步协议、课程内容、考研区。
+- 测试：node --check app.js 通过；DOM stub harness 新版四场景均渲染——已登录+数据/同步挂起（首页8858字符+导航）、已登录+数据/同步失败（同上，且 dataLoadingHtml 含 retry-data 重试入口）、未登录（引导弹窗，booted）、本地缓存损坏（首页正常渲染）；旧版同 harness 四场景全部抛错空白，根因对照成立。iPhone 真机未测试，请用户真机确认；双机同步未测试。
+- 按用户新规自动合并部署 main。
