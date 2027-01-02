@@ -9,7 +9,7 @@ function dataReady(){ for(var i=0;i<arguments.length;i++) if(!_dataLoaded[argume
 function loadData(name){
   if(_dataLoaded[name])return Promise.resolve(true);
   if(_dataPromises[name])return _dataPromises[name];
-  _dataPromises[name]=fetch("data/"+DATA_FILES[name]+".json?v=468").then(function(r){
+  _dataPromises[name]=fetch("data/"+DATA_FILES[name]+".json?v=469").then(function(r){
     if(!r.ok)throw new Error("HTTP "+r.status); return r.json();
   }).then(function(d){
     if(name==="WEEKS")WEEKS=d; else if(name==="WORD_PACKS")WORD_PACKS=d;
@@ -4621,7 +4621,7 @@ function render(){
         if(els[ii].scrollTop||els[ii].scrollLeft)innerScrolls.push({sel:sel,idx:ii,top:els[ii].scrollTop,left:els[ii].scrollLeft});
     });
   }catch(e){}
-  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.68";
+  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.69";
   document.body.classList.toggle("vocab-study",tab==="vocab"); /* v40.3 单词页一屏布局作用域，离开即恢复 */
   if(tab!=="vocab"){vocabFocusExited=false;vocabFocusActive=false;wrongFocusActive=false;spellFocusActive=false;document.body.classList.remove("vocab-focus");}
   renderNav(); renderBanner();
@@ -5470,7 +5470,7 @@ function viewCourseList(){
     entryBtn='<button class="btn" style="width:100%;margin-top:12px" data-act="course-open" data-w="'+pos.week+'" data-d="'+pos.day+'">▶ 继续今天的课：第 '+(pos.week+1)+" 周「"+esc(getLesson(pos.week,pos.day).title)+"」</button>";
   }
   var h=centerHead()+'<div class="card"><h2>日常英语 · 18 节主题课</h2>'+
-    '<p class="muted">第一周 7 节打地基，第 2–12 周每周 1 节完整课（配合 7 天练法轮换）。每节课分 10 个分区：目标、单词、句型、语法、对话、听力、口语、小测、总结、清单。<b>完成一节 = 该节 9 项清单全勾</b>，目录百分比和课内清单用同一份打勾记录。</p>'+
+    '<p class="muted">第一周 7 天各 1 节打地基；第 2–12 周每周 1 节完整课、7 天轮换练法（新句型→听力→对话→词汇→复述→实战→周测），下面每周都展开 7 天安排，点任意一天进入本周课程按当天练法学。每节课分 10 个分区：目标、单词、句型、语法、对话、听力、口语、小测、总结、清单。<b>完成一节 = 该节 9 项清单全勾</b>，目录百分比和课内清单用同一份打勾记录。</p>'+
     progBar(Math.round(myDone/flat.length*100),NAMES[me]+" 已完成 "+myDone+"/"+flat.length+" 节（清单全勾）")+
     progBar(Math.round(paDone/flat.length*100),NAMES[partner()]+" 已完成 "+paDone+"/"+flat.length+" 节（清单全勾）")+
     entryBtn+
@@ -5506,6 +5506,18 @@ function viewCourseList(){
         '<span class="lesson-meta">'+NAMES[me]+" 清单 "+checkCount(key,me)+"/"+CHECK_ITEMS.length+"（"+myPct+"%）· "+NAMES[partner()]+" 清单 "+checkCount(key,partner())+"/"+CHECK_ITEMS.length+"（"+paPct+"%）</span></span>"+
         '<span class="lesson-arrow">›</span></button>';
     });
+    if(week>0){
+      /* v40.69 第二周起只有一天修复：数据上第2–12周每周1节完整课+DAY_FOCUS七天练法，
+         此前目录只显示那1节、七天安排藏在课内目标分区，看起来像只有一天。
+         现在目录里展开7天，每行可点进本周课程并定位到当天练法；课程ID/进度键不变。 */
+      h+='<p class="muted small" style="margin:12px 0 0">本周 7 天安排（同一节完整课轮换练）：</p>'+DAY_FOCUS.map(function(f,i){
+        var isToday=(week===pos.week&&pos.day===i+1);
+        return '<button class="lesson-row" style="margin-top:8px;padding:10px 12px" data-act="course-open" data-w="'+week+'" data-d="'+(i+1)+'">'+
+          '<span class="grow"><b>第 '+(i+1)+" 天 · "+esc(f.title)+"</b> "+(isToday?'<span class="badge amber">今天</span>':"")+
+          '<span class="lesson-goal">'+esc(f.goal)+"</span></span>"+
+          '<span class="lesson-arrow">›</span></button>';
+      }).join("");
+    }
     h+="</div>";
   }
   if(courseFilter!=="all"&&h.indexOf("lesson-row")<0)
@@ -5518,7 +5530,7 @@ function viewCourseDetail(){
   var les=enrichLesson(courseWeek,courseDay), key=les.key;
   var flat=flatLessons(), idx=flat.findIndex(function(f){return lessonKeyOf(f.week,f.day)===key;});
   var h='<button class="btn sm line" data-act="course-list">← 返回课程目录</button>';
-  h+='<div class="card" style="margin-top:12px"><p class="muted small" style="margin:0">第 '+(courseWeek+1)+" 周"+(courseWeek===0?(" · 第 "+courseDay+" 天"):" · 本周完整课")+" · "+esc(WEEKS[courseWeek].theme)+"</p>"+
+  h+='<div class="card" style="margin-top:12px"><p class="muted small" style="margin:0">第 '+(courseWeek+1)+" 周"+(" · 第 "+courseDay+" 天"+(courseWeek>0&&DAY_FOCUS[courseDay-1]?" · "+DAY_FOCUS[courseDay-1].title:""))+" · "+esc(WEEKS[courseWeek].theme)+"</p>"+
      '<h2 style="font-size:21px;margin:4px 0">'+(themeOf(courseWeek,courseDay)?("主题 · "+esc(themeOf(courseWeek,courseDay))):esc(les.title))+"</h2>"+
      (themeOf(courseWeek,courseDay)?'<p class="muted" style="margin:0">本节课：'+esc(les.title)+"</p>":"")+
      '<div class="chips" style="margin-top:6px"><span class="chip meta-chip">'+esc(les.meta.level)+'</span><span class="chip meta-chip">⏱ '+esc(les.meta.mins)+'</span><span class="chip meta-chip">单词 '+les.words.length+'</span><span class="chip meta-chip">对话 '+les.dialogue.length+' 句（约 '+Math.ceil(les.dialogue.length/2)+' 组问答）</span></div>'+
@@ -5562,9 +5574,12 @@ function courseSectionHtml(les){
        "双人口语任务按步骤聊满建议时长，尽量不切中文"].map(function(x){
         return '<p style="margin:7px 0">• '+esc(x)+"</p>";}).join("");
     if(les.week>0){
+      var posNow=coursePosition();
       h+="<h3>本周 7 天练法（同一节课轮换练）</h3>"+DAY_FOCUS.map(function(f,i){
+        var isToday=(les.week===posNow.week&&posNow.day===i+1);
         return '<div class="wrow"><div class="grow"><b>第 '+(i+1)+" 天 · "+esc(f.title)+'</b><div class="m">'+esc(f.goal)+"</div></div>"+
-          (courseDay===i+1?'<span class="badge">今天</span>':'<button class="btn sm ghost" data-act="course-day" data-d="'+(i+1)+'">设为今天</button>')+"</div>";
+          (isToday?'<span class="badge amber">今天</span>':"")+
+          (courseDay===i+1?'<span class="badge">当前查看</span>':'<button class="btn sm ghost" data-act="course-day" data-d="'+(i+1)+'">看这一天</button>')+"</div>";
       }).join("");
     }
     h+="<h3>本节内容一览</h3><div class=\"stat3\">"+
@@ -8470,9 +8485,12 @@ function viewPlan(){
   h+='<div class="card"><h2>三阶段</h2>'+phases.map(function(ph){
     return "<h3>"+esc(ph[0])+"</h3><p>"+esc(ph[1])+"</p>";
   }).join("")+"</div>";
-  if(!dataReady("WEEKS"))loadData("WEEKS");
-  h+='<div class="card"><h2>12 周课程表</h2>'+(dataReady("WEEKS")?WEEKS.map(function(w,i){
-    return '<div class="wrow"><div class="grow"><b>第 '+(i+1)+" 周 · "+esc(w.theme)+'</b><div class="m">'+esc(w.phase)+"｜能做到："+esc(w.canDo)+'</div></div>'+
+  if(!dataReady("WEEKS","WEEK1_LESSONS","WEEK_LESSONS"))loadDataAll(["WEEKS","WEEK1_LESSONS","WEEK_LESSONS"]);
+  h+='<div class="card"><h2>12 周课程表</h2>'+(dataReady("WEEKS","WEEK1_LESSONS","WEEK_LESSONS")?WEEKS.map(function(w,i){
+    /* v40.69 计划页同步显示每周安排，避免第二周起看起来只有一天 */
+    var plan=i===0?("7 天各 1 节："+WEEK1_LESSONS.map(function(l){return l.title;}).join(" → "))
+      :("本周完整课《"+(WEEK_LESSONS[i-1]?WEEK_LESSONS[i-1].title:w.theme)+"》· 7 天练法："+DAY_FOCUS.map(function(f){return f.title;}).join(" → "));
+    return '<div class="wrow"><div class="grow"><b>第 '+(i+1)+" 周 · "+esc(w.theme)+'</b><div class="m">'+esc(w.phase)+"｜能做到："+esc(w.canDo)+'</div><div class="m">'+esc(plan)+'</div></div>'+
       (i===pos.week?'<span class="badge">本周</span>':"")+
       '<button class="btn sm ghost" data-act="goto-course" data-w="'+i+'">看课程</button></div>';
   }).join(""):'<p class="muted" style="text-align:center;padding:16px 0">加载中…</p>')+"</div>";
@@ -9229,7 +9247,7 @@ document.addEventListener("click",function(e){
   else if(act==="course-filter"){ courseFilter=el.getAttribute("data-f"); render(); }
   else if(act==="course-week"){ stopSpeak(); courseWeek=+el.getAttribute("data-w"); courseMode="detail"; render(); }
   else if(act==="course-day"){ stopSpeak(); courseDay=+el.getAttribute("data-d"); render(); }
-  else if(act==="goto-course"){ stopSpeak(); courseWeek=+el.getAttribute("data-w"); courseDay=1; courseMode="detail"; courseSection="goal"; courseTrack="daily"; courseSub=""; tab="course"; render(); scrollTopNow(); }
+  else if(act==="goto-course"){ stopSpeak(); courseWeek=+el.getAttribute("data-w"); var _p=coursePosition(); courseDay=(courseWeek===_p.week?_p.day:1); courseMode="detail"; courseSection="goal"; courseTrack="daily"; courseSub=""; tab="course"; render(); scrollTopNow(); }
   else if(act==="toggle-zh"){ hideZh=!hideZh; render(); }
   else if(act==="toggle-mean"){ hideMean=!hideMean; render(); }
   else if(act==="toggle-hide-en"){
