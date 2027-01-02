@@ -3,18 +3,22 @@
 /* v40.62 首屏性能：大块课程/词库数据拆到 data/*.json，用到时才 fetch，Promise 缓存防重复请求。
    首屏（连击/今日任务）不依赖这些 JSON；首页用到的词包与课程在启动后并行加载、到达后重渲染补齐，
    课程/听力/角色扮演/考研语法/记录统计进入时加载并显示 loading 占位。 */
-var DATA_FILES={WEEKS:"weeks",WORD_PACKS:"word-packs",WEEK1_LESSONS:"week1-lessons",WEEK_LESSONS:"week-lessons",COURSE_EXTRA:"course-extra",WORD_DETAIL:"word-detail",LISTEN_SETS:"listen-sets",ROLEPLAYS:"roleplays",EXAM_GRAMMAR:"exam-grammar"};
+var DATA_FILES={WEEKS:"weeks",WORD_PACKS:"word-packs",WORD_DETAIL:"word-detail",LISTEN_SETS:"listen-sets",ROLEPLAYS:"roleplays",EXAM_GRAMMAR:"exam-grammar"};
+/* v40.70 84天日课按周拆文件，用到哪周加载哪周，保首屏 */
+for(var _dw=1;_dw<=12;_dw++)DATA_FILES["DAILY_W"+(_dw<10?"0":"")+_dw]="daily-w"+(_dw<10?"0":"")+_dw;
+function dailyDataName(week){ return "DAILY_W"+(week+1<10?"0":"")+(week+1); }
+function allDailyDataNames(){ var a=[]; for(var i=0;i<12;i++)a.push(dailyDataName(i)); return a; }
 var _dataPromises={},_dataLoaded={};
 function dataReady(){ for(var i=0;i<arguments.length;i++) if(!_dataLoaded[arguments[i]]) return false; return true; }
 function loadData(name){
   if(_dataLoaded[name])return Promise.resolve(true);
   if(_dataPromises[name])return _dataPromises[name];
-  _dataPromises[name]=fetch("data/"+DATA_FILES[name]+".json?v=469").then(function(r){
+  _dataPromises[name]=fetch("data/"+DATA_FILES[name]+".json?v=470").then(function(r){
     if(!r.ok)throw new Error("HTTP "+r.status); return r.json();
   }).then(function(d){
     if(name==="WEEKS")WEEKS=d; else if(name==="WORD_PACKS")WORD_PACKS=d;
-    else if(name==="WEEK1_LESSONS")WEEK1_LESSONS=d; else if(name==="WEEK_LESSONS")WEEK_LESSONS=d;
-    else if(name==="COURSE_EXTRA")COURSE_EXTRA=d; else if(name==="WORD_DETAIL")WORD_DETAIL=d;
+    else if(name.indexOf("DAILY_W")===0){ DAILY_LESSONS[parseInt(name.slice(7),10)-1]=d; try{enrichCache={};}catch(e){} }
+    else if(name==="WORD_DETAIL")WORD_DETAIL=d;
     else if(name==="LISTEN_SETS")LISTEN_SETS=d; else if(name==="ROLEPLAYS")ROLEPLAYS=d;
     else if(name==="EXAM_GRAMMAR")EXAM_GRAMMAR=d;
     _dataLoaded[name]=true;
@@ -141,7 +145,7 @@ function phoneticOf(word, stored) {
 
 // 扩充课程：每一节都是完整一课的量——核心词（音标+中文）、核心句型、
 // 完整双人对话（可点读）、听力理解、语法点、双人口语任务（基础/进阶）、课后小测。
-// 第一周七天各一节；第2–12周每周一节完整课，配合 DAY_FOCUS 的每日练法轮换使用。
+// v40.70 起 12 周每天一节新课，共 84 天。
 // 难度：日常交流为主、逐步进阶；基础版对应高中五六十分，进阶版对应考研英语二约50分。
 
 
@@ -160,24 +164,28 @@ const L = (r) => ({
   quiz: r.quiz.map(([q, options, answer, explain]) => ({ q, options, answer, explain })),
 });
 
-let WEEK1_LESSONS = []; /* v40.62 数据拆到 data/week1-lessons.json 按需加载 */
-
-// 第2–12周：每周一节完整课（下标 0 = 第2周 … 10 = 第12周）
-let WEEK_LESSONS = []; /* v40.62 数据拆到 data/week-lessons.json 按需加载 */
-
-// weekIdx 0 = 第1周（七天各一节），1–11 = 第2–12周（每周一节完整课，七天轮换练法）
-function getLesson(weekIdx, dayInWeek) {
-  if (weekIdx <= 0) return WEEK1_LESSONS[Math.min(6, Math.max(0, dayInWeek - 1))] ?? WEEK1_LESSONS[0];
-  return WEEK_LESSONS[Math.min(10, weekIdx - 1)] ?? WEEK_LESSONS[0];
+/* v40.70 84天日课：12周×7天，每天一节完整新课（第7天实战+周测）。
+   数据按周拆 data/daily-w01..w12.json，每项 {lesson,extra} 同构对齐原18节量。 */
+let DAILY_LESSONS = [[],[],[],[],[],[],[],[],[],[],[],[]];
+var PLACEHOLDER_LESSON={title:"加载中…",goal:"课程数据加载中…",words:[],patterns:[],dialogue:[],listeningTip:"",listening:[],grammarTitle:"",grammarPoints:[],grammarExamples:[],speakingBasic:"",speakingAdvanced:"",quiz:[]};
+function dailyEntry(weekIdx,dayInWeek){
+  var wk=DAILY_LESSONS[Math.min(11,Math.max(0,weekIdx))]||[];
+  return wk[Math.min(6,Math.max(0,dayInWeek-1))]||null;
 }
-
-/* 课程扩充内容：与 18 节课一一对应（第一周7节 + 第2–12周各1节）。
-   每节补：16 个核心单词（单个词为主）+ 8 个句型模板（各2例句）+ 8 句对话续篇（约 4 组 A/B 问答） + 3 个常见错误。
-   难度对齐两人水平：日常交流进阶，不堆基础词、不堆短语。 */
-let COURSE_EXTRA = []; /* v40.62 数据拆到 data/course-extra.json 按需加载 */
-
-
-
+function getLesson(weekIdx, dayInWeek) {
+  var e=dailyEntry(weekIdx,dayInWeek);
+  return e?e.lesson:PLACEHOLDER_LESSON;
+}
+function allDailyLessons(){
+  var out=[];
+  DAILY_LESSONS.forEach(function(wk){ (wk||[]).forEach(function(e){ if(e&&e.lesson)out.push(e.lesson); }); });
+  return out;
+}
+function allDailyExtras(){
+  var out=[];
+  DAILY_LESSONS.forEach(function(wk){ (wk||[]).forEach(function(e){ if(e&&e.extra)out.push(e.extra); }); });
+  return out;
+}
 
 /* ===== 学习的小屋：Supabase 双人同步 ===== */
 var SB_URL = "https://lohybugkqcaucnpoamwj.supabase.co";
@@ -527,7 +535,7 @@ function defaultState(){
   return { v:1, startDate:"", startTs:0,
     settings:{ dailyNew:{a:10,b:10} }, settingsTs:{a:0,b:0},
     checkins:{}, messages:[], vocab:{a:[],b:[]}, vocabDeleted:{},
-    achievements:[], achDeleted:{}, reviews:{}, wrong:{a:{},b:{}}, wrongDeleted:{}, course:{}, wordPushes:[],
+    achievements:[], achDeleted:{}, reviews:{}, wrong:{a:{},b:{}}, wrongDeleted:{}, course:{}, course84:0, wordPushes:[],
     studyTime:{a:{},b:{}}, mastery:{a:{},b:{}}, examRecords:{a:{},b:{}}, listenRecords:{a:{},b:{}}, speakRecords:{a:{},b:{}}, aiRecords:{a:{},b:{}} , aiDeleted:{}, recDeleted:{}, aiExamples:{}, syllableAi:{}, dictCache:{} }; /* mastery=五级掌握档案（按人隔离）；学习时长（分钟，按日期）：v22 起页面活跃时累加，之前没记录、从 0 起 */
 }
 /* v38.6 预设种子 ts=0：种子只是「从未设置过」时的默认值，永远不压过云端
@@ -979,6 +987,23 @@ function normalize(s){
       if(tomb&&tomb>=(r.ts||0))delete s.reviews[wk][p];
     });
   });
+  /* v40.70 旧18节进度迁移到84天日课：旧键快照映射到复用课新位置，只迁一次
+     （course84 标记），旧键保留不删；同键复用课（w0d1/w0d2/w0d7/w6d1）原地不动。
+     映射：家人w0d3→w1d1 点餐w0d4→w4d1 购物w0d5→w3d1 问路w0d6→w5d1
+     时间w1d1→w2d1 吃喝健康w2d1→w7d1 过去w3d1→w1d6 工作w4d1→w9d1
+     观点w5d1→w10d1 求助w7d1→w8d1 描述w8d1→w10d2 故事w9d1→w11d1
+     社会w10d1→w8d2 总复习w11d1→w11d7 */
+  if(!s.course84){
+    var _oldCourse={};
+    try{ _oldCourse=JSON.parse(JSON.stringify(s.course||{})); }catch(e){}
+    [["w0d3","w1d1"],["w0d4","w4d1"],["w0d5","w3d1"],["w0d6","w5d1"],
+     ["w1d1","w2d1"],["w2d1","w7d1"],["w3d1","w1d6"],["w4d1","w9d1"],
+     ["w5d1","w10d1"],["w7d1","w8d1"],["w8d1","w10d2"],["w9d1","w11d1"],
+     ["w10d1","w8d2"],["w11d1","w11d7"]].forEach(function(pair){
+      if(_oldCourse[pair[0]])s.course[pair[1]]=_oldCourse[pair[0]];
+    });
+    s.course84=1;
+  }
   return s;
 }
 var cacheFailNoted=false;
@@ -1090,6 +1115,7 @@ function mergeStates(remote, local){
     for(var id2 in map){ if(!(out.wrongDeleted[p+":"+id2] && out.wrongDeleted[p+":"+id2]>=(map[id2].ts||0))) out.wrong[p][id2]=map[id2]; }
   });
   out.recDeleted=pruneTombMap(mergeTombMax(r.recDeleted,l.recDeleted),REC_DELETED_MAX);
+  out.course84=Math.max(r.course84||0,l.course84||0);
   out.course={};
   var ckeys={}; for(d in (r.course||{}))ckeys[d]=1; for(d in (l.course||{}))ckeys[d]=1;
   for(d in ckeys){ out.course[d]={};
@@ -3082,7 +3108,7 @@ function exampleFor(w){
   var key=w.word.trim().toLowerCase(), hit=WORD_DETAIL[key];
   if(hit&&hit.ex)return {en:hit.ex[0],zh:hit.ex[1],generic:false};
   var re=wordFormRe(w.word), found=null;
-  WEEK1_LESSONS.concat(WEEK_LESSONS).forEach(function(les){
+  allDailyLessons().forEach(function(les){
     if(found)return;
     var lines=les.dialogue.map(function(d){return [d.en,d.zh];})
       .concat(les.patterns.map(function(p){return [p.en,p.zh];}))
@@ -3964,7 +3990,7 @@ function courseWordIndex(){
   var idx={};
   dailyPool().forEach(function(w){ var k=w.word.trim().toLowerCase();
     if(!idx[k])idx[k]={word:w.word.trim(),phonetic:w.phonetic||"",meaning:w.meaning}; });
-  COURSE_EXTRA.forEach(function(x){
+  allDailyExtras().forEach(function(x){
     String(x.words||"").split(";").forEach(function(s){ var p=s.split("|");
       if(p.length>=3){ var k=p[0].trim().toLowerCase();
         if(!idx[k])idx[k]={word:p[0].trim(),phonetic:p[1],meaning:p[2]}; } });
@@ -4104,7 +4130,7 @@ function dailyPool(){
   var seen={},pool=[];
   function add(w){ var k=w.word.toLowerCase(); if(!seen[k]){seen[k]=1;pool.push({word:w.word,phonetic:w.phonetic||"",meaning:w.meaning});} }
   WORD_PACKS.forEach(function(pack){ pack.words.forEach(add); });
-  WEEK1_LESSONS.concat(WEEK_LESSONS).forEach(function(l){ l.words.forEach(add); });
+  allDailyLessons().forEach(function(l){ l.words.forEach(add); });
   DAILY_POOL=pool; return pool;
 }
 function hashStr(s){ var h=2166136261; for(var i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return Math.abs(h); }
@@ -4621,7 +4647,7 @@ function render(){
         if(els[ii].scrollTop||els[ii].scrollLeft)innerScrolls.push({sel:sel,idx:ii,top:els[ii].scrollTop,left:els[ii].scrollLeft});
     });
   }catch(e){}
-  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.69";
+  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.70";
   document.body.classList.toggle("vocab-study",tab==="vocab"); /* v40.3 单词页一屏布局作用域，离开即恢复 */
   if(tab!=="vocab"){vocabFocusExited=false;vocabFocusActive=false;wrongFocusActive=false;spellFocusActive=false;document.body.classList.remove("vocab-focus");}
   renderNav(); renderBanner();
@@ -4909,7 +4935,7 @@ function wrongFocusHtml(p,wcur,t){
   return fh;
 }
 function viewVocab(){
-  loadDataAll(["WORD_DETAIL","WORD_PACKS","WEEK1_LESSONS","WEEK_LESSONS"]);
+  loadDataAll(["WORD_DETAIL","WORD_PACKS"].concat(allDailyDataNames()));
   if(!vocabView)vocabView=me;
   var p=vocabView, t=todayStr();
   var h="";
@@ -5249,19 +5275,18 @@ var CHECK_ITEMS=[
   ["speaking","双人口语任务完成","按步骤聊满建议时长，卡住用救援句"],
   ["quiz","课后小测做完","自动判分，错题已进错词本并看过解析"],
   ["review","和伙伴互查复盘","互相抽查 3 个词 + 2 个句型，说一句感受"]];
-function lessonKeyOf(week,day){ return week===0?("w0d"+day):("w"+week+"d1"); }
-function lessonIndexOf(week,day){ return week===0?(day-1):(6+week); }
+function lessonKeyOf(week,day){ return "w"+week+"d"+day; }
+function lessonIndexOf(week,day){ return week*7+(day-1); }
 function flatLessons(){
-  var out=[],i;
-  for(i=1;i<=7;i++)out.push({week:0,day:i});
-  for(i=1;i<=11;i++)out.push({week:i,day:1});
+  var out=[],w,d;
+  for(w=0;w<12;w++)for(d=1;d<=7;d++)out.push({week:w,day:d});
   return out;
 }
 function lessonMeta(week,day){
-  if(week===0)return {level:day<=3?"入门进阶 ★★☆☆☆":"日常进阶 ★★★☆☆",mins:"约 45 分钟"};
-  if(week<=3)return {level:"日常进阶 ★★★☆☆",mins:"约 60 分钟"};
-  if(week<=7)return {level:"交流提升 ★★★★☆",mins:"约 60–75 分钟"};
-  return {level:"雅思衔接 ★★★★☆",mins:"约 75 分钟"};
+  if(week===0)return {level:day<=3?"入门进阶 ★★☆☆☆":"日常进阶 ★★★☆☆",mins:"约 45–60 分钟"};
+  if(week<=3)return {level:"日常进阶 ★★★☆☆",mins:"约 45–60 分钟"};
+  if(week<=7)return {level:"交流提升 ★★★★☆",mins:"约 45–60 分钟"};
+  return {level:"雅思衔接 ★★★★☆",mins:"约 45–60 分钟"};
 }
 function shuffledOpts(opts,seed){
   return opts.map(function(o,i){return {o:o,i:i,h:hashStr(seed+"-"+i+"-"+o)};})
@@ -5271,7 +5296,7 @@ var enrichCache={};
 function enrichLesson(week,day){
   var key=lessonKeyOf(week,day);
   if(enrichCache[key])return enrichCache[key];
-  var base=getLesson(week,day), extra=COURSE_EXTRA[lessonIndexOf(week,day)]||{words:"",patterns:[],dialogue:[],errors:[]};
+  var base=getLesson(week,day), _entry=dailyEntry(week,day), extra=(_entry&&_entry.extra)||{words:"",patterns:[],dialogue:[],errors:[]};
   var seen={},words=[];
   function addWord(wd){ var k=wd.word.toLowerCase(); if(seen[k]||/\s/.test(wd.word.trim()))return; seen[k]=1; words.push(wd); }
   base.words.forEach(addWord);
@@ -5469,8 +5494,8 @@ function viewCourseList(){
     /* 今日未完成，或进度结构不足以可靠判断时，保持原入口与跳转。 */
     entryBtn='<button class="btn" style="width:100%;margin-top:12px" data-act="course-open" data-w="'+pos.week+'" data-d="'+pos.day+'">▶ 继续今天的课：第 '+(pos.week+1)+" 周「"+esc(getLesson(pos.week,pos.day).title)+"」</button>";
   }
-  var h=centerHead()+'<div class="card"><h2>日常英语 · 18 节主题课</h2>'+
-    '<p class="muted">第一周 7 天各 1 节打地基；第 2–12 周每周 1 节完整课、7 天轮换练法（新句型→听力→对话→词汇→复述→实战→周测），下面每周都展开 7 天安排，点任意一天进入本周课程按当天练法学。每节课分 10 个分区：目标、单词、句型、语法、对话、听力、口语、小测、总结、清单。<b>完成一节 = 该节 9 项清单全勾</b>，目录百分比和课内清单用同一份打勾记录。</p>'+
+  var h=centerHead()+'<div class="card"><h2>日常英语 · 84 天日课</h2>'+
+    '<p class="muted">12 周每天一节新课、共 84 天，每周一个生活主题拆 7 天，第 7 天本周实战+周测。每天约 45–60 分钟，忙时保底只做句型+对话。点任意一天进入当天课程。每节课分 10 个分区：目标、单词、句型、语法、对话、听力、口语、小测、总结、清单。<b>完成一节 = 该节 9 项清单全勾</b>，目录百分比和课内清单用同一份打勾记录。</p>'+
     progBar(Math.round(myDone/flat.length*100),NAMES[me]+" 已完成 "+myDone+"/"+flat.length+" 节（清单全勾）")+
     progBar(Math.round(paDone/flat.length*100),NAMES[partner()]+" 已完成 "+paDone+"/"+flat.length+" 节（清单全勾）")+
     entryBtn+
@@ -5506,18 +5531,6 @@ function viewCourseList(){
         '<span class="lesson-meta">'+NAMES[me]+" 清单 "+checkCount(key,me)+"/"+CHECK_ITEMS.length+"（"+myPct+"%）· "+NAMES[partner()]+" 清单 "+checkCount(key,partner())+"/"+CHECK_ITEMS.length+"（"+paPct+"%）</span></span>"+
         '<span class="lesson-arrow">›</span></button>';
     });
-    if(week>0){
-      /* v40.69 第二周起只有一天修复：数据上第2–12周每周1节完整课+DAY_FOCUS七天练法，
-         此前目录只显示那1节、七天安排藏在课内目标分区，看起来像只有一天。
-         现在目录里展开7天，每行可点进本周课程并定位到当天练法；课程ID/进度键不变。 */
-      h+='<p class="muted small" style="margin:12px 0 0">本周 7 天安排（同一节完整课轮换练）：</p>'+DAY_FOCUS.map(function(f,i){
-        var isToday=(week===pos.week&&pos.day===i+1);
-        return '<button class="lesson-row" style="margin-top:8px;padding:10px 12px" data-act="course-open" data-w="'+week+'" data-d="'+(i+1)+'">'+
-          '<span class="grow"><b>第 '+(i+1)+" 天 · "+esc(f.title)+"</b> "+(isToday?'<span class="badge amber">今天</span>':"")+
-          '<span class="lesson-goal">'+esc(f.goal)+"</span></span>"+
-          '<span class="lesson-arrow">›</span></button>';
-      }).join("");
-    }
     h+="</div>";
   }
   if(courseFilter!=="all"&&h.indexOf("lesson-row")<0)
@@ -5530,7 +5543,7 @@ function viewCourseDetail(){
   var les=enrichLesson(courseWeek,courseDay), key=les.key;
   var flat=flatLessons(), idx=flat.findIndex(function(f){return lessonKeyOf(f.week,f.day)===key;});
   var h='<button class="btn sm line" data-act="course-list">← 返回课程目录</button>';
-  h+='<div class="card" style="margin-top:12px"><p class="muted small" style="margin:0">第 '+(courseWeek+1)+" 周"+(" · 第 "+courseDay+" 天"+(courseWeek>0&&DAY_FOCUS[courseDay-1]?" · "+DAY_FOCUS[courseDay-1].title:""))+" · "+esc(WEEKS[courseWeek].theme)+"</p>"+
+  h+='<div class="card" style="margin-top:12px"><p class="muted small" style="margin:0">第 '+(courseWeek+1)+" 周"+(" · 第 "+courseDay+" 天")+" · "+esc(WEEKS[courseWeek].theme)+"</p>"+
      '<h2 style="font-size:21px;margin:4px 0">'+(themeOf(courseWeek,courseDay)?("主题 · "+esc(themeOf(courseWeek,courseDay))):esc(les.title))+"</h2>"+
      (themeOf(courseWeek,courseDay)?'<p class="muted" style="margin:0">本节课：'+esc(les.title)+"</p>":"")+
      '<div class="chips" style="margin-top:6px"><span class="chip meta-chip">'+esc(les.meta.level)+'</span><span class="chip meta-chip">⏱ '+esc(les.meta.mins)+'</span><span class="chip meta-chip">单词 '+les.words.length+'</span><span class="chip meta-chip">对话 '+les.dialogue.length+' 句（约 '+Math.ceil(les.dialogue.length/2)+' 组问答）</span></div>'+
@@ -5573,15 +5586,6 @@ function courseSectionHtml(les){
        "课后小测 "+les.quiz.length+" 题至少答对 "+Math.ceil(les.quiz.length*0.75)+" 题，错题进错词本并看过解析",
        "双人口语任务按步骤聊满建议时长，尽量不切中文"].map(function(x){
         return '<p style="margin:7px 0">• '+esc(x)+"</p>";}).join("");
-    if(les.week>0){
-      var posNow=coursePosition();
-      h+="<h3>本周 7 天练法（同一节课轮换练）</h3>"+DAY_FOCUS.map(function(f,i){
-        var isToday=(les.week===posNow.week&&posNow.day===i+1);
-        return '<div class="wrow"><div class="grow"><b>第 '+(i+1)+" 天 · "+esc(f.title)+'</b><div class="m">'+esc(f.goal)+"</div></div>"+
-          (isToday?'<span class="badge amber">今天</span>':"")+
-          (courseDay===i+1?'<span class="badge">当前查看</span>':'<button class="btn sm ghost" data-act="course-day" data-d="'+(i+1)+'">看这一天</button>')+"</div>";
-      }).join("");
-    }
     h+="<h3>本节内容一览</h3><div class=\"stat3\">"+
       '<div><div class="n">'+les.words.length+'</div><div class="t">核心单词</div></div>'+
       '<div><div class="n">'+les.patterns.length+'</div><div class="t">句型模板</div></div>'+
@@ -5760,8 +5764,8 @@ function courseSectionHtml(les){
   return h;
 }
 function viewCourse(){
-  if(!dataReady("WEEKS","WEEK1_LESSONS","WEEK_LESSONS","COURSE_EXTRA","LISTEN_SETS","ROLEPLAYS","EXAM_GRAMMAR","WORD_PACKS")){
-    loadDataAll(["WEEKS","WEEK1_LESSONS","WEEK_LESSONS","COURSE_EXTRA","LISTEN_SETS","ROLEPLAYS","EXAM_GRAMMAR","WORD_PACKS"]);
+  if(!dataReady.apply(null,["WEEKS","LISTEN_SETS","ROLEPLAYS","EXAM_GRAMMAR","WORD_PACKS"].concat(allDailyDataNames()))){
+    loadDataAll(["WEEKS","LISTEN_SETS","ROLEPLAYS","EXAM_GRAMMAR","WORD_PACKS"].concat(allDailyDataNames()));
     return dataLoadingHtml();
   }
   var pos=coursePosition();
@@ -5786,7 +5790,7 @@ var THEMES18=["自我介绍","日常问候","介绍家庭和朋友","兴趣爱�
 /* 18 主题体系与现有 18 节课按内容对齐（不是按顺序硬贴标签）；
    无对应主题的课只显示原课名。 */
 var LESSON_THEME=["自我介绍","时间和日期","介绍家庭和朋友","餐厅点餐","购物","问路与交通","学校与学习","天气与生活","医疗与身体不适","","工作与职业","表达观点和感受","旅行与出行","突发情况和求助","","兴趣爱好","日常社交",""];
-function themeOf(week,day){ return LESSON_THEME[lessonIndexOf(week,day)]||""; }
+function themeOf(week,day){ return ""; } /* v40.70 84天日课标题本身即主题，不再叠18主题标签 */
 function recGet(field,key,p){ var f=state[field]&&state[field][p||me]; return f?f[key]:undefined; }
 function recSet(field,key,val,owner){
   /* v37.5 记录归属在写入层决定：owner 是请求发起时冻结的身份（AI 结果），
@@ -6198,7 +6202,7 @@ function roleplayInner(embedded){
   return h;
 }
 
-/* 当前打开的课程（原 18 节课） */
+/* 当前打开的课程（84天日课） */
 function currentCourseLesson(){ return enrichLesson(courseWeek,courseDay); }
 function currentCourseKey(){ return lessonKeyOf(courseWeek,courseDay); }
 
@@ -7815,6 +7819,8 @@ function stCourseAnswers(p){
   var out={quiz:[],listening:[],grammarQuiz:[]}, doneSets={quiz:0,listening:0,grammarQuiz:0};
   Object.keys(state.course||{}).forEach(function(key){
     var m=key.match(/^w(\d+)d(\d+)$/); if(!m)return;
+    /* v40.70 旧18节源键已迁移到新位置，统计只算新键避免重复/错位 */
+    if(state.course84&&["w0d3","w0d4","w0d5","w0d6","w1d1","w2d1","w3d1","w4d1","w5d1","w7d1","w8d1","w9d1","w10d1","w11d1"].indexOf(key)>=0)return;
     var prog=state.course[key]&&state.course[key][p];
     if(!prog||!prog.answers||!Object.keys(prog.answers).length)return;
     var lesson;
@@ -8402,7 +8408,7 @@ function statsHtml(p,sec){
   return h;
 }
 function viewRecords(){
-  loadDataAll(["EXAM_GRAMMAR","LISTEN_SETS","WEEKS","WEEK1_LESSONS","WEEK_LESSONS","COURSE_EXTRA"]);
+  loadDataAll(["EXAM_GRAMMAR","LISTEN_SETS","WEEKS"].concat(allDailyDataNames()));
   if(!reviewView)reviewView=me;
   if(!dataView)dataView=me;
   var best=bestStreak(),cur=currentStreak(),t=todayStr(),monday=mondayOf(t);
@@ -8485,11 +8491,10 @@ function viewPlan(){
   h+='<div class="card"><h2>三阶段</h2>'+phases.map(function(ph){
     return "<h3>"+esc(ph[0])+"</h3><p>"+esc(ph[1])+"</p>";
   }).join("")+"</div>";
-  if(!dataReady("WEEKS","WEEK1_LESSONS","WEEK_LESSONS"))loadDataAll(["WEEKS","WEEK1_LESSONS","WEEK_LESSONS"]);
-  h+='<div class="card"><h2>12 周课程表</h2>'+(dataReady("WEEKS","WEEK1_LESSONS","WEEK_LESSONS")?WEEKS.map(function(w,i){
-    /* v40.69 计划页同步显示每周安排，避免第二周起看起来只有一天 */
-    var plan=i===0?("7 天各 1 节："+WEEK1_LESSONS.map(function(l){return l.title;}).join(" → "))
-      :("本周完整课《"+(WEEK_LESSONS[i-1]?WEEK_LESSONS[i-1].title:w.theme)+"》· 7 天练法："+DAY_FOCUS.map(function(f){return f.title;}).join(" → "));
+  if(!dataReady.apply(null,["WEEKS"].concat(allDailyDataNames())))loadDataAll(["WEEKS"].concat(allDailyDataNames()));
+  h+='<div class="card"><h2>12 周课程表</h2>'+(dataReady.apply(null,["WEEKS"].concat(allDailyDataNames()))?WEEKS.map(function(w,i){
+    /* v40.70 84天日课：每周7天各1节，计划页列出7天标题 */
+    var plan="7 天各 1 节："+(DAILY_LESSONS[i]||[]).map(function(e){return e.lesson.title;}).join(" → ");
     return '<div class="wrow"><div class="grow"><b>第 '+(i+1)+" 周 · "+esc(w.theme)+'</b><div class="m">'+esc(w.phase)+"｜能做到："+esc(w.canDo)+'</div><div class="m">'+esc(plan)+'</div></div>'+
       (i===pos.week?'<span class="badge">本周</span>':"")+
       '<button class="btn sm ghost" data-act="goto-course" data-w="'+i+'">看课程</button></div>';
@@ -9852,7 +9857,7 @@ function flushOnHide(){ if(room&&state){ cacheSave(); if(dirty||localVersion>syn
 document.addEventListener("visibilitychange",function(){ if(document.hidden){ stopSpeak(); flushOnHide(); } else { resetSyncBackoff(); pollRemote(0); } });
 window.addEventListener("pagehide",function(){ stopSpeak(); flushOnHide(); });
 
-loadDataAll(["WORD_PACKS","WEEK1_LESSONS","WEEK_LESSONS"]);
+loadDataAll(["WORD_PACKS",dailyDataName(coursePosition().week)]); /* v40.70 首页只加载本周日课保首屏 */
 /* ---------- init ---------- */
 if(room&&me&&!urlRoomMismatch){
   vocabView=me; reviewView=me; dataView=me;
