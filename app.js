@@ -8,12 +8,15 @@ var DATA_FILES={WEEKS:"weeks",WORD_PACKS:"word-packs",WORD_DETAIL:"word-detail",
 for(var _dw=1;_dw<=12;_dw++)DATA_FILES["DAILY_W"+(_dw<10?"0":"")+_dw]="daily-w"+(_dw<10?"0":"")+_dw;
 function dailyDataName(week){ return "DAILY_W"+(week+1<10?"0":"")+(week+1); }
 function allDailyDataNames(){ var a=[]; for(var i=0;i<12;i++)a.push(dailyDataName(i)); return a; }
-var _dataPromises={},_dataLoaded={};
+var _dataPromises={},_dataLoaded={},_dataFailed={};
 function dataReady(){ for(var i=0;i<arguments.length;i++) if(!_dataLoaded[arguments[i]]) return false; return true; }
 function loadData(name){
   if(_dataLoaded[name])return Promise.resolve(true);
   if(_dataPromises[name])return _dataPromises[name];
-  _dataPromises[name]=fetch("data/"+DATA_FILES[name]+".json?v=470").then(function(r){
+  delete _dataFailed[name];
+  var _ctrl=(typeof AbortController!=="undefined")?new AbortController():null;
+  var _timer=_ctrl?setTimeout(function(){try{_ctrl.abort();}catch(e){}},15000):null;
+  _dataPromises[name]=fetch("data/"+DATA_FILES[name]+".json?v=471",_ctrl?{signal:_ctrl.signal}:undefined).then(function(r){ if(_timer)clearTimeout(_timer);
     if(!r.ok)throw new Error("HTTP "+r.status); return r.json();
   }).then(function(d){
     if(name==="WEEKS")WEEKS=d; else if(name==="WORD_PACKS")WORD_PACKS=d;
@@ -27,11 +30,20 @@ function loadData(name){
     }catch(e){}
     try{ if(state&&room&&me&&typeof render==="function"&&!spellFocusActive&&!vocabFocusActive&&!wrongFocusActive)render(); }catch(e){}
     return true;
-  }).catch(function(e){ delete _dataPromises[name]; try{toast("课程数据加载失败，检查网络后重试");}catch(_){} return false; });
+  }).catch(function(e){ if(_timer)clearTimeout(_timer); delete _dataPromises[name]; _dataFailed[name]=true;
+    try{toast("课程数据加载失败，检查网络后点重试");}catch(_){}
+    try{ if(state&&room&&me&&typeof render==="function")render(); }catch(_){}
+    return false; });
   return _dataPromises[name];
 }
 function loadDataAll(names){ names.forEach(loadData); }
-function dataLoadingHtml(){ return '<div class="card"><p class="muted" style="text-align:center;padding:24px 0">加载中…</p></div>'; }
+function dataLoadingHtml(){
+  /* v40.71 数据失败不再无限“加载中”：显示重试入口 */
+  var failed=Object.keys(_dataFailed).filter(function(k){return _dataFailed[k]&&!_dataLoaded[k];});
+  if(failed.length)return '<div class="card"><p class="muted" style="text-align:center;padding:18px 0 10px">课程数据没加载出来，检查网络后再试。</p><p style="text-align:center;padding-bottom:18px"><button class="btn" data-act="retry-data">重新加载</button></p></div>';
+  return '<div class="card"><p class="muted" style="text-align:center;padding:24px 0">加载中…</p></div>';
+}
+function retryFailedData(){ Object.keys(DATA_FILES).forEach(function(k){ if(!_dataLoaded[k])loadData(k); }); }
 
 // 12 周课程表：听说优先，从日常交流走向雅思衔接。
 // A = 考研英语二约50分（会做题、听说弱）；B = 高中英语五六十分（基础更弱）。
@@ -2433,7 +2445,7 @@ function bestStreak(){
   return Math.max(best,currentStreak());
 }
 function coursePosition(){
-  var start=state.startDate||todayStr();
+  var start=(state&&state.startDate)||todayStr(); /* v40.71 state 未初始化时不抛错（曾致首屏空白） */
   var diff=Math.max(0,diffDays(todayStr(),start));
   var week=Math.min(11,Math.floor(diff/7)), day=(diff%7)+1;
   return {week:week,day:day,diff:diff};
@@ -4593,7 +4605,7 @@ function renderNav(){
 var lastRenderHtml=null,lastRenderTab="";
 function render(){
   if(state&&room&&me)saveAllProgress(); /* v40.59 每次渲染落盘三处分组进度，退出/刷新不丢 */
-  if(!state||!room||!me){ document.body.classList.remove("vocab-study");document.body.classList.remove("vocab-focus");document.body.classList.remove("spell-focus"); renderNav(); $("app").innerHTML=""; lastRenderHtml=null; showOnboarding(); return; }
+  if(!state||!room||!me){ document.body.classList.remove("vocab-study");document.body.classList.remove("vocab-focus");document.body.classList.remove("spell-focus"); renderNav(); $("app").innerHTML=""; lastRenderHtml=null; window.__duoBooted=true; showOnboarding(); return; }
   /* 防回弹：记下当前滚动位置和视口内卡片的位置，重渲染后原样恢复，
      点按钮、详情展开、切词、同步刷新都不跳；只有进入新页面才滚顶 */
   var appEl=$("app"), prevY=window.scrollY||0, prevH=appEl.offsetHeight;
@@ -4647,16 +4659,22 @@ function render(){
         if(els[ii].scrollTop||els[ii].scrollLeft)innerScrolls.push({sel:sel,idx:ii,top:els[ii].scrollTop,left:els[ii].scrollLeft});
     });
   }catch(e){}
-  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.70";
+  $("topSub").textContent=NAMES[me]+" × "+NAMES[partner()]+" · 房间 "+room+" · v40.71";
   document.body.classList.toggle("vocab-study",tab==="vocab"); /* v40.3 单词页一屏布局作用域，离开即恢复 */
   if(tab!=="vocab"){vocabFocusExited=false;vocabFocusActive=false;wrongFocusActive=false;spellFocusActive=false;document.body.classList.remove("vocab-focus");}
   renderNav(); renderBanner();
   var nextHtml;
-  if(tab==="today")nextHtml=viewToday();
-  else if(tab==="vocab")nextHtml=viewVocab();
-  else if(tab==="course")nextHtml=viewCourse();
-  else if(tab==="records")nextHtml=viewRecords();
-  else nextHtml=viewPlan();
+  try{
+    if(tab==="today")nextHtml=viewToday();
+    else if(tab==="vocab")nextHtml=viewVocab();
+    else if(tab==="course")nextHtml=viewCourse();
+    else if(tab==="records")nextHtml=viewRecords();
+    else nextHtml=viewPlan();
+  }catch(err){
+    /* v40.71 渲染异常兜底：不留空白，本地数据不动，可重试 */
+    nextHtml='<div class="card"><h2>页面没显示出来</h2><p class="muted">数据还在本机，没有丢。点下面重新加载试试；还不行就把这页截图发给小何。</p><p style="margin-top:12px"><button class="btn" data-act="reload-page">重新加载</button></p></div>';
+  }
+  window.__duoBooted=true;
   /* v40.57 内容与上次渲染完全相同时不替换 DOM：同步完成/轮询等后台刷新大多内容没变，
      以前照样整页重建，滑动中途就会跳一下、惯性被打断、内层滚动和展开状态全丢。
      跳过替换后滚动、输入、录音播放、展开的 details 都原样保留。 */
@@ -8498,7 +8516,7 @@ function viewPlan(){
     return '<div class="wrow"><div class="grow"><b>第 '+(i+1)+" 周 · "+esc(w.theme)+'</b><div class="m">'+esc(w.phase)+"｜能做到："+esc(w.canDo)+'</div><div class="m">'+esc(plan)+'</div></div>'+
       (i===pos.week?'<span class="badge">本周</span>':"")+
       '<button class="btn sm ghost" data-act="goto-course" data-w="'+i+'">看课程</button></div>';
-  }).join(""):'<p class="muted" style="text-align:center;padding:16px 0">加载中…</p>')+"</div>";
+  }).join(""):dataLoadingHtml())+"</div>";
   h+='<div class="card"><h2>双人规则</h2><ol class="rules-list">'+RULES.map(function(r){return "<li>"+esc(r)+"</li>";}).join("")+"</ol></div>";
   h+='<div class="card"><h2>房间与同步</h2>'+
      '<p class="muted">我是 <b>'+NAMES[me]+"</b>，房间码 <b>"+esc(room)+"</b>。伙伴在微信里打开同一个链接，输入相同房间码、选自己的身份，就能和你同步打卡、单词、留言和复盘。</p>"+
@@ -8575,7 +8593,9 @@ document.addEventListener("click",function(e){
   if(wordPop&&!(e.target&&e.target.closest&&e.target.closest(".wordpop")))closeWordPop();
   var el=(e.target&&e.target.closest)?e.target.closest("[data-act]"):null; if(!el)return;
   var act=el.getAttribute("data-act"), t=todayStr();
-  if(act==="theme-toggle"){
+  if(act==="retry-data"){ retryFailedData(); toast("正在重新加载…"); render(); }
+  else if(act==="reload-page"){ location.reload(); }
+  else if(act==="theme-toggle"){
     var nextTheme=document.documentElement.getAttribute("data-theme")==="light"?"dark":"light";
     document.documentElement.setAttribute("data-theme",nextTheme);
     storeSet("duo:theme",nextTheme);
@@ -9857,8 +9877,9 @@ function flushOnHide(){ if(room&&state){ cacheSave(); if(dirty||localVersion>syn
 document.addEventListener("visibilitychange",function(){ if(document.hidden){ stopSpeak(); flushOnHide(); } else { resetSyncBackoff(); pollRemote(0); } });
 window.addEventListener("pagehide",function(){ stopSpeak(); flushOnHide(); });
 
-loadDataAll(["WORD_PACKS",dailyDataName(coursePosition().week)]); /* v40.70 首页只加载本周日课保首屏 */
 /* ---------- init ---------- */
+/* v40.71 先用本地数据渲染首屏，数据/同步后台加载不阻塞；预加载必须在 state 就绪后 */
+try{
 if(room&&me&&!urlRoomMismatch){
   vocabView=me; reviewView=me; dataView=me;
   var cachedInit=cacheLoad();
@@ -9870,6 +9891,14 @@ if(room&&me&&!urlRoomMismatch){
 }else{
   state=defaultState(); render();
 }
+}catch(err){
+  try{
+    var _app=document.getElementById("app");
+    if(_app)_app.innerHTML='<div class="card"><h2>页面没显示出来</h2><p class="muted">数据还在本机，没有丢。点下面重新加载试试；还不行就把这页截图发给小何。</p><p style="margin-top:12px"><button class="btn" onclick="location.reload()">重新加载</button></p></div>';
+    window.__duoBooted=true;
+  }catch(_){}
+}
+try{ loadDataAll(["WORD_PACKS",dailyDataName(coursePosition().week)]); }catch(e){}
 setInterval(pollRemote,25000); /* v40.63 轮询 25 秒一次 check，hidden 时 pollRemote 内暂停 */
 window.addEventListener("offline",function(){ if(room)setSync("离线待同步",true); });
 /* 学习时长计时：页面打开且可见时累积秒数，满 60 秒记 1 分钟进同步状态（只记自己那份）。

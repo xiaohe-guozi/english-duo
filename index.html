@@ -15,23 +15,28 @@ try{if(localStorage.getItem("duo:theme")==="light")document.documentElement.setA
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icons/icon.svg">
 
-<link rel="stylesheet" href="app.css?v=470">
+<link rel="stylesheet" href="app.css?v=471">
 </head>
 <body>
 <div class="wrap">
   <div class="topbar">
     <div class="logo" aria-hidden="true"><svg viewBox="0 0 48 48" width="46" height="46" role="img" aria-label="学习的小屋"><defs><linearGradient id="logoG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0b6e5d"/><stop offset="1" stop-color="#1db489"/></linearGradient></defs><rect width="48" height="48" rx="14" fill="url(#logoG)"/><path d="M10 23 L24 11 L38 23" fill="none" stroke="#fff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><circle cx="24" cy="19.5" r="2.3" fill="#ffd166"/><path d="M24 37 C20 34.5 15.5 34 12 34.5 V25.5 C15.5 25 20 25.5 24 28 C28 25.5 32.5 25 36 25.5 V34.5 C32.5 34 28 34.5 24 37 Z" fill="#fff"/><path d="M24 28 V37" stroke="#0e7a5f" stroke-width="1.7" stroke-linecap="round"/></svg></div>
-    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.70</div></div>
+    <div><h1>学习的小屋</h1><div class="sub" id="topSub">小何 × 果子 · v40.71</div></div>
     <div class="sync" id="syncBox" data-act="sync-now" title="点此立即同步 / 重试"><b id="syncState">未连接</b><span id="syncRoom"></span></div>
     <button class="theme-btn" data-act="voice-panel" aria-label="发音设置" title="发音设置">♪</button><button class="theme-btn" data-act="theme-toggle" aria-label="切换主题：深色高级风 / 浅色清爽风" title="切换深色 / 浅色"><svg class="ic-sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.8v2.4M12 18.8v2.4M2.8 12h2.4M18.8 12h2.4M5.2 5.2l1.7 1.7M17.1 17.1l1.7 1.7M18.8 5.2l-1.7 1.7M6.9 17.1l-1.7 1.7"/></svg><svg class="ic-moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.2 14.6A8.4 8.4 0 1 1 9.4 3.8a6.9 6.9 0 0 0 10.8 10.8z"/></svg></button>
   </div>
   <div id="banner"></div>
-  <main id="app"></main>
+  <main id="app"><div class="card" id="bootSkeleton"><p class="muted" style="text-align:center;padding:28px 0">正在打开学习的小屋…</p></div></main>
 </div>
-<nav class="nav" id="nav"></nav>
+<nav class="nav" id="nav"><span class="muted" style="margin:auto;font-size:13px">加载中…</span></nav>
 <div id="modal"></div>
 <div id="wordpop"></div>
 <div id="toast"></div>
-<script defer src="app.js?v=470"></script>
+<script>/* v40.71 首屏看门狗：脚本慢/失败/异常时不留空白，给重试入口 */
+setTimeout(function(){ if(window.__duoBooted)return;
+  var a=document.getElementById("app");
+  if(a)a.innerHTML='<div class="card"><h2>打开得有点慢</h2><p class="muted">网络慢或页面没加载完，数据还在本机没有丢。等几秒还没出来，就点下面重新加载。</p><p style="margin-top:12px"><button class="btn" onclick="location.reload()">重新加载</button></p></div>';
+},12000);</script>
+<script defer src="app.js?v=471"></script>
 </body>
 </html>
